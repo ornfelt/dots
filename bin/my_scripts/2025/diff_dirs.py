@@ -1,6 +1,9 @@
 #!/usr/bin/env python3
 import os
+import re
+import sys
 import time
+from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime
 
 # ANSI colors + log helpers
@@ -48,6 +51,8 @@ IGNORE_PREFIXES = [
     "2024/wow/",
     ".Trash-1000/",
     "System Volume Information/",
+    "2tb/",
+    "4tb/",
 ]
 
 # Paths that cause "contains" skip
@@ -103,6 +108,16 @@ WHITELIST_PATHS = [
 ]
 
 
+# The ignore lists above, precomputed so each check is a single C-level call
+# (should_skip_path runs for every one of the ~1M entries per dir)
+_PREFIX_STARTS = tuple(IGNORE_PREFIXES)
+# If prefix ends with "/", also skip the directory name itself (without "/")
+_PREFIX_DIRS = frozenset(p[:-1] for p in IGNORE_PREFIXES if p.endswith("/"))
+_CONTAINS_RE = re.compile("|".join(map(re.escape, IGNORE_CONTAINS))) if IGNORE_CONTAINS else None
+_EQUALS = frozenset(IGNORE_EQUALS)
+_EQUALS_CHILDREN = tuple(p + "/" for p in IGNORE_EQUALS)
+
+
 def should_skip_path(path: str) -> bool:
     """
     Return True if this relative path should be ignored,
@@ -112,25 +127,16 @@ def should_skip_path(path: str) -> bool:
         return False
 
     # starts with prefixes
-    # If prefix ends with "/", also skip the directory name itself (without "/")
-    for p in IGNORE_PREFIXES:
-        if p.endswith("/"):
-            p_dir = p[:-1]
-            if path == p_dir or path.startswith(p):
-                return True
-        else:
-            if path.startswith(p):
-                return True
+    if path.startswith(_PREFIX_STARTS) or path in _PREFIX_DIRS:
+        return True
 
     # contains substrings
-    for p in IGNORE_CONTAINS:
-        if p in path:
-            return True
+    if _CONTAINS_RE is not None and _CONTAINS_RE.search(path):
+        return True
 
     # equals specific names (and anything under them)
-    for p in IGNORE_EQUALS:
-        if path == p or path.startswith(p + "/"):
-            return True
+    if path in _EQUALS or path.startswith(_EQUALS_CHILDREN):
+        return True
 
     return False
 
@@ -143,57 +149,65 @@ def is_whitelisted(path: str) -> bool:
     return False
 
 
-def collect_paths(base_dir: str) -> list[str]:
+def collect_paths(base_dir: str) -> tuple[set[str], int]:
     """
     Recursively walk base_dir and collect relative paths (dirs + files),
     skipping ignored paths and pruning ignored directories.
+    Like os.walk (and find): symlinked dirs are listed but not followed, and
+    unreadable dirs are listed without their contents.
+    Returns the paths and the number of dirs that could not be read.
     """
     paths: set[str] = set()
+    unreadable = 0
+    add = paths.add
+    skip = should_skip_path
+    # (absolute dir, its relative path + "/", or "" for base_dir)
+    stack = [(base_dir, "")]
 
-    for root, dirs, files in os.walk(base_dir):
-        rel_root = os.path.relpath(root, base_dir)
-        if rel_root == ".":
-            rel_root = ""
+    while stack:
+        current, rel_prefix = stack.pop()
+        try:
+            with os.scandir(current) as it:
+                entries = list(it)
+        except OSError:
+            unreadable += 1
+            continue
 
-        # Handle directories (and allow pruning)
-        # We must modify dirs in-place to prevent os.walk from descending.
-        dirs_to_keep = []
-        for d in dirs:
-            rel_path = os.path.join(rel_root, d) if rel_root else d
-            rel_path = rel_path.replace(os.sep, "/")  # normalize to '/'
-            if should_skip_path(rel_path):
-                # prune this directory from traversal
+        for entry in entries:
+            rel_path = rel_prefix + entry.name
+            if skip(rel_path):
+                # prune ignored dirs from traversal
                 continue
-            paths.add(rel_path)
-            dirs_to_keep.append(d)
-        dirs[:] = dirs_to_keep  # update in-place for os.walk
+            add(rel_path)
+            try:
+                is_dir = entry.is_dir(follow_symlinks=False)
+            except OSError:
+                is_dir = False
+            if is_dir:
+                stack.append((entry.path, rel_path + "/"))
 
-        # Handle files
-        for f in files:
-            rel_path = os.path.join(rel_root, f) if rel_root else f
-            rel_path = rel_path.replace(os.sep, "/")
-            if should_skip_path(rel_path):
-                continue
-            paths.add(rel_path)
-
-    return sorted(paths)
+    return paths, unreadable
 
 
 def compress_paths(paths: list[str]) -> list[str]:
     """
     Mimic the awk "top-level only" logic:
     - For each path, if it is a subpath of any already-added path (prev + "/"),
-      then skip it.
+      then skip it. Each parent is looked up in a set, so this stays linear.
     """
     result: list[str] = []
+    kept: set[str] = set()
     for p in sorted(paths):
         skip = False
-        for prev in result:
-            if p.startswith(prev + "/"):
+        idx = p.find("/")
+        while idx != -1:
+            if p[:idx] in kept:
                 skip = True
                 break
+            idx = p.find("/", idx + 1)
         if not skip:
             result.append(p)
+            kept.add(p)
     return result
 
 
@@ -206,8 +220,12 @@ def format_ms(ms: int) -> str:
 def main() -> None:
     script_start = time.perf_counter()
 
+    # Names that are not valid UTF-8 are printed as their raw bytes (like the
+    # bash version) instead of raising UnicodeEncodeError
+    sys.stdout.reconfigure(errors="surrogateescape")
+
     # Open log file (truncate)
-    with open(target_log, "w", encoding="utf-8") as log_file:
+    with open(target_log, "w", encoding="utf-8", errors="surrogateescape") as log_file:
 
         def log(msg: str = "", color: str = "") -> None:
             if color:
@@ -221,11 +239,24 @@ def main() -> None:
         log(f"Comparison started at {datetime.now().isoformat(sep=' ', timespec='seconds')}", C_INFO)
         log(f"Comparing {dir1} <-> {dir2}", C_INFO)
 
-        # Listing / "find" phase
+        for d in (dir1, dir2):
+            if not os.path.isdir(d):
+                log(f"Directory not found: {d}", C_ERR)
+                sys.exit(1)
+
+        # Listing / "find" phase - both dirs at once (they are usually on
+        # different drives, and scandir releases the GIL while it waits)
         find_start = time.perf_counter()
-        paths1 = collect_paths(dir1)
-        paths2 = collect_paths(dir2)
+        with ThreadPoolExecutor(max_workers=2) as pool:
+            future1 = pool.submit(collect_paths, dir1)
+            future2 = pool.submit(collect_paths, dir2)
+            set1, unreadable1 = future1.result()
+            set2, unreadable2 = future2.result()
         find_end = time.perf_counter()
+
+        for d, unreadable in ((dir1, unreadable1), (dir2, unreadable2)):
+            if unreadable:
+                log(f"Some entries under {d} could not be read (unreadable dirs are listed without their contents)", C_WARN)
 
         find_elapsed_ms = int((find_end - find_start) * 1000)
         log()
@@ -233,9 +264,6 @@ def main() -> None:
         log()
 
         # Compute diffs
-        set1 = set(paths1)
-        set2 = set(paths2)
-
         missing_in_2 = sorted(set1 - set2)
         missing_in_1 = sorted(set2 - set1)
 

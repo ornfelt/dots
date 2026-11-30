@@ -28,6 +28,12 @@
 # Known repos that don't exist (yet) or aren't git repos are skipped with a warning.
 # vmangos (Code2/C++/core) counts as clean when src/shared/Progression.h is its only
 # modified file, and its line says so.
+# At the end, every repo whose checked-out branch is behind and that has nothing
+# else to report (no changes, stashes or commits that aren't pushed) is offered
+# for a pull: they're listed, then one [y/N] question (y or yes, case
+# insensitive, pulls them all).
+# vmangos is offered too, its Progression.h stays modified (a pull that would
+# overwrite it fails and is reported). Not asked when stdin isn't a terminal.
 # Branches in BEHIND_IGNORED (benilla's gfx-dll-backend and trimmed-bevy) aren't
 # reported as behind their remote unless they are checked out.
 # A fetch that takes longer than $GIT_CHECK_TIMEOUT seconds (default 60) is
@@ -41,6 +47,7 @@ GREEN='\033[32m'
 YELLOW='\033[33m'
 BLUE='\033[34m'
 MAGENTA='\033[35m'
+CYAN='\033[36m'
 DARKGRAY='\033[90m'
 
 usage() { sed -n '3,/^$/s/^# \{0,1\}//p' "$0"; }
@@ -95,6 +102,7 @@ WOW_REPOS=(
     "$code_root_dir/Code2/Wow/tools/cenilla"
     "$code_root_dir/Code2/C#/mangos-zero-cs"
     "$code_root_dir/Code2/C++/mangoszero_database"
+    "$code_root_dir/Code2/C++/classic-db"
     "$code_root_dir/Code2/C++/tbc-db"
     "$code_root_dir/Code2/Wow/tools/my_wow_docs"
     "$code_root_dir/Code2/Wow/tools/WebWoWViewer"
@@ -245,10 +253,15 @@ behind_ignored() {
     done
 }
 
-# Prints one line per problem in the repo, nothing if it is clean
+# Sets report to one line per problem in the repo, empty if it is clean. When the
+# checked-out branch is behind and that's all there is to report, also sets
+# pull_text to its behind line and pull_remote / pull_branch to what to pull
+# (pull_branch empty: it has an upstream, a plain git pull); else pull_text is empty
 check_repo() {
-    local repo=$1 n branch branch_ref upstream upstream_ref ahead behind remote gitdir op ignored current
+    local repo=$1 n branch branch_ref upstream upstream_ref ahead behind remote gitdir op ignored current from
     local -a out=()
+    local n_behind=0
+    pull_text='' pull_remote='' pull_branch=''
 
     n=$(git -C "$repo" diff --name-only | wc -l)
     ((n > 0)) && ! only_vmangos_local_file "$repo" && out+=("${YELLOW}$n modified file(s) not staged${RESET}")
@@ -273,6 +286,7 @@ check_repo() {
             branch_ref=refs/heads/$branch
             if [ -n "$upstream" ] && git -C "$repo" rev-parse -q --verify "$upstream_ref" >/dev/null; then
                 read -r ahead behind < <(git -C "$repo" rev-list --left-right --count "$branch_ref...$upstream_ref")
+                remote=$(git -C "$repo" config "branch.$branch.remote") from=''
                 if [[ $upstream_ref == refs/remotes/* ]]; then
                     ((ahead > 0)) && out+=("${RED}$branch: $ahead commit(s) not pushed to $upstream${RESET}")
                 else
@@ -285,17 +299,23 @@ check_repo() {
                 ahead=$(git -C "$repo" rev-list --count "$branch_ref" --not --remotes)
                 ((ahead > 0)) && out+=("${RED}$branch: $ahead commit(s) not on any remote (no upstream)${RESET}")
                 # and whether the branch of the same name on the remote (origin first) has moved on
-                upstream='' behind=0
+                upstream='' behind=0 from=''
                 for remote in origin $(git -C "$repo" remote); do
                     if git -C "$repo" rev-parse -q --verify "refs/remotes/$remote/$branch" >/dev/null; then
-                        upstream=$remote/$branch
+                        upstream=$remote/$branch from=$branch
                         behind=$(git -C "$repo" rev-list --count "$branch_ref..refs/remotes/$upstream")
                         break
                     fi
                 done
             fi
             [[ $ignored == *" $branch "* && $branch != "$current" ]] && behind=0
-            ((behind > 0)) && out+=("${MAGENTA}$branch: $behind commit(s) behind $upstream${RESET}")
+            if ((behind > 0)); then
+                out+=("${MAGENTA}$branch: $behind commit(s) behind $upstream${RESET}")
+                n_behind=$((n_behind + 1))
+                if [ "$branch" = "$current" ]; then
+                    pull_text="$branch: $behind commit(s) behind $upstream" pull_remote=$remote pull_branch=$from
+                fi
+            fi
         done < <(git -C "$repo" for-each-ref refs/heads --format='%(refname:short) %(upstream) %(upstream:short)')
         # commits made on a detached HEAD are on no branch, so the loop above misses them
         if ! git -C "$repo" symbolic-ref -q HEAD >/dev/null; then
@@ -304,7 +324,9 @@ check_repo() {
         fi
     fi
 
-    ((${#out[@]} > 0)) && printf '    %b\n' "${out[@]}"
+    ((${#out[@]} > n_behind)) && pull_text=''
+    report=''
+    ((${#out[@]} > 0)) && report=$(printf '    %b\n' "${out[@]}")
 }
 
 # Prints the name of the env var holding the token for a GitHub remote URL,
@@ -343,6 +365,22 @@ fetch_repo() {
     fi
 }
 
+# Pulls the repo, with the token like fetch_repo; the remote and branch are only
+# named when the branch has no upstream (branch empty: a plain git pull)
+pull_repo() {
+    local repo=$1 remote=$2 branch=$3 var
+    local -a args=()
+    [ -n "$branch" ] && args=("$remote" "$branch")
+    var=$(token_var "$(git -C "$repo" remote get-url "$remote" 2>/dev/null)")
+    if [ -n "$var" ] && [ -n "${!var}" ]; then
+        GIT_CHECK_TOKEN=${!var} GIT_TERMINAL_PROMPT=0 git -C "$repo" \
+            -c 'credential.https://github.com.helper=!f() { echo username=x-access-token; echo "password=$GIT_CHECK_TOKEN"; }; f' \
+            pull "${args[@]}"
+    else
+        GIT_TERMINAL_PROMPT=0 git -C "$repo" pull "${args[@]}"
+    fi
+}
+
 # Fetch all repos in parallel, so the ahead/behind counts match the remotes
 if $fetch; then
     for repo in "${repos[@]}"; do
@@ -352,9 +390,11 @@ if $fetch; then
 fi
 
 dirty=0 total=0
+# the repos that are only behind, offered for a pull at the end
+pull_repos=() pull_names=() pull_texts=() pull_remotes=() pull_branches=()
 for repo in "${repos[@]}"; do
     total=$((total + 1))
-    report=$(check_repo "$repo")
+    check_repo "$repo"
     name=${repo/#$HOME/\~}
     if [ -n "$report" ]; then
         dirty=$((dirty + 1))
@@ -362,6 +402,11 @@ for repo in "${repos[@]}"; do
             "$(git -C "$repo" rev-parse --abbrev-ref HEAD 2>/dev/null)" "$RESET" "$report"
         only_vmangos_local_file "$repo" &&
             printf "    %bonly %s modified, expected for vmangos (not counted)%b\n" "$DARKGRAY" "$VMANGOS_LOCAL_FILE" "$RESET"
+        if [ -n "$pull_text" ]; then
+            only_vmangos_local_file "$repo" && pull_text+=", $VMANGOS_LOCAL_FILE stays modified"
+            pull_repos+=("$repo") pull_names+=("$name") pull_texts+=("$pull_text")
+            pull_remotes+=("$pull_remote") pull_branches+=("$pull_branch")
+        fi
     elif $show_all; then
         if only_vmangos_local_file "$repo"; then
             printf "%b%s%b %b(%s)%b %bok, in sync%b %b(only %s modified, expected for vmangos)%b\n" "$BLUE" "$name" "$RESET" \
@@ -381,5 +426,32 @@ elif ((dirty == 0)); then
 else
     printf "\n%b%d of %d repo(s) have changes to commit, push or pull.%b\n" "$YELLOW" "$dirty" "$total" "$RESET"
     $fetch || printf "%bNot fetched (-n), ahead/behind counts are as of the last fetch.%b\n" "$DARKGRAY" "$RESET"
+    # offer the repos that are only behind for a pull, one question for all of them
+    if ((${#pull_repos[@]} > 0)) && [ -t 0 ]; then
+        printf "\n%b%d repo(s) only behind their remote, with nothing to commit or push:%b\n" "$CYAN" "${#pull_repos[@]}" "$RESET"
+        for i in "${!pull_repos[@]}"; do
+            printf "    %b%s%b %b(%s)%b\n" "$BLUE" "${pull_names[i]}" "$RESET" "$DARKGRAY" "${pull_texts[i]}" "$RESET"
+        done
+        read -r -p "Pull them? [y/N] " answer
+        answer="$(printf '%s' "$answer" | tr '[:upper:]' '[:lower:]' | tr -d '[:space:]')"
+        if [ "$answer" != "y" ] && [ "$answer" != "yes" ]; then
+            printf "%bNot pulled.%b\n" "$DARKGRAY" "$RESET"
+            exit 1
+        fi
+        pulled=0 failed=0
+        for i in "${!pull_repos[@]}"; do
+            printf "%b%s%b\n" "$BLUE" "${pull_names[i]}" "$RESET"
+            if pull_repo "${pull_repos[i]}" "${pull_remotes[i]}" "${pull_branches[i]}"; then
+                printf "    %bpulled%b\n" "$GREEN" "$RESET"
+                pulled=$((pulled + 1))
+            else
+                printf "    %bpull failed for %s%b\n" "$RED" "${pull_names[i]}" "$RESET"
+                failed=$((failed + 1))
+            fi
+        done
+        printf "\n%bPulled %d of %d repo(s)%b" "$CYAN" "$pulled" "${#pull_repos[@]}" "$RESET"
+        if ((failed > 0)); then printf "%b, %d failed.%b\n" "$RED" "$failed" "$RESET"; else printf "%b.%b\n" "$CYAN" "$RESET"; fi
+        ((pulled == dirty)) && { printf "%bAll %d repo(s) are now clean and in sync.%b\n" "$GREEN" "$total" "$RESET"; exit 0; }
+    fi
     exit 1
 fi

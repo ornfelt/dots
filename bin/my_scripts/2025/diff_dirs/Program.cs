@@ -2,8 +2,10 @@
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.IO;
+using System.IO.Enumeration;
 using System.Linq;
 using System.Text;
+using System.Threading.Tasks;
 
 // Usage:
 // dotnet run -c Release --f net9.0 
@@ -43,7 +45,7 @@ class Program
     static readonly string dir2 = "/media";
 
     // Log file
-    static readonly string targetLog = "diff_check.log";
+    static readonly string targetLog = "diff_check_cs.log";
 
     // Toggle for ignoring paths
     static readonly bool IGNORE_PATH_FILTERS = true; // set to false to disable all ignoring
@@ -55,6 +57,8 @@ class Program
         "2024/wow/",
         ".Trash-1000/",
         "System Volume Information/",
+        "2tb/",
+        "4tb/",
     };
 
     // Paths that cause "contains" skip
@@ -136,23 +140,38 @@ class Program
         Log($"Comparison started at {DateTime.Now:yyyy-MM-dd HH:mm:ss}", C_INFO);
         Log($"Comparing {dir1} <-> {dir2}", C_INFO);
 
-        // Listing / "find" phase
+        foreach (var d in new[] { dir1, dir2 })
+        {
+            if (!Directory.Exists(d))
+            {
+                Log($"Directory not found: {d}", C_ERR);
+                Environment.Exit(1);
+            }
+        }
+
+        // Listing / "find" phase - both dirs at once (they are usually on
+        // different drives)
         var findSw = Stopwatch.StartNew();
-        var paths1 = CollectPaths(dir1);
-        var paths2 = CollectPaths(dir2);
+        var task1 = Task.Run(() => CollectPaths(dir1));
+        var task2 = Task.Run(() => CollectPaths(dir2));
+        var (set1, unreadable1) = task1.Result;
+        var (set2, unreadable2) = task2.Result;
         findSw.Stop();
+
+        foreach (var (d, unreadable) in new[] { (dir1, unreadable1), (dir2, unreadable2) })
+        {
+            if (unreadable > 0)
+                Log($"Some entries under {d} could not be read (unreadable dirs are listed without their contents)", C_WARN);
+        }
 
         int findElapsedMs = (int)findSw.Elapsed.TotalMilliseconds;
         Log();
         Log($"Listing phase (walk) took {FormatMs(findElapsedMs)}", C_INFO);
         Log();
 
-        // Compute diffs
-        var set1 = new HashSet<string>(paths1);
-        var set2 = new HashSet<string>(paths2);
-
-        var missingIn2 = set1.Except(set2).OrderBy(p => p).ToList();
-        var missingIn1 = set2.Except(set1).OrderBy(p => p).ToList();
+        // Compute diffs (ordinal order, like the py/bash versions)
+        var missingIn2 = set1.Where(p => !set2.Contains(p)).OrderBy(p => p, StringComparer.Ordinal).ToList();
+        var missingIn1 = set2.Where(p => !set1.Contains(p)).OrderBy(p => p, StringComparer.Ordinal).ToList();
 
         // Counters for summary
         int countUnexpected = 0;
@@ -232,11 +251,13 @@ class Program
         // If prefix ends with "/", also skip the directory name itself (without "/")
         foreach (var p in IGNORE_PREFIXES)
         {
-            if (p.EndsWith("/"))
+            if (p.EndsWith('/'))
             {
-                var pDir = p[..^1]; // trim trailing "/"
-                if (string.Equals(path, pDir, StringComparison.Ordinal) ||
-                    path.StartsWith(p, StringComparison.Ordinal))
+                // path == p without its trailing "/" (no allocation, this runs per entry)
+                if (path.Length == p.Length - 1 &&
+                    p.StartsWith(path, StringComparison.Ordinal))
+                    return true;
+                if (path.StartsWith(p, StringComparison.Ordinal))
                     return true;
             }
             else
@@ -256,12 +277,19 @@ class Program
         // equals specific names (and anything under them)
         foreach (var p in IGNORE_EQUALS)
         {
-            if (string.Equals(path, p, StringComparison.Ordinal) ||
-                path.StartsWith(p + "/", StringComparison.Ordinal))
+            if (IsSameOrUnder(path, p))
                 return true;
         }
 
         return false;
+    }
+
+    // path == p, or path starts with p + "/" (without building p + "/")
+    static bool IsSameOrUnder(string path, string p)
+    {
+        if (!path.StartsWith(p, StringComparison.Ordinal))
+            return false;
+        return path.Length == p.Length || path[p.Length] == '/';
     }
 
     static bool IsWhitelisted(string path)
@@ -275,39 +303,49 @@ class Program
         return false;
     }
 
-    static List<string> CollectPaths(string baseDir)
+    // One pass per dir: every entry (hidden ones too) with whether it is a
+    // real dir to descend into. Symlinked dirs are listed but not followed,
+    // like find and os.walk, and unreadable dirs are listed without contents.
+    static readonly EnumerationOptions ListOptions = new()
+    {
+        RecurseSubdirectories = false,
+        IgnoreInaccessible = false, // counted as unreadable in CollectPaths
+        AttributesToSkip = 0,
+        ReturnSpecialDirectories = false,
+    };
+
+    // Returns the paths and the number of dirs that could not be read
+    static (HashSet<string> Paths, int Unreadable) CollectPaths(string baseDir)
     {
         var paths = new HashSet<string>(StringComparer.Ordinal);
+        int unreadable = 0;
 
-        var dirsToProcess = new Stack<string>();
-        dirsToProcess.Push(baseDir);
+        // (full dir path, its relative path + "/", or "" for baseDir)
+        var dirsToProcess = new Stack<(string Full, string RelPrefix)>();
+        dirsToProcess.Push((baseDir, string.Empty));
 
         while (dirsToProcess.Count > 0)
         {
-            var current = dirsToProcess.Pop();
-            string relRoot = Path.GetRelativePath(baseDir, current);
-            if (relRoot == ".")
-            {
-                relRoot = string.Empty;
-            }
+            var (current, relPrefix) = dirsToProcess.Pop();
 
-            string[] subdirs;
+            List<(string Name, bool Descend)> entries;
             try
             {
-                subdirs = Directory.GetDirectories(current);
+                entries = new FileSystemEnumerable<(string, bool)>(
+                    current,
+                    (ref FileSystemEntry e) => (e.FileName.ToString(),
+                        e.IsDirectory && (e.Attributes & FileAttributes.ReparsePoint) == 0),
+                    ListOptions).ToList();
             }
             catch
             {
+                unreadable++;
                 continue;
             }
 
-            // Handle directories (with pruning)
-            foreach (var d in subdirs)
+            foreach (var (name, descend) in entries)
             {
-                var name = Path.GetFileName(d);
-                string relPath = string.IsNullOrEmpty(relRoot) ? name : $"{relRoot}/{name}";
-                // normalize to '/'
-                relPath = relPath.Replace(Path.DirectorySeparatorChar, '/');
+                string relPath = relPrefix + name;
 
                 if (ShouldSkipPath(relPath))
                 {
@@ -316,47 +354,29 @@ class Program
                 }
 
                 paths.Add(relPath);
-                dirsToProcess.Push(d);
-            }
-
-            string[] files;
-            try
-            {
-                files = Directory.GetFiles(current);
-            }
-            catch
-            {
-                continue;
-            }
-
-            // Handle files
-            foreach (var f in files)
-            {
-                var name = Path.GetFileName(f);
-                string relPath = string.IsNullOrEmpty(relRoot) ? name : $"{relRoot}/{name}";
-                relPath = relPath.Replace(Path.DirectorySeparatorChar, '/');
-
-                if (ShouldSkipPath(relPath))
-                    continue;
-
-                paths.Add(relPath);
+                if (descend)
+                {
+                    dirsToProcess.Push((Path.Join(current, name), relPath + "/"));
+                }
             }
         }
 
-        return paths.OrderBy(p => p, StringComparer.Ordinal).ToList();
+        return (paths, unreadable);
     }
 
     static List<string> CompressPaths(List<string> paths)
     {
-        // Mimic the awk/top-level only logic
+        // Mimic the awk/top-level only logic: skip a path when one of its
+        // parent dirs was already added (looked up in a set, so linear)
         var result = new List<string>();
+        var kept = new HashSet<string>(StringComparer.Ordinal);
 
         foreach (var p in paths.OrderBy(p => p, StringComparer.Ordinal))
         {
             bool skip = false;
-            foreach (var prev in result)
+            for (int idx = p.IndexOf('/'); idx != -1; idx = p.IndexOf('/', idx + 1))
             {
-                if (p.StartsWith(prev + "/", StringComparison.Ordinal))
+                if (kept.Contains(p[..idx]))
                 {
                     skip = true;
                     break;
@@ -365,6 +385,7 @@ class Program
             if (!skip)
             {
                 result.Add(p);
+                kept.Add(p);
             }
         }
 

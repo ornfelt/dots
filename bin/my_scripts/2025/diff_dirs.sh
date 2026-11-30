@@ -10,10 +10,11 @@ c_info="\033[36m" # cyan
 c_info_alt="\033[35m" # magenta
 c_reset="\033[0m"
 
-tee_ok()   { echo -e "${c_ok}$*${c_reset}" | tee -a "$target_log"; }
-tee_err()  { echo -e "${c_err}$*${c_reset}" | tee -a "$target_log"; }
-tee_warn() { echo -e "${c_warn}$*${c_reset}" | tee -a "$target_log"; }
-tee_info() { echo -e "${c_info}$*${c_reset}" | tee -a "$target_log"; }
+# printf '%b' expands only the color codes, never backslashes in paths
+tee_ok()   { printf '%b%s%b\n' "$c_ok" "$*" "$c_reset" | tee -a "$target_log"; }
+tee_err()  { printf '%b%s%b\n' "$c_err" "$*" "$c_reset" | tee -a "$target_log"; }
+tee_warn() { printf '%b%s%b\n' "$c_warn" "$*" "$c_reset" | tee -a "$target_log"; }
+tee_info() { printf '%b%s%b\n' "$c_info" "$*" "$c_reset" | tee -a "$target_log"; }
 
 # Hard-coded dirs to compare
 
@@ -53,6 +54,8 @@ IGNORE_PREFIXES=(
   "2024/wow/"
   ".Trash-1000/"
   "System Volume Information/"
+  "2tb/"
+  "4tb/"
 )
 
 # Paths that cause "contains" skip
@@ -65,8 +68,8 @@ IGNORE_CONTAINS=(
   "llama3.2.c/build"
   "torchless/build"
   "__pycache__/"
-  ".git/",
-  "build/",
+  ".git/"
+  "build/"
 )
 
 # Paths that cause "equals" skip
@@ -191,27 +194,104 @@ is_whitelisted() {
   return 1
 }
 
+# Escape find -path glob metacharacters so names match literally
+glob_escape() {
+  printf '%s' "$1" | sed 's/[][*?\\]/\\&/g'
+}
+
+# Fill prune_args with find -path tests that match exactly what
+# should_skip_path skips. Every rule that skips a dir also skips everything
+# under it, so pruning gives the same listing as filtering afterwards, without
+# walking the ignored trees.
+build_prune_args() {
+  local base_esc p e
+  base_esc=$(glob_escape "${1%/}")
+  prune_args=()
+  [[ "$IGNORE_PATH_FILTERS" == true ]] || return 0
+
+  for p in "${IGNORE_PREFIXES[@]}"; do
+    e=$(glob_escape "$p")
+    if [[ "$p" == */ ]]; then
+      prune_args+=(-o -path "$base_esc/${e%/}")
+    fi
+    prune_args+=(-o -path "$base_esc/$e*")
+  done
+  for p in "${IGNORE_CONTAINS[@]}"; do
+    e=$(glob_escape "$p")
+    prune_args+=(-o -path "$base_esc/*$e*")
+  done
+  for p in "${IGNORE_EQUALS[@]}"; do
+    e=$(glob_escape "$p")
+    prune_args+=(-o -path "$base_esc/$e")
+  done
+}
+
+# Write the sorted relative paths under $1 to $2. Byte order (LC_ALL=C) gives
+# the same order as the py/cs versions and is what comm expects. LC_ALL=C on
+# find matches the -path patterns bytewise, which is several times faster than
+# multibyte matching in a UTF-8 locale.
+list_dir() {
+  local -a prune_args
+  build_prune_args "$1"
+  if ! LC_ALL=C find "$1" -mindepth 1 \( -false "${prune_args[@]}" \) -prune -o -printf '%P\n' \
+      | LC_ALL=C sort > "$2"; then
+    tee_warn "Some entries under $1 could not be read (unreadable dirs are listed without their contents)"
+  fi
+}
+
+# Print only top-level paths: skip a path when one of its parent dirs was
+# already printed. Looks up each parent instead of scanning every printed
+# path, so it stays linear for large lists.
+compress_paths() {
+  awk '
+    {
+        n = split($0, parts, "/")
+        prefix = parts[1]
+        skip = 0
+        for (i = 2; i <= n; i++) {
+            if (prefix in kept) { skip = 1; break }
+            prefix = prefix "/" parts[i]
+        }
+        if (skip) next
+        kept[$0] = 1
+        print
+    }
+  '
+}
+
 # for measuring runtime
 script_start_ms=$(date +%s%3N)
 
 # Start / truncate the log and print header
 : > "$target_log"
-tee_info "Comparison started at $(date)"
+tee_info "Comparison started at $(date '+%Y-%m-%d %H:%M:%S')"
 tee_info "Comparing $dir1 <-> $dir2"
+
+for d in "$dir1" "$dir2"; do
+  if [[ ! -d "$d" ]]; then
+    tee_err "Directory not found: $d"
+    exit 1
+  fi
+done
 
 # Create temporary files for listings
 tmp1=$(mktemp)
 tmp2=$(mktemp)
 
-# Ensure cleanup on exit
-#trap 'rm -f "$tmp1" "$tmp2"' EXIT
+# Ensure cleanup on exit (a listing of /media is ~90 MB)
+trap 'rm -f "$tmp1" "$tmp2"' EXIT
 
 # timing: find phase
 find_start_ms=$(date +%s%3N)
 
-# Generate sorted relative paths for each directory
-find "$dir1" -printf '%P\n' | sort > "$tmp1"
-find "$dir2" -printf '%P\n' | sort > "$tmp2"
+# Generate sorted relative paths for each directory, both at once (they are
+# usually on different drives)
+list_dir "$dir1" "$tmp1" &
+pid1=$!
+list_dir "$dir2" "$tmp2" &
+pid2=$!
+wait "$pid1"
+wait "$pid2"
 
 find_end_ms=$(date +%s%3N)
 find_elapsed_ms=$((find_end_ms - find_start_ms))
@@ -224,8 +304,8 @@ printf "\n${c_info}Listing phase (find) took %d.%03d seconds (%d ms)${c_reset}\n
 echo | tee -a "$target_log"
 
 # Compute missing entries
-missing_in_2=$(comm -23 "$tmp1" "$tmp2")
-missing_in_1=$(comm -13 "$tmp1" "$tmp2")
+missing_in_2=$(LC_ALL=C comm -23 "$tmp1" "$tmp2")
+missing_in_1=$(LC_ALL=C comm -13 "$tmp1" "$tmp2")
 
 # Print summary and detailed lists
 #if [[ -z "$missing_in_2" && -z "$missing_in_1" ]]; then
@@ -277,8 +357,8 @@ else
   if [[ -n "$missing_in_2" ]]; then
     tee_warn "Entries in $dir1 missing in $dir2:"
 
-    # Filter with should_skip_path, then run your "top-level only" awk
-    filtered=$(echo "$missing_in_2" \
+    # Filter with should_skip_path, then keep only the top-level paths
+    filtered=$(printf '%s\n' "$missing_in_2" \
     | while IFS= read -r line; do
         [[ -z "$line" ]] && continue
         if should_skip_path "$line"; then
@@ -286,17 +366,7 @@ else
         fi
         printf '%s\n' "$line"
       done \
-    | awk '
-      {
-          for (i in paths) {
-              if (index($0, paths[i]) == 1 &&
-                  length($0) > length(paths[i]) &&
-                  substr($0, length(paths[i])+1, 1) == "/") next
-          }
-          paths[++count] = $0
-          print
-      }
-    ')
+    | compress_paths)
 
     if [[ -n "$filtered" ]]; then
       while IFS= read -r entry; do
@@ -314,7 +384,7 @@ else
   if [[ -n "$missing_in_1" ]]; then
     tee_warn "Entries in $dir2 missing in $dir1:"
 
-    filtered=$(echo "$missing_in_1" \
+    filtered=$(printf '%s\n' "$missing_in_1" \
     | while IFS= read -r line; do
         [[ -z "$line" ]] && continue
         if should_skip_path "$line"; then
@@ -322,17 +392,7 @@ else
         fi
         printf '%s\n' "$line"
       done \
-    | awk '
-      {
-          for (i in paths) {
-              if (index($0, paths[i]) == 1 &&
-                  length($0) > length(paths[i]) &&
-                  substr($0, length(paths[i])+1, 1) == "/") next
-          }
-          paths[++count] = $0
-          print
-      }
-    ')
+    | compress_paths)
 
     if [[ -n "$filtered" ]]; then
       while IFS= read -r entry; do
