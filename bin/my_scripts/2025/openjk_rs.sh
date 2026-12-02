@@ -30,6 +30,12 @@
 # with the C build's home (its configs, saves and mod dirs) instead of the port's own:
 # .openjk_rs run sharedhome
 #
+# with the Jedi Academy player model mods installed into the port's home first (after asking;
+# tools/player_mods in openjk-rs, which uses the C fork's installer and mod list), and without:
+# .openjk_rs run playermods
+# .openjk_rs run sp playermods dev=t1_surprise
+# .openjk_rs run playermods=remove
+#
 # print the bash lines for this run instead of running it:
 # .openjk_rs run jo dev print
 
@@ -137,6 +143,15 @@ RENDERER_NAMES=(rend2 vanilla)
 declare -A RENDERERS=([rend2]=rd-rend2 [vanilla]=rd-vanilla)
 JAPLUS_MOD="japlus"
 JAPLUS_TOKENS=(japp japlus)
+# The player model mods (Jedi Academy only): openjk-rs's installer, which runs the C fork's
+# tools/player_mods/install_player_mods.sh (its mod list, override pk3 and modelscale.cfg) with
+# --dest <home>/base; the manifest it writes there tells what is installed
+PLAYER_MODS_INSTALLER="$REPO_ROOT/tools/player_mods/install_player_mods.sh"
+PLAYER_MODS_MANIFEST="player_mods_manifest.txt"
+PLAYER_MODS_TOKENS=(playermods pmods)
+PLAYER_MODS_GAMES=(mp sp ded)
+# When true, playermods installs / updates the mods without asking first
+AUTO_INSTALL_PLAYER_MODS=false
 # A mod dir found only in the C build's home: these files of it are linked into the port's home
 # (its configs, bans and logs stay where they are)
 MOD_LINK_PATTERNS=("*.so" "*.pk3")
@@ -196,6 +211,13 @@ Renderer / mods:
   mod=<name>             fs_game <name> (a mod dir in the game's dir or the home; one only in the C build's home
                          gets its $(join_by ' / ' "${MOD_LINK_PATTERNS[@]}") files linked in, after asking)
   $(join_by ' | ' "${JAPLUS_TOKENS[@]}")         mod=$JAPLUS_MOD (JA+)
+
+Player mods (Jedi Academy: mp, sp, ded; tools/player_mods/ in openjk-rs):
+  $(join_by ' | ' "${PLAYER_MODS_TOKENS[@]}")      install / update the player model mods into <home>/base first (after asking;
+                         unchanged files are kept) - the C fork's mod list, override pk3 and modelscale.cfg
+  playermods=remove      remove what the installer put into <home>/base first (its manifest)
+  playermods=<dir>       install from this players dir (default ~/Downloads/star_wars_ja_mods/players)
+  noscale                g_modelScale 0: the mods keep their own size (no modelscale.cfg / /modelscale)
 
 Window / sound:
   win                    windowed (r_fullscreen 0)
@@ -277,6 +299,7 @@ read_options() {
     opt_renderer=""; opt_mod=""; opt_windowed=false; opt_fullscreen=false
     opt_size=""; opt_no_sound=false; opt_dev=false; opt_map=""; opt_bots=false; opt_no_bots=false; opt_connect=""
     opt_fresh=false; opt_shared_home=false; opt_home=""; opt_log=false; opt_extra=()
+    opt_player_mods=""; opt_players_dir=""; opt_no_scale=false
 
     local raw name value
     while (( $# > 0 )); do
@@ -316,6 +339,12 @@ read_options() {
         elif in_list "$name" "${SHARED_HOME_TOKENS[@]}"; then opt_shared_home=true
         elif [[ "$name" == "home" && -n "$value" ]]; then opt_home="$value"
         elif [[ "$name" == "log" ]]; then opt_log=true
+        elif in_list "$name" "${PLAYER_MODS_TOKENS[@]}"; then
+            if [[ -z "$value" ]]; then opt_player_mods="install"
+            elif [[ "${value,,}" == "remove" || "${value,,}" == "uninstall" ]]; then opt_player_mods="remove"
+            else opt_player_mods="install"; opt_players_dir="$value"
+            fi
+        elif [[ "$name" == "noscale" ]]; then opt_no_scale=true
         else
             write_err "Unknown arg: $raw (tree= / mod= / size=<W>x<H> / map= / connect= / home= need a value) - see '$ALIAS_NAME help'."
             exit 1
@@ -336,6 +365,10 @@ read_options() {
         [[ -n "$opt_connect" ]] && ignored+=("connect=$opt_connect")
         if (( ${#ignored[@]} > 0 )); then write_warn "$(join_by ', ' "${ignored[@]}") is multiplayer only - ignoring it for $opt_game."; fi
         opt_renderer=""; opt_bots=false; opt_no_bots=false; opt_connect=""
+    fi
+    if [[ -n "$opt_player_mods" ]] && ! in_list "$opt_game" "${PLAYER_MODS_GAMES[@]}"; then
+        write_warn "playermods is for Jedi Academy ($(join_by ', ' "${PLAYER_MODS_GAMES[@]}")) - ignoring it for $opt_game."
+        opt_player_mods=""
     fi
     if [[ "$opt_game" == "ded" && -n "$opt_renderer" ]]; then
         write_warn "The dedicated server has no renderer - ignoring $opt_renderer."
@@ -596,6 +629,45 @@ check_game_data() {
     write_label "Game data: $data_dir ($(join_by ', ' "${paks[@]}"))"
 }
 
+check_player_mods() {
+    # playermods: installs / updates (or removes) the player mods in <home>/base through
+    # openjk-rs's installer, after asking; reports what is installed either way (Jedi Academy only)
+    local effective_home="${home_dir:-$c_home_dir}" count
+    local dest="$effective_home/$GAME_DATA_DIR_NAME"
+    local -a args=()
+    in_list "$opt_game" "${PLAYER_MODS_GAMES[@]}" || return 0
+    if [[ -n "$opt_player_mods" ]]; then
+        if [[ ! -x "$PLAYER_MODS_INSTALLER" ]]; then
+            write_err "No player mods installer at $PLAYER_MODS_INSTALLER - update openjk-rs."
+            exit 1
+        fi
+        if [[ -z "$home_dir" ]]; then
+            # sharedhome: the C build's home belongs to the C build's own installer
+            write_warn "sharedhome: not touching the C build's home - install there with the C fork's tools/player_mods/install_player_mods.sh."
+        elif [[ "$opt_player_mods" == "remove" ]]; then
+            if [[ -f "$dest/$PLAYER_MODS_MANIFEST" ]] && ask_yes_no "$AUTO_INSTALL_PLAYER_MODS" "Remove the player mods from $dest?"; then
+                "$PLAYER_MODS_INSTALLER" --dest "$dest" --uninstall || write_err "The player mods could not be removed."
+            elif [[ ! -f "$dest/$PLAYER_MODS_MANIFEST" ]]; then
+                write_label "No player mods in $dest."
+            fi
+        else
+            [[ -n "$opt_players_dir" ]] && args+=(--players "$opt_players_dir")
+            if $opt_fresh || ask_yes_no "$AUTO_INSTALL_PLAYER_MODS" "Install / update the player mods in $dest?"; then
+                mkdir -p -- "$dest"
+                "$PLAYER_MODS_INSTALLER" --dest "$dest" --game "$game_dir" "${args[@]}" || write_err "The player mods install failed (see above)."
+            else
+                write_warn "Skipped the player mods install."
+            fi
+        fi
+    fi
+    if [[ -f "$dest/$PLAYER_MODS_MANIFEST" ]]; then
+        count="$(grep -c -v '^#' "$dest/$PLAYER_MODS_MANIFEST" 2>/dev/null || true)"
+        write_label "Player mods: $count files in $dest ($PLAYER_MODS_MANIFEST)$($opt_no_scale && printf ' - g_modelScale 0')"
+    elif [[ -n "$opt_player_mods" && "$opt_player_mods" != "remove" ]]; then
+        write_warn "Player mods: none in $dest."
+    fi
+}
+
 check_mod() {
     # A mod dir found neither in the game's dir nor in the home, but in the C build's home: its
     # libraries / pk3s are linked into the home's mod dir (after asking)
@@ -643,6 +715,7 @@ get_launch_args() {
     if $opt_no_sound; then launch_args+=("${NO_SOUND_ARGS[@]}"); fi
     if $opt_log; then launch_args+=("${LOG_ARGS[@]}"); fi
     if $opt_no_bots; then launch_args+=("${NO_BOTS_ARGS[@]}"); fi
+    if $opt_no_scale; then launch_args+=(+set g_modelScale 0); fi
 
     if [[ -n "$opt_connect" ]]; then
         if [[ -n "$opt_map" ]]; then write_warn "connect joins a server - ignoring the map."; fi
@@ -726,6 +799,11 @@ if $opt_print_only; then
         write_extra "(cd $(format_shell_arg "$REPO_ROOT") && $BUILD_COMMAND ${build_args[*]})"
     fi
     if $opt_fresh; then write_extra "rm -rf -- $(format_shell_arg "$FRESH_HOME_DIR")"; fi
+    if [[ "$opt_player_mods" == "install" && -n "$home_dir" ]]; then
+        write_extra "$(format_shell_arg "$PLAYER_MODS_INSTALLER") --dest $(format_shell_arg "$home_dir/$GAME_DATA_DIR_NAME") --game $(format_shell_arg "$game_dir")${opt_players_dir:+ --players $(format_shell_arg "$opt_players_dir")}"
+    elif [[ "$opt_player_mods" == "remove" && -n "$home_dir" ]]; then
+        write_extra "$(format_shell_arg "$PLAYER_MODS_INSTALLER") --dest $(format_shell_arg "$home_dir/$GAME_DATA_DIR_NAME") --uninstall"
+    fi
     write_extra "(cd $(format_shell_arg "$game_dir") && ./$(basename -- "$exe_path")${launch_args[*]:+ $(format_args "${launch_args[@]}")})"
     exit 0
 fi
@@ -743,6 +821,7 @@ if [[ -n "$home_dir" ]]; then
 else
     write_label "Home: $c_home_dir (shared with the C build)"
 fi
+check_player_mods
 check_mod
 
 echo

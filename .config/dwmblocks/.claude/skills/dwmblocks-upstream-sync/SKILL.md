@@ -157,9 +157,18 @@ through - the high-water mark's full hash:
 ```text
 dwmblocks
   commit <full hash of the high-water mark>
+  commit <full hash of the second tip, only while the mark is a pair>
 ```
 
 It changes whenever the high-water mark moves, and is committed with the ledger.
+
+**One line per tip of the mark:** should the mark ever be a pair - the first-parent line (`upstream`
+rows) and a merged contributor's line (`fork` rows) both have decided commits, neither tip
+containing the other - each tip gets its own line, the newest (by commit date) first, and
+`<mark>..upstream/master` means `upstream/master ^<tip> ^<tip>`. A tip that is an ancestor of
+another tip is dropped, which is how a pair goes back to one line. The ledger's `High-water mark:`
+line names both tips while it is a pair. `git_fork_status.py` (in `my_notes/scripts/git_stats`)
+excludes every line when counting. This rule is the same in every upstream-sync skill.
 
 ### Picking up the current state
 
