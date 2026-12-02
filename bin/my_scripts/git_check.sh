@@ -34,8 +34,9 @@
 # insensitive, pulls them all).
 # vmangos is offered too, its Progression.h stays modified (a pull that would
 # overwrite it fails and is reported). Not asked when stdin isn't a terminal.
-# Branches in BEHIND_IGNORED (benilla's gfx-dll-backend and trimmed-bevy) aren't
-# reported as behind their remote unless they are checked out.
+# Branches in BEHIND_IGNORED (gfx-dll-backend and trimmed-bevy in benilla,
+# benilla-gfx and benilla-trimmed) aren't reported as behind their remote unless
+# they are checked out.
 # A fetch that takes longer than $GIT_CHECK_TIMEOUT seconds (default 60) is
 # stopped and warned about.
 # Exits with 1 if any repo has something to commit, push or pull, and with 2 on
@@ -99,6 +100,8 @@ WOW_REPOS=(
     "$code_root_dir/Code2/C++/azerothcore-wotlk-playerbots"
     "$code_root_dir/Code2/C++/azerothcore-wotlk-playerbots/modules/mod-playerbots"
     "$code_root_dir/Code2/Wow/tools/benilla"
+    "$code_root_dir/Code2/Wow/tools/benilla-gfx"
+    "$code_root_dir/Code2/Wow/tools/benilla-trimmed"
     "$code_root_dir/Code2/Wow/tools/cenilla"
     "$code_root_dir/Code2/C#/mangos-zero-cs"
     "$code_root_dir/Code2/C++/mangoszero_database"
@@ -122,8 +125,11 @@ WOW_REPOS=(
 VMANGOS_REPO="$code_root_dir/Code2/C++/core"
 VMANGOS_LOCAL_FILE=src/shared/Progression.h
 # Side branches that are left behind their remote on purpose: not reported as behind unless checked out
+BENILLA_SIDE_BRANCHES="gfx-dll-backend trimmed-bevy"
 declare -A BEHIND_IGNORED=(
-    ["$code_root_dir/Code2/Wow/tools/benilla"]="gfx-dll-backend trimmed-bevy"
+    ["$code_root_dir/Code2/Wow/tools/benilla"]="$BENILLA_SIDE_BRANCHES"
+    ["$code_root_dir/Code2/Wow/tools/benilla-gfx"]="$BENILLA_SIDE_BRANCHES"
+    ["$code_root_dir/Code2/Wow/tools/benilla-trimmed"]="$BENILLA_SIDE_BRANCHES"
 )
 # 'other' is these plus the repos in OTHER_DIRS that are in no other category
 OTHER_REPOS=(
@@ -133,6 +139,7 @@ OTHER_REPOS=(
     "$code_root_dir/Code2/Python/my_py"
     "$code_root_dir/Code2/Rust/my_rust"
     "$code_root_dir/Code2/General/gfx"
+    "$code_root_dir/Code2/General/anim"
     "$code_root_dir/Code2/C++/space"
     "$code_root_dir/Code2/C++/my_cplusplus"
     "$code_root_dir/Code2/Python/wander_nodes_util"
@@ -149,6 +156,7 @@ OTHER_REPOS=(
     "$code_root_dir/Code2/C/neovim"
     "$code_root_dir/Code2/Java/my_java"
     "$code_root_dir/Code2/C++/KeyCastOW"
+    "$code_root_dir/Code2/C++/OpenJK"
     "$code_root_dir/Code2/Go/my_go"
     "$code_root_dir/Code2/Go/OpenDiablo2"
     "$code_root_dir/Code2/Lua/my_lua"
