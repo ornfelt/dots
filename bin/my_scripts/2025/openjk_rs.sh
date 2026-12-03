@@ -148,7 +148,7 @@ JAPLUS_TOKENS=(japp japlus)
 # --dest <home>/base; the manifest it writes there tells what is installed
 PLAYER_MODS_INSTALLER="$REPO_ROOT/tools/player_mods/install_player_mods.sh"
 PLAYER_MODS_MANIFEST="player_mods_manifest.txt"
-PLAYER_MODS_TOKENS=(playermods pmods)
+PLAYER_MODS_TOKENS=(playermods pmods mods)
 PLAYER_MODS_GAMES=(mp sp ded)
 # When true, playermods installs / updates the mods without asking first
 AUTO_INSTALL_PLAYER_MODS=false
@@ -213,7 +213,7 @@ Renderer / mods:
   $(join_by ' | ' "${JAPLUS_TOKENS[@]}")         mod=$JAPLUS_MOD (JA+)
 
 Player mods (Jedi Academy: mp, sp, ded; tools/player_mods/ in openjk-rs):
-  $(join_by ' | ' "${PLAYER_MODS_TOKENS[@]}")      install / update the player model mods into <home>/base first (after asking;
+  $(join_by ' | ' "${PLAYER_MODS_TOKENS[@]}")  install / update the player model mods into <home>/base first (after asking;
                          unchanged files are kept) - the C fork's mod list, override pk3 and modelscale.cfg
   playermods=remove      remove what the installer put into <home>/base first (its manifest)
   playermods=<dir>       install from this players dir (default ~/Downloads/star_wars_ja_mods/players)
@@ -643,7 +643,7 @@ check_player_mods() {
         fi
         if [[ -z "$home_dir" ]]; then
             # sharedhome: the C build's home belongs to the C build's own installer
-            write_warn "sharedhome: not touching the C build's home - install there with the C fork's tools/player_mods/install_player_mods.sh."
+            write_warn "sharedhome: not touching the C build's home - install there with '.openjk run playermods' (the C fork's tools/player_mods/install_player_mods.sh)."
         elif [[ "$opt_player_mods" == "remove" ]]; then
             if [[ -f "$dest/$PLAYER_MODS_MANIFEST" ]] && ask_yes_no "$AUTO_INSTALL_PLAYER_MODS" "Remove the player mods from $dest?"; then
                 "$PLAYER_MODS_INSTALLER" --dest "$dest" --uninstall || write_err "The player mods could not be removed."

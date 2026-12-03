@@ -6,7 +6,7 @@
 # Also lists branches that are behind their upstream (or, without one, the
 # branch of the same name on the remote), i.e. that have something to pull.
 #
-#   git_check.sh [-n] [-a|-q] [CATEGORY|DIR...]
+#   git_check.sh [-n] [-a|-q] [-p] [CATEGORY|DIR...]
 #
 #   CATEGORY  which of the known repos to check (case insensitive, can be combined)
 #               all          everything (the default without CATEGORY and DIR)
@@ -23,6 +23,8 @@
 #             update them, so pushed commits can still show as not pushed
 #   -a        also list the clean repos, with their branch (the default)
 #   -q        list only the repos with something to commit, push or pull
+#   -p, --pull  pull the repos that are only behind without asking (also when
+#             stdin isn't a terminal, e.g. from a script or an agent)
 #   -h, help  show this help
 #
 # Known repos that don't exist (yet) or aren't git repos are skipped with a warning.
@@ -31,12 +33,12 @@
 # At the end, every repo whose checked-out branch is behind and that has nothing
 # else to report (no changes, stashes or commits that aren't pushed) is offered
 # for a pull: they're listed, then one [y/N] question (y or yes, case
-# insensitive, pulls them all).
+# insensitive, pulls them all). -p pulls them without the question.
 # vmangos is offered too, its Progression.h stays modified (a pull that would
 # overwrite it fails and is reported). Not asked when stdin isn't a terminal.
 # Branches in BEHIND_IGNORED (gfx-dll-backend and trimmed-bevy in benilla,
-# benilla-gfx and benilla-trimmed) aren't reported as behind their remote unless
-# they are checked out.
+# benilla-gfx and benilla-trimmed, plus main in the latter two) aren't reported
+# as behind their remote unless they are checked out.
 # A fetch that takes longer than $GIT_CHECK_TIMEOUT seconds (default 60) is
 # stopped and warned about.
 # Exits with 1 if any repo has something to commit, push or pull, and with 2 on
@@ -126,10 +128,12 @@ VMANGOS_REPO="$code_root_dir/Code2/C++/core"
 VMANGOS_LOCAL_FILE=src/shared/Progression.h
 # Side branches that are left behind their remote on purpose: not reported as behind unless checked out
 BENILLA_SIDE_BRANCHES="gfx-dll-backend trimmed-bevy"
+# benilla-gfx and benilla-trimmed never check out main, it's followed in benilla
+BENILLA_COPY_SIDE_BRANCHES="$BENILLA_SIDE_BRANCHES main"
 declare -A BEHIND_IGNORED=(
     ["$code_root_dir/Code2/Wow/tools/benilla"]="$BENILLA_SIDE_BRANCHES"
-    ["$code_root_dir/Code2/Wow/tools/benilla-gfx"]="$BENILLA_SIDE_BRANCHES"
-    ["$code_root_dir/Code2/Wow/tools/benilla-trimmed"]="$BENILLA_SIDE_BRANCHES"
+    ["$code_root_dir/Code2/Wow/tools/benilla-gfx"]="$BENILLA_COPY_SIDE_BRANCHES"
+    ["$code_root_dir/Code2/Wow/tools/benilla-trimmed"]="$BENILLA_COPY_SIDE_BRANCHES"
 )
 # 'other' is these plus the repos in OTHER_DIRS that are in no other category
 OTHER_REPOS=(
@@ -171,6 +175,8 @@ OTHER_DIRS=(
 fetch=true
 # list the clean repos too (-a), -q turns it off
 show_all=true
+# pull what is only behind without asking (-p / --pull)
+auto_pull=false
 declare -A want=()
 dirs=()
 for arg; do
@@ -181,6 +187,7 @@ for arg; do
         term|terminal) want[term]=1 ;;
         x) want[other]=1 ;;
         config) dirs+=("$HOME/.config") ;;
+        --pull|-pull) auto_pull=true ;;
         -*)
             opts=${arg#-}
             for ((i = 0; i < ${#opts}; i++)); do
@@ -188,6 +195,7 @@ for arg; do
                     n) fetch=false ;;
                     a) show_all=true ;;
                     q) show_all=false ;;
+                    p) auto_pull=true ;;
                     h|H) usage; exit 0 ;;
                     *) printf "unknown option: %s\n\n" "$arg" >&2; usage >&2; exit 2 ;;
                 esac
@@ -435,12 +443,12 @@ else
     printf "\n%b%d of %d repo(s) have changes to commit, push or pull.%b\n" "$YELLOW" "$dirty" "$total" "$RESET"
     $fetch || printf "%bNot fetched (-n), ahead/behind counts are as of the last fetch.%b\n" "$DARKGRAY" "$RESET"
     # offer the repos that are only behind for a pull, one question for all of them
-    if ((${#pull_repos[@]} > 0)) && [ -t 0 ]; then
+    if ((${#pull_repos[@]} > 0)) && { $auto_pull || [ -t 0 ]; }; then
         printf "\n%b%d repo(s) only behind their remote, with nothing to commit or push:%b\n" "$CYAN" "${#pull_repos[@]}" "$RESET"
         for i in "${!pull_repos[@]}"; do
             printf "    %b%s%b %b(%s)%b\n" "$BLUE" "${pull_names[i]}" "$RESET" "$DARKGRAY" "${pull_texts[i]}" "$RESET"
         done
-        read -r -p "Pull them? [y/N] " answer
+        if $auto_pull; then answer=y; else read -r -p "Pull them? [y/N] " answer; fi
         answer="$(printf '%s' "$answer" | tr '[:upper:]' '[:lower:]' | tr -d '[:space:]')"
         if [ "$answer" != "y" ] && [ "$answer" != "yes" ]; then
             printf "%bNot pulled.%b\n" "$DARKGRAY" "$RESET"
