@@ -1,0 +1,29 @@
+{
+  "version": 1,
+  "hooks": {
+    "agentStop": [
+      {
+        "type": "command",
+        "bash": "bash \"$COPILOT_HOOK_DIR/wezterm-copilot-status.sh\" done",
+        "powershell": "try { Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass -Force } catch { }; & (Join-Path $env:COPILOT_HOOK_DIR 'wezterm-copilot-status.ps1') done",
+        "timeoutSec": 10
+      }
+    ],
+    "errorOccurred": [
+      {
+        "type": "command",
+        "bash": "bash \"$COPILOT_HOOK_DIR/wezterm-copilot-status.sh\" failed",
+        "powershell": "try { Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass -Force } catch { }; & (Join-Path $env:COPILOT_HOOK_DIR 'wezterm-copilot-status.ps1') failed",
+        "timeoutSec": 10
+      }
+    ],
+    "userPromptSubmitted": [
+      {
+        "type": "command",
+        "bash": "bash \"$COPILOT_HOOK_DIR/wezterm-copilot-status.sh\" clear",
+        "powershell": "try { Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass -Force } catch { }; & (Join-Path $env:COPILOT_HOOK_DIR 'wezterm-copilot-status.ps1') clear",
+        "timeoutSec": 10
+      }
+    ]
+  }
+}

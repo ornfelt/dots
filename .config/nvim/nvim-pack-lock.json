@@ -29,15 +29,15 @@
       "src": "https://github.com/hrsh7th/cmp-path"
     },
     "diffview.nvim": {
-      "rev": "fae72d6c981075dce2e0f946f002382ce0cb44e1",
+      "rev": "6b51ca09103ca24ad11da718c83800203ab48138",
       "src": "https://github.com/dlyongemallo/diffview.nvim"
     },
     "fzf": {
-      "rev": "bf4869b7fa7748d973eeb414da4dde0d7fe4cd3c",
+      "rev": "4ed1e6e8ce1d92845c2639cd7a6c7d8246f46238",
       "src": "https://github.com/junegunn/fzf"
     },
     "fzf-lua": {
-      "rev": "a8312697c30b4d3b110fa3dc56e3699107aed9a0",
+      "rev": "ab9617d6f61075aec53d648416d61aa9c0b1f8cf",
       "src": "https://github.com/ibhagwan/fzf-lua"
     },
     "gen.nvim": {
@@ -77,11 +77,11 @@
       "src": "https://github.com/catgoose/nvim-colorizer.lua"
     },
     "nvim-lspconfig": {
-      "rev": "4648fd8ba5c678d7e2db75ae44ffac269bb589d8",
+      "rev": "06aa01dd2fbc5ae0b0da17789c04d1a2c793e731",
       "src": "https://github.com/neovim/nvim-lspconfig"
     },
     "nvim-treesitter": {
-      "rev": "52773f0d13a0c11d0c3ef33c14ab6ecc1c17148b",
+      "rev": "d3b72927d068ca6d30a7e2abf2eea660a14414a9",
       "src": "https://github.com/nvim-treesitter/nvim-treesitter",
       "version": "'main'"
     },
@@ -91,11 +91,11 @@
       "version": "'main'"
     },
     "nvim-web-devicons": {
-      "rev": "0dc0cfb0c6858041174a53c7aa4adaf65e994b3c",
+      "rev": "55ded669f2adc8bbf486a2f1a4c27e25d67f0e5e",
       "src": "https://github.com/kyazdani42/nvim-web-devicons"
     },
     "oil.nvim": {
-      "rev": "d3733d933833a0e59b813ecec99341527adf0c28",
+      "rev": "b01b38ee78db96404c139f6c8f50a44be55fe66e",
       "src": "https://github.com/stevearc/oil.nvim"
     },
     "plenary.nvim": {
@@ -115,7 +115,7 @@
       "src": "https://github.com/sphamba/smear-cursor.nvim"
     },
     "sqls.nvim": {
-      "rev": "332caa9ab86af1a00259feb01051ea825e8fc461",
+      "rev": "eaecd949e082b96e66533034adde60828c828990",
       "src": "https://github.com/nanotee/sqls.nvim"
     },
     "telescope.nvim": {
@@ -127,7 +127,7 @@
       "src": "https://github.com/Wansmer/treesj"
     },
     "treewalker.nvim": {
-      "rev": "9478b86c315d90a24154465c3fa8c6a3596f9d42",
+      "rev": "ed8c5ec9a8bb04f761b41cf4a88ac6606d5153cc",
       "src": "https://github.com/aaronik/treewalker.nvim"
     },
     "trouble.nvim": {

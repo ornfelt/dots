@@ -1,0 +1,6 @@
+{
+  "model": "claude-opus-5.5",
+  "effortLevel": "high",
+  "theme": "default",
+  "defaultPermissionMode": "allow-all"
+}

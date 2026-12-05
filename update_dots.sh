@@ -130,6 +130,10 @@ sync_file "$HOME/.claude/settings.json" ".claude/settings.json"
 sync_file "$HOME/.claude/keybindings.json" ".claude/keybindings.json"
 sync_dir "$HOME/.claude/hooks" ".claude/hooks"
 
+# Copy GitHub Copilot CLI configuration (settings and the wezterm status hooks)
+sync_file "$HOME/.copilot/settings.json" ".copilot/settings.json"
+sync_dir "$HOME/.copilot/hooks" ".copilot/hooks"
+
 log_ok "Synced files..."
 
 rm -f .config/dmenu/dmenu

@@ -503,47 +503,79 @@ local function is_tmux(pane)
   return process_name and string.find(process_name, "tmux", 1, true) ~= nil
 end
 
--- Whether Claude Code runs in the pane. It is searched for below the foreground process too,
--- since wrappers (ccs.sh) put a shell in front of it. "claude.exe" is the Windows binary.
+-- Which coding agent CLI runs in the pane: "claude" (Claude Code), "copilot" (GitHub Copilot
+-- CLI) or nil. It is searched for below the foreground process too, since wrappers (ccs.sh,
+-- the npm node loader of copilot) put another process in front of it. "claude.exe" and
+-- "copilot.exe" are the Windows binaries.
 -- On Windows the "foreground" process is the youngest one in the pane, which is a child of
--- Claude Code (an MCP server, an LSP, a tool shell) once it has spawned one, so its ancestors
+-- the agent (an MCP server, an LSP, a tool shell) once it has spawned one, so its ancestors
 -- are searched as well, up to the terminal itself.
-local CLAUDE_MAX_ANCESTORS = 8
-local function is_claude(pane)
-  local function has_claude(process_info)
+local AGENT_MAX_ANCESTORS = 8
+local AGENT_PROCESS_NAMES = {
+  ["claude"] = "claude",
+  ["claude.exe"] = "claude",
+  ["copilot"] = "copilot",
+  ["copilot.exe"] = "copilot",
+}
+local function agent_in_pane(pane)
+  local function find_agent(process_info)
     if not process_info then
-      return false
+      return nil
     end
-    local process_name = (process_info.name or ""):lower()
-    if process_name == "claude" or process_name == "claude.exe" then
-      return true
+    local agent = AGENT_PROCESS_NAMES[(process_info.name or ""):lower()]
+    if agent then
+      return agent
     end
     for _, child in pairs(process_info.children or {}) do
-      if has_claude(child) then
-        return true
+      agent = find_agent(child)
+      if agent then
+        return agent
       end
     end
-    return false
+    return nil
   end
 
   local process_info = pane:get_foreground_process_info()
-  if has_claude(process_info) then
-    return true
+  local agent = find_agent(process_info)
+  if agent then
+    return agent
   end
-  for _ = 1, CLAUDE_MAX_ANCESTORS do
+  for _ = 1, AGENT_MAX_ANCESTORS do
     if not process_info or not process_info.ppid or process_info.ppid == 0 then
-      return false
+      return nil
     end
     process_info = wezterm.procinfo.get_info_for_pid(process_info.ppid)
     local process_name = ((process_info or {}).name or ""):lower()
-    if process_name == "claude" or process_name == "claude.exe" then
-      return true
+    agent = AGENT_PROCESS_NAMES[process_name]
+    if agent then
+      return agent
     end
     if process_name:find("wezterm-gui", 1, true) or process_name:find("wecterm-gui", 1, true) then
-      return false
+      return nil
     end
   end
-  return false
+  return nil
+end
+
+-- GitHub Copilot CLI has no configurable keys, so alt-shift-j/k can't be bound to a line
+-- scroll the way ~/.claude/keybindings.json does for Claude Code. Its full screen timeline
+-- (alt screen, `mouse` on by default) scrolls with the mouse wheel though, so a wheel
+-- event (SGR mouse report, about 3 lines) is sent instead. Outside the alt screen (a
+-- `copilot -p` run printing to the terminal) wezterm's own scrollback is scrolled.
+local COPILOT_WHEEL_EVENTS_PER_PRESS = 1
+local function copilot_scroll(win, pane, direction)
+  local ok, alt_screen = pcall(function() return pane:is_alt_screen_active() end)
+  if ok and not alt_screen then
+    win:perform_action(wezterm.action.ScrollByLine(direction), pane)
+    return
+  end
+  local dimensions = pane:get_dimensions()
+  -- SGR mouse coordinates are 1-based; aim at the middle of the timeline
+  local column = math.max(1, math.floor((dimensions.cols or 80) / 2))
+  local row = math.max(1, math.floor((dimensions.viewport_rows or 24) / 3))
+  local button = direction < 0 and 64 or 65
+  local report = string.format("\x1b[<%d;%d;%dM", button, column, row)
+  pane:send_text(string.rep(report, COPILOT_WHEEL_EVENTS_PER_PRESS))
 end
 
 -- Handle pane split in wezterm, tmux, or vim
@@ -1037,11 +1069,16 @@ config.keys = {
     action = wezterm.action_callback(function(win, pane)
       if is_tmux(pane) then
         win:perform_action({ SendKey = { key = 'J', mods = 'ALT|SHIFT' } }, pane)
-      elseif is_claude(pane) then
+        return
+      end
+      local agent = agent_in_pane(pane)
+      if agent == "claude" then
         -- ~/.claude/keybindings.json maps it to scroll:lineDown, one line per press
         for _ = 1, 3 do
           win:perform_action({ SendKey = { key = 'J', mods = 'ALT|SHIFT' } }, pane)
         end
+      elseif agent == "copilot" then
+        copilot_scroll(win, pane, 1)
       else
         win:perform_action(wezterm.action.ScrollByLine(1), pane)
       end
@@ -1054,11 +1091,16 @@ config.keys = {
     action = wezterm.action_callback(function(win, pane)
       if is_tmux(pane) then
         win:perform_action({ SendKey = { key = 'K', mods = 'ALT|SHIFT' } }, pane)
-      elseif is_claude(pane) then
+        return
+      end
+      local agent = agent_in_pane(pane)
+      if agent == "claude" then
         -- ~/.claude/keybindings.json maps it to scroll:lineUp, one line per press
         for _ = 1, 3 do
           win:perform_action({ SendKey = { key = 'K', mods = 'ALT|SHIFT' } }, pane)
         end
+      elseif agent == "copilot" then
+        copilot_scroll(win, pane, -1)
       else
         win:perform_action(wezterm.action.ScrollByLine(-1), pane)
       end
@@ -1703,6 +1745,20 @@ table.insert(config.keys, {
   end),
 })
 
+-- Bring out / put away the OpenWhip style whip cursor: it follows the mouse,
+-- left click cracks it and knocks the text it hits about (on screen only).
+-- Like smear_cursor only the custom wezterm build knows about it, so it is
+-- guarded by the flag that only that build sets. config.whip_cursor = { ... }
+-- tweaks it; the defaults are made for gruvbox dark.
+-- bind leader-W: act.ToggleWhipCursor
+if wezterm.has_whip_cursor then
+  table.insert(config.keys, {
+    key = "W",
+    mods = "LEADER|SHIFT",
+    action = wezterm.action.ToggleWhipCursor,
+  })
+end
+
 --config.default_gui_startup_args = { 'connect', 'unix' }
 if wezterm.target_triple == 'x86_64-pc-windows-msvc' or wezterm.target_triple == 'x86_64-pc-windows-gnu' then
   --config.default_prog = { 'pwsh.exe', '-NoLogo' }
@@ -1825,8 +1881,8 @@ wezterm.on("format-tab-title", function(tab)
 
   new_title = " " .. new_title .. " "
 
-  -- Claude Code: robot icon while a finished response hasn't been visited yet,
-  -- a dead robot in the warning color when it ended on an API error
+  -- Claude Code / GitHub Copilot: robot icon while a finished response hasn't been visited
+  -- yet, a dead robot in the warning color when it ended on an API error
   local claude_icon, claude_icon_color = claude.tab_icon(tab)
 
   --local max_title_len = 20 -- If use_fancy_tab_bar

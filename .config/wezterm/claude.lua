@@ -14,8 +14,14 @@
 --   the "StopFailure" hook writes
 --       <state_dir>/<instance>-<WEZTERM_PANE>.failed
 --   (each removes the other one), and the "UserPromptSubmit" hook removes both
---   again. Both hold "key=value" lines: label, instance, pane, window, tab and
---   error. See ~/.claude/hooks/wezterm-claude-status.{ps1,sh}.
+--   again. Both hold "key=value" lines: label, instance, pane, window, tab,
+--   error and agent. See ~/.claude/hooks/wezterm-claude-status.{ps1,sh}.
+--
+-- GitHub Copilot CLI writes the very same markers from its agentStop /
+-- errorOccurred / userPromptSubmitted hooks (see
+-- ~/.copilot/hooks/wezterm-copilot-status.{json,ps1,sh}), with agent=copilot,
+-- so its panes get the same icon and notification. A marker without an agent
+-- line is Claude Code's.
 --
 -- Every wezterm instance loads this file and sees every marker. All of them
 -- show the status message; only the instance the pane lives in shows the tab
@@ -58,6 +64,11 @@ M.failed_icon_color = status.colors.warning
 M.icon_width = 2
 
 M.notification_title = 'Claude Code'
+-- Notification title and fallback label per agent (the "agent" line of a
+-- marker); M.notification_title when the agents of one notification differ
+M.agent_titles = { claude = 'Claude Code', copilot = 'GitHub Copilot' }
+M.agent_labels = { claude = 'claude code', copilot = 'copilot' }
+local DEFAULT_AGENT = 'claude'
 -- A finished response stays on the status line a second longer than the
 -- other status messages
 M.notification_timeout_ms = status.timeout_ms + 1000
@@ -261,7 +272,7 @@ local function describe(entries)
       table.insert(details, entry.error)
     end
     table.insert(details, entry.mine and live_location(entry) or remote_location(entry))
-    local label = entry.label or 'claude code'
+    local label = entry.label or M.agent_labels[entry.agent or DEFAULT_AGENT] or 'claude code'
     if M.short_notification then
       label = short_label(label)
     end
@@ -280,11 +291,19 @@ end
 local function announce(fresh, fallback_window)
   local fresh_done, fresh_failed, fresh_names = {}, {}, {}
   local any_mine = false
+  local agent = nil
   for _, entry in ipairs(fresh) do
     fresh_names[entry.name] = true
     any_mine = any_mine or entry.mine
     table.insert(entry.kind == FAILED_EXTENSION and fresh_failed or fresh_done, entry)
+    local entry_agent = entry.agent or DEFAULT_AGENT
+    if agent == nil then
+      agent = entry_agent
+    elseif agent ~= entry_agent then
+      agent = false
+    end
   end
+  local title = agent and M.agent_titles[agent] or M.notification_title
 
   local waiting = {}
   for name, entry in pairs(M.markers) do
@@ -317,7 +336,7 @@ local function announce(fresh, fallback_window)
     table.insert(parts, 'waiting: ' .. table.concat(describe(waiting), ', '))
   end
 
-  status.notify(target, M.notification_title, table.concat(parts, M.notification_separator),
+  status.notify(target, title, table.concat(parts, M.notification_separator),
     #fresh_failed > 0 and 'warning' or true, any_mine, M.notification_timeout_ms,
     M.notification_prefix)
 end
@@ -377,6 +396,7 @@ local function scan()
               pane_id = pane_id,
               window = fields.window,
               tab = fields.tab,
+              agent = fields.agent,
               mine = is_mine(instance, pane_id),
             }
             M.markers[name] = entry

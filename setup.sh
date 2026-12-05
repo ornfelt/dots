@@ -146,6 +146,18 @@ else
     log_warn "Directory .claude/hooks does not exist. Skipping copy."
 fi
 
+# GitHub Copilot CLI config (settings and the wezterm status hooks)
+if [[ -d ".copilot" ]]; then
+    mkdir -p "$HOME/.copilot"
+    [[ -f ".copilot/settings.json" ]] && cp ".copilot/settings.json" "$HOME/.copilot/settings.json"
+    if [[ -d ".copilot/hooks" ]]; then
+        rm -rf "$HOME/.copilot/hooks"
+        cp -r ".copilot/hooks" "$HOME/.copilot/"
+    fi
+else
+    log_warn "Directory .copilot does not exist. Skipping copy."
+fi
+
 # Update alacritty, preserving custom font size (if any)
 DEFAULT_FONT_SIZE="7.0"
 ALACRITTY_CONFIG_DIR="$HOME/.config/alacritty"
