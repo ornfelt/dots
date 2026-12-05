@@ -1971,7 +1971,10 @@ xsetcursor(int cursor)
 void
 xseturgency(int add)
 {
-	XWMHints *h = XGetWMHints(xw.dpy, xw.win);
+	XWMHints *h;
+
+	if (!(h = XGetWMHints(xw.dpy, xw.win)))
+		return;
 
 	MODBIT(h->flags, add, XUrgencyHint);
 	XSetWMHints(xw.dpy, xw.win, h);
@@ -2285,6 +2288,7 @@ config_init(void)
 	char *resm;
 	XrmDatabase db;
 	ResourcePref *p;
+	unsigned int deftabspaces = tabspaces;
 
 	XrmInitialize();
 	resm = XResourceManagerString(xw.dpy);
@@ -2294,6 +2298,11 @@ config_init(void)
 	db = XrmGetStringDatabase(resm);
 	for (p = resources; p < resources + LEN(resources); p++)
 		resource_load(db, p->name, p->type, p->dst);
+
+	if (tabspaces == 0) {
+		fprintf(stderr, "st: tabspaces must be > 0, using %u\n", deftabspaces);
+		tabspaces = deftabspaces;
+	}
 }
 
 void

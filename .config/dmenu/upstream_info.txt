@@ -1,2 +1,2 @@
 dmenu
-  commit 61e0072c3e6adfc67bafbc84e376cf26bc3680c0
+  commit bfb071698a2b5889497a9e6a082b6ba114dad0ef

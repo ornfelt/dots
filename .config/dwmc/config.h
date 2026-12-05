@@ -144,7 +144,7 @@ static const char statusbar[] = "dwmblocksc";
 static const char *autostart[] = { "sh", "-c", "~/.local/bin/statusbar/sb-start dwmblocksc &", NULL };
 
 /* commands */
-static char dmenumon[2] = "0"; /* component of dmenucmd, manipulated in spawn() */
+static char dmenumon[8]; /* component of dmenucmd, manipulated in spawn() */
 static const char *termcmd[]  = { TERMINAL, NULL };
 static const char *dmenucmd[] = { "dmenu_run", "-m", dmenumon, "-fn", "JetBrainsMono Nerd Font:size=11:style=bold", NULL };
 /* layoutmenu: prints the index of the chosen layout, takes layouts[]'s arrange
