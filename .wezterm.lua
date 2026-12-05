@@ -1759,6 +1759,70 @@ if wezterm.has_whip_cursor then
   })
 end
 
+-- Show the running build's version and commit. All three variants bake
+-- `<commit date>-<commit time>-<8 char hash>` into wezterm.version (the Rust
+-- wezterm-version/build.rs, WecTerm's src/wezterm_version/CMakeLists.txt), so
+-- that is the commit the running binary was built from. The Rust fork and
+-- WecTerm also compare it with the HEAD of the checkout the binary lives in.
+local VERSION_NOTIFY_TITLE = "WezTerm Version"
+local VERSION_NOTIFY_MS = 8000
+
+local function git_in(dir, ...)
+  local ok, success, stdout = pcall(wezterm.run_child_process, { "git", "-C", dir, ... })
+  if ok and success and stdout then
+    return (stdout:gsub("%s+$", ""))
+  end
+  return nil
+end
+
+local function show_version(win, _pane)
+  local name = is_wecterm and "WecTerm" or (is_rust_fork and "WezTerm fork" or "WezTerm")
+  local stamp, commit = wezterm.version:match("^(.*)%-(%x+)$")
+  local function notify(message, ok)
+    status.notify(win, VERSION_NOTIFY_TITLE, message, ok, nil, VERSION_NOTIFY_MS)
+  end
+  if not commit then
+    notify(name .. " " .. wezterm.version .. " (no commit in the version)", "warning")
+    return
+  end
+  local built = name .. " " .. stamp .. " @ " .. commit
+  if not (is_wecterm or is_rust_fork) then
+    notify(built, true)
+    return
+  end
+
+  -- target/release (fork) and build-*/bin (WecTerm) sit inside the checkout
+  local repo = git_in(wezterm.executable_dir, "rev-parse", "--show-toplevel")
+  local head = repo and git_in(repo, "rev-parse", "HEAD")
+  if not head then
+    notify(built .. ", no git checkout at " .. wezterm.executable_dir, "warning")
+    return
+  end
+  local branch = git_in(repo, "rev-parse", "--abbrev-ref", "HEAD") or "?"
+  local head_desc = head:sub(1, #commit) .. " (" .. branch .. ")"
+  if head:sub(1, #commit) == commit then
+    notify(built .. ", up to date with " .. head_desc, true)
+    return
+  end
+  local behind = tonumber(git_in(repo, "rev-list", "--count", commit .. "..HEAD") or "")
+  local ahead = tonumber(git_in(repo, "rev-list", "--count", "HEAD.." .. commit) or "")
+  if not behind or not ahead then
+    notify(built .. ", commit not in the repo, HEAD is " .. head_desc, "warning")
+    return
+  end
+  local parts = {}
+  if behind > 0 then table.insert(parts, behind .. " behind") end
+  if ahead > 0 then table.insert(parts, ahead .. " ahead of") end
+  notify(built .. ", " .. table.concat(parts, ", ") .. " HEAD " .. head_desc, "warning")
+end
+
+-- bind leader-V: show_version
+table.insert(config.keys, {
+  key = "V",
+  mods = "LEADER|SHIFT",
+  action = wezterm.action_callback(show_version),
+})
+
 --config.default_gui_startup_args = { 'connect', 'unix' }
 if wezterm.target_triple == 'x86_64-pc-windows-msvc' or wezterm.target_triple == 'x86_64-pc-windows-gnu' then
   --config.default_prog = { 'pwsh.exe', '-NoLogo' }
