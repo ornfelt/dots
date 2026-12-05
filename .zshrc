@@ -447,6 +447,8 @@ alias .do_the_thing="$HOME/.local/bin/my_scripts/2025/do_the_thing.sh"
 alias .keycast="$HOME/.local/bin/my_scripts/2025/keycast.sh"
 alias .ccs="$HOME/.local/bin/my_scripts/2025/ccs.sh"
 alias .cci="$HOME/.local/bin/my_scripts/2025/cci.sh"
+alias .cos="$HOME/.local/bin/my_scripts/2025/cos.sh"
+alias .coi="$HOME/.local/bin/my_scripts/2025/coi.sh"
 alias .pc_info="$HOME/.local/bin/my_scripts/2025/pc_info.sh"
 alias .display_info="$HOME/.local/bin/my_scripts/2025/display_info.sh"
 alias .cmake_helper="$HOME/.local/bin/my_scripts/2025/cmake_helper.sh"
@@ -699,6 +701,17 @@ function .cc {
     unset ANTHROPIC_API_KEY
     export CLAUDE_CODE_DISABLE_BG_SHELL_PRESSURE_REAP=1
     claude --permission-mode auto "$@"
+}
+
+# The Copilot CLI takes GH_TOKEN/GITHUB_TOKEN over your own login, and GITHUB_TOKEN can
+# hold a classic PAT (which it rejects), so start it without those two
+function copilot {
+    env -u GH_TOKEN -u GITHUB_TOKEN copilot "$@"
+}
+
+# Model, effort and theme come from ~/.copilot/settings.json
+function .co {
+    copilot --allow-all "$@"
 }
 
 run_edex() {
