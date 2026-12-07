@@ -1746,7 +1746,9 @@ table.insert(config.keys, {
 })
 
 -- Bring out / put away the OpenWhip style whip cursor: it follows the mouse,
--- left click cracks it and knocks the text it hits about (on screen only).
+-- left click cracks it and knocks the text it hits about (on screen only),
+-- right click swaps the lash over to the other side of the handle (it hangs to
+-- the left by default; config.whip_cursor = { side = "Right" } changes that).
 -- Like smear_cursor only the custom wezterm build knows about it, so it is
 -- guarded by the flag that only that build sets. config.whip_cursor = { ... }
 -- tweaks it; the defaults are made for gruvbox dark.
@@ -1756,6 +1758,18 @@ if wezterm.has_whip_cursor then
     key = "W",
     mods = "LEADER|SHIFT",
     action = wezterm.action.ToggleWhipCursor,
+  })
+end
+
+-- Swap the whip's lash over to the other side of the handle, as right click
+-- does. Newer than the rest of the whip, and builds of the fork from before it
+-- set has_whip_cursor too, so it is guarded by has_action instead.
+-- bind leader-alt-w: act.SwapWhipCursorSide
+if wezterm.has_action("SwapWhipCursorSide") then
+  table.insert(config.keys, {
+    key = "w",
+    mods = "LEADER|ALT",
+    action = wezterm.action.SwapWhipCursorSide,
   })
 end
 
