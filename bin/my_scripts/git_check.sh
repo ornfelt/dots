@@ -6,7 +6,7 @@
 # Also lists branches that are behind their upstream (or, without one, the
 # branch of the same name on the remote), i.e. that have something to pull.
 #
-#   git_check.sh [-n] [-a|-q] [-p] [CATEGORY|DIR...]
+#   git_check.sh [-n] [-a|-q] [-p] [-l] [CATEGORY|DIR...]
 #
 #   CATEGORY  which of the known repos to check (case insensitive, can be combined)
 #               all          everything (the default without CATEGORY and DIR)
@@ -25,6 +25,8 @@
 #   -q        list only the repos with something to commit, push or pull
 #   -p, --pull  pull the repos that are only behind without asking (also when
 #             stdin isn't a terminal, e.g. from a script or an agent)
+#   -l, --list  only print the repos that would be checked, one per line (no
+#             fetch, no checks; the skip warnings still show up)
 #   -h, help  show this help
 #
 # Known repos that don't exist (yet) or aren't git repos are skipped with a warning.
@@ -177,6 +179,8 @@ fetch=true
 show_all=true
 # pull what is only behind without asking (-p / --pull)
 auto_pull=false
+# only print the repos (-l / --list)
+list_only=false
 declare -A want=()
 dirs=()
 for arg; do
@@ -188,6 +192,7 @@ for arg; do
         x) want[other]=1 ;;
         config) dirs+=("$HOME/.config") ;;
         --pull|-pull) auto_pull=true ;;
+        --list|-list) list_only=true ;;
         -*)
             opts=${arg#-}
             for ((i = 0; i < ${#opts}; i++)); do
@@ -196,6 +201,7 @@ for arg; do
                     a) show_all=true ;;
                     q) show_all=false ;;
                     p) auto_pull=true ;;
+                    l) list_only=true ;;
                     h|H) usage; exit 0 ;;
                     *) printf "unknown option: %s\n\n" "$arg" >&2; usage >&2; exit 2 ;;
                 esac
@@ -252,6 +258,11 @@ if [ -n "${want[other]}" ]; then
     for dir in "${OTHER_DIRS[@]}"; do
         while read -r repo; do add_repo "$repo"; done < <(find_repos "$dir")
     done
+fi
+
+if $list_only; then
+    ((${#repos[@]} > 0)) && printf '%s\n' "${repos[@]}"
+    exit 0
 fi
 
 # True if the repo is vmangos and $VMANGOS_LOCAL_FILE is its only modified (not staged) file

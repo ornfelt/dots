@@ -372,6 +372,10 @@ alias .fr_py="$HOME/.local/bin/my_scripts/2025/fr_py.sh"
 alias .fr_cs="$HOME/.local/bin/my_scripts/2025/fr_cs.sh"
 alias .pkg="$HOME/.local/bin/my_scripts/2025/pkg.sh"
 alias .proc="$HOME/.local/bin/my_scripts/2025/proc.sh"
+alias .space_disks="$HOME/.local/bin/my_scripts/2025/space_disks.sh"
+alias .space_repos="$HOME/.local/bin/my_scripts/2025/space_repos.sh"
+alias .space_home="$HOME/.local/bin/my_scripts/2025/space_home.sh"
+alias .space_all="$HOME/.local/bin/my_scripts/2025/space_all.sh"
 alias .health_check="$HOME/Documents/my_notes/scripts/health_check.sh"
 # function instead of alias: the script's final cd only affects its own bash process
 # (drop a leftover alias first, else re-sourcing in an old shell alias-expands the name: parse error)
