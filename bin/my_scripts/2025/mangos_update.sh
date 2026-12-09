@@ -32,6 +32,14 @@ if [ -d "$MANGOS_DIR" ]; then
     if [[ -d "$PB_DIR" ]]; then
         cd "$PB_DIR" || exit 1
 
+        # An earlier run left PlayerBots on a pinned commit (detached HEAD): back to its
+        # branch first, git pull fails without one
+        if ! git symbolic-ref -q HEAD > /dev/null; then
+            PB_BRANCH=$(git symbolic-ref -q --short refs/remotes/origin/HEAD | sed 's#^origin/##')
+            echo "PlayerBots is on a pinned commit - checking out ${PB_BRANCH:-master} before pulling..."
+            git checkout "${PB_BRANCH:-master}" || { echo "Failed to checkout ${PB_BRANCH:-master}"; exit 1; }
+        fi
+
         sleep 0.5
         git pull
         sleep 0.5
@@ -54,7 +62,7 @@ if [ -d "$MANGOS_DIR" ]; then
             fi
         fi
 
-        cd ../../../.. || exit 1
+        cd ../../.. || exit 1
     else
         echo "Skipping PlayerBots update since dir doesn't exist: '$PB_DIR' in $(pwd)"
     fi

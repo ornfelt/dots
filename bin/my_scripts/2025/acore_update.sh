@@ -27,6 +27,14 @@ if [ -d "$ACORE_DIR" ]; then
     if [[ -d "$ELUNA_DIR" ]]; then
         cd "$ELUNA_DIR" || exit 1
 
+        # An earlier run left mod-eluna on a pinned commit (detached HEAD): back to its
+        # branch first, git pull fails without one
+        if ! git symbolic-ref -q HEAD > /dev/null; then
+            ELUNA_BRANCH=$(git symbolic-ref -q --short refs/remotes/origin/HEAD | sed 's#^origin/##')
+            echo "mod-eluna is on a pinned commit - checking out ${ELUNA_BRANCH:-master} before pulling..."
+            git checkout "${ELUNA_BRANCH:-master}" || { echo "Failed to checkout ${ELUNA_BRANCH:-master}"; exit 1; }
+        fi
+
         sleep 0.5
         git pull
         sleep 0.5
