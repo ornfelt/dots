@@ -364,7 +364,9 @@ elif [[ "$server" == "vmangos" ]]; then
     printf '\n'
 fi
 
-write_extra "$mangos_path/realmd && $mangos_path/mangosd"
+write_label "Each in its own terminal:"
+write_extra "$mangos_path/realmd"
+write_extra "$mangos_path/mangosd"
 
 # Run the commands:
 #"$path/realmd" && "$path/mangosd"
