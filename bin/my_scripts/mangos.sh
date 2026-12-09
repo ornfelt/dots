@@ -287,7 +287,10 @@ resolve_data_path "$local_data_path" "$mangos_path" "$required_dirs"
 test_required_dirs "$data_path" "$required_dirs" "$optional_dirs"
 test_conf_data_dir "$mangos_path" "$data_path"
 
-if [[ "$server" == "cmangos-tbc" ]]; then
+# cmangos (classic / tbc): the anticheat (Warden) and the realmd version check block the custom clients
+if [[ "$server" == "cmangos-tbc" || "$server" == "cmangos" ]]; then
+    custom_client="wow_client (wc)"
+    [[ "$server" == "cmangos" ]] && custom_client="benilla / cenilla"
     printf '\n'
 
     if anticheat_file="$(find_config_file "anticheat.conf")"; then
@@ -314,7 +317,7 @@ if [[ "$server" == "cmangos-tbc" ]]; then
                 "$anticheat_file" \
                 "Enable" \
                 "anticheat.conf" \
-                "wow_client (wc)" \
+                "$custom_client" \
                 "$start_line" \
                 "$end_line"
         fi
@@ -323,7 +326,7 @@ if [[ "$server" == "cmangos-tbc" ]]; then
             "$anticheat_file" \
             "Warden.Enable" \
             "anticheat.conf" \
-            "wow_client (wc)"
+            "$custom_client"
     else
         write_label "anticheat.conf was not found."
     fi
@@ -337,7 +340,7 @@ if [[ "$server" == "cmangos-tbc" ]]; then
             "$realmd_file" \
             "StrictVersionCheck" \
             "realmd.conf" \
-            "wow_client (wc)"
+            "$custom_client"
     else
         write_warn "realmd.conf was not found."
     fi
