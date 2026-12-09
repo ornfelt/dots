@@ -245,7 +245,7 @@ cmangos)
     mangos_path="$HOME/cmangos/run/bin"
     required_dirs="$MANGOS_CLASSIC_REQUIRED_DIRS"
     optional_dirs="$MANGOS_CLASSIC_OPTIONAL_DIRS"
-    local_data_path=""
+    local_data_path="$LOCAL_DATA_ROOT/mangos_classic_linux"
     ;;
 
 cmangos-tbc)
