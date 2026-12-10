@@ -69,6 +69,84 @@ local function lsp_clients()
   return table.concat(names, ', ')
 end
 
+-- Source for the 'diff' component. lualine's built-in one spawns `git diff` on
+-- every BufEnter, blocking ~40 ms on Windows, which made jumps to another file
+-- (<C-o>/<C-i>, :b, gd, ...) lag. This one caches the counts per buffer and runs
+-- git in the background, debounced, after the jump: on first visit, after a
+-- write, after focus returns (git may have changed things) or when stale.
+local git_diff = { cache = {}, max_age_ms = 10000 }
+
+local function parse_git_diff(stdout)
+  local added, removed, modified = 0, 0, 0
+  for line in vim.gsplit(stdout or '', '\n', { plain = true }) do
+    local old, new = line:match('^@@ %-%d+,?(%d*) %+%d+,?(%d*)')
+    if old then
+      old = old == '' and 1 or tonumber(old)
+      new = new == '' and 1 or tonumber(new)
+      if old == 0 and new > 0 then
+        added = added + new
+      elseif old > 0 and new == 0 then
+        removed = removed + old
+      else
+        local min = math.min(old, new)
+        modified = modified + min
+        added = added + new - min
+        removed = removed + old - min
+      end
+    end
+  end
+  return { added = added, modified = modified, removed = removed }
+end
+
+local function update_git_diff(buf)
+  if not vim.api.nvim_buf_is_valid(buf) then return end
+  local name = vim.api.nvim_buf_get_name(buf)
+  if name == '' or vim.bo[buf].buftype ~= '' or vim.fn.filereadable(name) == 0 then
+    git_diff.cache[buf] = nil
+    return
+  end
+  local entry = git_diff.cache[buf] or {}
+  entry.time = vim.uv.now()
+  git_diff.cache[buf] = entry
+  local cmd = { 'git', '-C', vim.fs.dirname(name), '--no-pager', 'diff', '--no-color', '--no-ext-diff', '-U0', '--', vim.fs.basename(name) }
+  local ok = pcall(vim.system, cmd, { text = true }, function(res)
+    vim.schedule(function()
+      if git_diff.cache[buf] ~= entry then return end
+      entry.counts = (res.code == 0) and parse_git_diff(res.stdout) or nil
+      pcall(require('lualine').refresh, { place = { 'statusline' } })
+    end)
+  end)
+  if not ok then entry.counts = nil end
+end
+
+local git_diff_timer = vim.uv.new_timer()
+local function schedule_git_diff(force)
+  git_diff_timer:stop()
+  git_diff_timer:start(100, 0, vim.schedule_wrap(function()
+    local buf = vim.api.nvim_get_current_buf()
+    local entry = git_diff.cache[buf]
+    if force or not entry or vim.uv.now() - entry.time > git_diff.max_age_ms then
+      update_git_diff(buf)
+    end
+  end))
+end
+
+local git_diff_group = vim.api.nvim_create_augroup('LualineAsyncGitDiff', { clear = true })
+vim.api.nvim_create_autocmd('BufEnter', { group = git_diff_group, callback = function() schedule_git_diff(false) end })
+vim.api.nvim_create_autocmd({ 'BufWritePost', 'FocusGained', 'ShellCmdPost' }, {
+  group = git_diff_group,
+  callback = function() schedule_git_diff(true) end,
+})
+vim.api.nvim_create_autocmd({ 'BufDelete', 'BufWipeout' }, {
+  group = git_diff_group,
+  callback = function(ev) git_diff.cache[ev.buf] = nil end,
+})
+
+local function git_diff_source()
+  local entry = git_diff.cache[vim.api.nvim_get_current_buf()]
+  return entry and entry.counts
+end
+
 local options = {
   --icons_enabled = true,
   icons_enabled = false,
@@ -89,7 +167,7 @@ require('lualine').setup {
   options = options,
   sections = {
     lualine_a = {'mode'},
-    lualine_b = {'branch', 'diff', 'diagnostics'},
+    lualine_b = {'branch', { 'diff', source = git_diff_source }, 'diagnostics'},
     lualine_c = {'filename'},
     lualine_x = {
       lsp_clients,

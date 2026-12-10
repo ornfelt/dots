@@ -29,11 +29,11 @@
       "src": "https://github.com/hrsh7th/cmp-path"
     },
     "diffview.nvim": {
-      "rev": "6b51ca09103ca24ad11da718c83800203ab48138",
+      "rev": "8d2a7b28a38e91fea163e27da7dc2fd885e708ff",
       "src": "https://github.com/dlyongemallo/diffview.nvim"
     },
     "fzf": {
-      "rev": "4ed1e6e8ce1d92845c2639cd7a6c7d8246f46238",
+      "rev": "75bf7e10a37a1083bad048e520b61214652773a8",
       "src": "https://github.com/junegunn/fzf"
     },
     "fzf-lua": {
@@ -81,7 +81,7 @@
       "src": "https://github.com/neovim/nvim-lspconfig"
     },
     "nvim-treesitter": {
-      "rev": "d3b72927d068ca6d30a7e2abf2eea660a14414a9",
+      "rev": "a7250f678e38943f12cd72c6d962ad564626c0aa",
       "src": "https://github.com/nvim-treesitter/nvim-treesitter",
       "version": "'main'"
     },
@@ -91,11 +91,11 @@
       "version": "'main'"
     },
     "nvim-web-devicons": {
-      "rev": "55ded669f2adc8bbf486a2f1a4c27e25d67f0e5e",
+      "rev": "ff24e6b2dca4468aceb55418aa6938273dadb8eb",
       "src": "https://github.com/kyazdani42/nvim-web-devicons"
     },
     "oil.nvim": {
-      "rev": "b01b38ee78db96404c139f6c8f50a44be55fe66e",
+      "rev": "a4f13bead0adbae0744ed8b9920144c9852e8a0f",
       "src": "https://github.com/stevearc/oil.nvim"
     },
     "plenary.nvim": {
@@ -131,11 +131,11 @@
       "src": "https://github.com/aaronik/treewalker.nvim"
     },
     "trouble.nvim": {
-      "rev": "bd67efe408d4816e25e8491cc5ad4088e708a69a",
+      "rev": "2013559c707ee997a205b29fb21cdde058bb9ad7",
       "src": "https://github.com/folke/trouble.nvim"
     },
     "undotree": {
-      "rev": "ae312c61558ee41316e992d3bae3afea2a77f62c",
+      "rev": "3fa4a39342f328f08695167c498f08d5fdb9d078",
       "src": "https://github.com/jiaoshijie/undotree"
     },
     "vim-emoji": {
