@@ -693,6 +693,10 @@ globalkeys = mytable.join(
     awful.key({modkey, "Shift" },   "#49",         function ()
     spawn("sh /home/jonas/.local/bin/my_scripts/loadEww.sh")  end,
               {description = "Load Eww", group = "launcher"}),
+    -- bind mod-backspace: spawn autoplay_pause.sh (toggle the wow_autoplay pause)
+    awful.key({modkey },            "BackSpace",   function ()
+    spawn("/home/jonas/.local/bin/my_scripts/autoplay_pause.sh")  end,
+              {description = "Toggle the wow_autoplay pause", group = "launcher"}),
 
 
     -- bind Print: spawn screenshot_select.sh

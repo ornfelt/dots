@@ -401,6 +401,8 @@ static const Key keys[] = {
         { MODKEY,                   XK_section,         spawn,              SHCMD("~/.local/bin/my_scripts/sysfetch.sh") },
         /* bind mod-shift-section: spawn loadEww.sh */
         { MODKEY|ShiftMask,         XK_section,         spawn,              SHCMD("~/.local/bin/my_scripts/loadEww.sh") },
+        /* bind mod-backspace: spawn autoplay_pause.sh (toggle the wow_autoplay pause) */
+        { MODKEY,                   XK_BackSpace,       spawn,              SHCMD("~/.local/bin/my_scripts/autoplay_pause.sh") },
         /* { MODKEY,                   XK_BackSpace,       spawn,              SHCMD("sysact") }, */
         /* { MODKEY|ShiftMask,         XK_BackSpace,       spawn,              SHCMD("sysact") }, */
         /* bind mod-return: spawn term_wd.sh */

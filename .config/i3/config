@@ -317,6 +317,7 @@ bindsym Print --release exec --no-startup-id ~/.local/bin/my_scripts/screenshot_
 bindsym Shift+Print --release exec --no-startup-id ~/.local/bin/my_scripts/screenshot.sh
 bindsym Control+Print --release exec --no-startup-id ~/.local/bin/my_scripts/screenshot_ocr.sh
 bindsym $mod+section exec --no-startup-id ~/.local/bin/my_scripts/loadEww.sh
+bindsym $mod+BackSpace exec --no-startup-id ~/.local/bin/my_scripts/autoplay_pause.sh
 
 # Lock screen 
 bindsym $mod+Shift+x exec --no-startup-id i3lock-fancy
