@@ -2611,7 +2611,7 @@ fix_other_files() {
 
     # cmangos
     print_and_cd_to_dir "$HOME/Code2/C++" "Cloning"
-    clone_repo_if_missing "classic-db" "https://github.com/cmangos/classic-db"
+    clone_repo_if_missing "classic-db" "https://github.com/ornfelt/classic-db"
 
     log_step "Setting up cmangos conf files"
     #cp $HOME/cmangos/run/etc/aiplayerbot.conf.dist $HOME/cmangos/run/etc/aiplayerbot.conf
@@ -2628,24 +2628,12 @@ fix_other_files() {
 
     # mangoszero
     print_and_cd_to_dir "$HOME/Code2/C++" "Cloning"
-    clone_repo_if_missing "mangoszero_db" "https://github.com/mangoszero/database"
-
-    src_dir="$HOME/Documents/my_notes/sql/wow/mangoszero"
-    dest_dir="$HOME/Code2/C++/mangoszero_db"
-    if [ -d "$src_dir" ]; then
-        if [ -d "$dest_dir" ]; then
-            cp -r "$src_dir"/* "$dest_dir"
-            log_ok "All files copied from $src_dir -> $dest_dir."
-        else
-            log_warn "$dest_dir does NOT exist. Can't copy mangoszero sql files."
-        fi
-    else
-        log_warn "$src_dir does NOT exist. Can't copy mangoszero sql files from it..."
-    fi
+    clone_repo_if_missing "mangoszero_database" "https://github.com/ornfelt/mangoszero_database"
+    # user.sql is run from my_notes/sql/wow/mangoszero (mangoszero.txt), not copied into the fork
 
     # cmangos-tbc
     print_and_cd_to_dir "$HOME/Code2/C++" "Cloning"
-    clone_repo_if_missing "tbc-db" "https://github.com/cmangos/tbc-db"
+    clone_repo_if_missing "tbc-db" "https://github.com/ornfelt/tbc-db"
 
     log_step "Setting up cmangos-tbc conf files"
     if [[ -d "$HOME/cmangos-tbc/run/etc" && -f "$HOME/cmangos-tbc/run/etc/mangosd.conf.dist" && -f "$HOME/cmangos-tbc/run/etc/realmd.conf.dist" && -f "$HOME/cmangos-tbc/run/etc/aiplayerbot.conf.dist" ]]; then
