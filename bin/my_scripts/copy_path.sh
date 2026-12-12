@@ -45,7 +45,7 @@ replace_path_based_on_context() {
         else
             input_path=$(echo "$input_path" | sed "s|$my_notes_path/|{my_notes_path}/|g")
 
-            if [[ "$input_path" == "$code_root_dir/code"* ]]; then
+            if [[ "$input_path" == "$code_root_dir/code"* || "$input_path" == "$code_root_dir/dev"* ]]; then
                 input_path=$(echo "$input_path" | sed "s|$code_root_dir/|{code_root_dir}/|g")
             fi
         fi

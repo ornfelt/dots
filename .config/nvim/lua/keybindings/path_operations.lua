@@ -6,6 +6,9 @@ local my_notes_path = myconfig.my_notes_path
 local code_root_dir = myconfig.code_root_dir
 local ps_profile_path = myconfig.ps_profile_path
 
+-- {code_root_dir} only collapses a path that carries on into one of these (loosely: a prefix)
+local CODE_ROOT_SUBDIRS = { "code", "dev" }
+
 -- vim.pesc() escapes a string so it can be used as a lua PATTERN. A
 -- REPLACEMENT needs the opposite escaping -- '%' is the only character that
 -- means anything there -- so a pattern escape used as one writes its own
@@ -61,8 +64,9 @@ function ReplacePathBasedOnContext()
   else
     line = line:gsub(vim.pesc(my_notes_path), "{my_notes_path}/")
     --line = line:gsub(vim.pesc(code_root_dir), "{code_root_dir}/")
-    for _, dir in ipairs({ "code", "dev" }) do
-      line = line:gsub(vim.pesc(code_root_dir) .. "(/?" .. dir .. ")", "{code_root_dir}/%1")
+    -- only below the code dirs (code, dev): the whole home dir must not collapse
+    for _, sub in ipairs(CODE_ROOT_SUBDIRS) do
+      line = line:gsub(vim.pesc(code_root_dir) .. "(/?" .. sub .. ")", "{code_root_dir}/%1")
     end
     line = line:gsub(vim.pesc(myconfig.get_conf_dir()), "{conf_dir}/")
   end
@@ -191,9 +195,9 @@ function copy_current_file_path_old(replace_env)
 
       --local pattern = "^" .. vim.pesc(code_root_dir)
       --path = path:gsub(pattern, "{code_root_dir}")
-      for _, dir in ipairs({ "/code", "/dev" }) do
-        local pattern = "^" .. vim.pesc(code_root_dir .. dir)
-        path = path:gsub(pattern, "{code_root_dir}" .. dir)
+      for _, sub in ipairs(CODE_ROOT_SUBDIRS) do
+        local pattern = "^" .. vim.pesc(code_root_dir .. "/" .. sub)
+        path = path:gsub(pattern, "{code_root_dir}/" .. sub)
       end
     end
   else
@@ -247,8 +251,8 @@ function copy_current_file_path(replace_env_vars)
       if code_env:sub(-1) == "/" then
         code_env = code_env:sub(1, -2)
       end
-      for _, dir in ipairs({ "/code", "/dev" }) do
-        path = replace_env(path, code_env .. dir, "{code_root_dir}" .. dir)
+      for _, sub in ipairs(CODE_ROOT_SUBDIRS) do
+        path = replace_env(path, code_env .. "/" .. sub, "{code_root_dir}/" .. sub)
       end
     end
 

@@ -166,11 +166,9 @@ local function get_notes_path()
     return nil
   end
 
-  -- The project directory is "SQL" on one machine and "Sql" on another, and on
-  -- a case sensitive filesystem only one of them is there -- the same two
-  -- candidates the Program.cs, appsettings.json and scripts readers try.
+  -- The project directory is dev/sql (one spelling on every machine) -- the same
+  -- path the Program.cs, appsettings.json and scripts readers use.
   local candidates = {
-    code_root_dir .. "/dev/sql/my_sql/config/dbs",
     code_root_dir .. "/dev/sql/my_sql/config/dbs",
   }
   for _, path in ipairs(candidates) do

@@ -68,8 +68,8 @@ local function SqlExecCommand()
   --  end
   --end
   -- cleaner:
-  -- Spelt 'Sql' like the path above: the directory on disk is dev/sql, and
-  -- everywhere but Windows a 'SQL' here means no override is ever found.
+  -- Spelt 'sql' like the directory on disk (dev/sql): on a case sensitive
+  -- filesystem any other case means no override is ever found.
   local exec_map = {
     cpp = '/dev/sql/my_sql/sql_exec/cpp/build/Release/SqlExec.exe',
     go = '/dev/sql/my_sql/sql_exec/go/sql_exec.exe',
