@@ -247,6 +247,7 @@ gir1.2-notify-0.7
 gir1.2-packagekitglib-1.0
 gir1.2-pango-1.0
 gir1.2-polkit-1.0
+gir1.2-rsvg-2.0
 gir1.2-secret-1
 girepository-tools
 git
@@ -328,6 +329,7 @@ handlebars
 hicolor-icon-theme
 hostname
 htop
+hwdata
 i3
 i3-wm
 i3blocks
@@ -726,6 +728,7 @@ libdata-dump-perl
 libdatrie-dev
 libdatrie1
 libdatrie1
+libdav1d-dev
 libdav1d7
 libdav1d7
 libdb5.3t64
@@ -1676,6 +1679,7 @@ librsvg2-2
 librsvg2-2
 librsvg2-common
 librsvg2-common
+librsvg2-dev
 librtmp-dev
 librtmp1
 librtmp1
@@ -2728,6 +2732,7 @@ pinentry-gnome3
 pkg-config
 pkgconf
 pkgconf-bin
+pnp.ids
 po-debconf
 pocketsphinx-en-us
 polkitd
@@ -3072,6 +3077,7 @@ unzip
 upower
 usb-modeswitch
 usb-modeswitch-data
+usb.ids
 usbmuxd
 usbutils
 util-linux

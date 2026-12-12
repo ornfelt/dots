@@ -113,6 +113,7 @@ gstreamer1.0-vaapi
 gzip
 hostname
 htop
+hwdata
 i3-wm
 i3
 i3blocks
@@ -282,6 +283,7 @@ libqt6webenginecore6-bin
 libreadline-dev
 libreadline8t64
 librecast-dev
+librsvg2-dev
 libsdl1.2-compat-dev
 libsdl1.2-compat
 libsdl2-dev

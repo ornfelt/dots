@@ -113,6 +113,7 @@ gstreamer1.0-vaapi
 gzip
 hostname
 htop
+hwdata
 i3-wm
 i3
 i3blocks
