@@ -2558,7 +2558,7 @@ fix_other_files() {
     # Copy japp-assets to japlus dir
     log_sep
     log_step "Checking japp-assets"
-    SRC_DIR="$HOME/dev/lua/my_lua/my_stuff/japp-assets"
+    SRC_DIR="$HOME/dev/lua/my_lua/japp/japp-assets"
     DEST_DIR="$HOME/.local/share/openjk/japlus"
     # Use rsync to copy only files and directories that don't already exist in the destination
     #rsync -av --ignore-existing "$SRC_DIR/" "$DEST_DIR/"
