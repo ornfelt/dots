@@ -84,7 +84,7 @@ DOTS_REPOS=(
     "$HOME/.config/clipmenu"
     "$HOME/Downloads/dotfiles"
     "$HOME/Downloads/dots"
-    "$HOME/Documents/windows_dots"
+    "$code_root_dir/dev/x/windows_dots"
 )
 WOW_REPOS=(
     "$code_root_dir/dev/wow/my_wow"

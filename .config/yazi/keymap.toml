@@ -149,10 +149,10 @@ on = ["g", "n"]
 run = [ '''cd ~/Documents/my_notes''' ]
 desc = "cd to my_notes"
 
-# bind gp: cd to ~/Documents/windows_dots
+# bind gp: cd to ~/dev/x/windows_dots
 [[mgr.prepend_keymap]]
 on = ["g", "p"]
-run = [ '''cd ~/Documents/windows_dots''' ]
+run = [ '''cd ~/dev/x/windows_dots''' ]
 desc = "cd to ps_profile_path"
 
 # bind gr: cd to git root

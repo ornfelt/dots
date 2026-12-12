@@ -247,8 +247,8 @@ map g? cd ~/.config/lf
 map gc cd ~/dev
 # bind gn: cd ~/Documents/my_notes
 map gn cd ~/Documents/my_notes
-# bind gp: cd ~/Documents/windows_dots
-map gp cd ~/Documents/windows_dots
+# bind gp: cd ~/dev/x/windows_dots
+map gp cd ~/dev/x/windows_dots
 
 cmd term_vim ${{
     ~/.local/bin/my_scripts/term_vim.sh wezterm "$fx"

@@ -544,7 +544,6 @@ clone_projects() {
 
     print_and_cd_to_dir "$HOME/Documents" "Cloning"
     clone_repo_if_missing "my_notes" "https://github.com/archornf/my_notes"
-    clone_repo_if_missing "windows_dots" "https://github.com/ornfelt/windows_dots"
 
     print_and_cd_to_dir "$HOME/code/cpp" "Cloning"
 
@@ -703,6 +702,7 @@ clone_projects() {
     clone_repo_if_missing "Svea-Examples" "https://github.com/ornfelt/Svea-Examples"
     clone_repo_if_missing "1brc" "https://github.com/ornfelt/1brc"
     clone_repo_if_missing "utils" "https://github.com/ornfelt/utils"
+    clone_repo_if_missing "windows_dots" "https://github.com/ornfelt/windows_dots"
 
     print_and_cd_to_dir "$HOME/dev/go" "Cloning"
     clone_repo_if_missing "wotlk-sim" "https://github.com/ornfelt/wotlk-sim"
