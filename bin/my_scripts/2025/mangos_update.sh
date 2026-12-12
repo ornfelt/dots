@@ -2,7 +2,7 @@
 
 ORIG_DIR="$(pwd)"
 
-cd $HOME/Code2/C++
+cd $HOME/dev/cpp
 
 if [ $# -gt 0 ]; then
     MANGOS_DIR="mangos-$1"

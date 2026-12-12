@@ -320,8 +320,8 @@ alias .cdc='cd $code_root_dir; ls'
 alias .cdn='cd $HOME/Documents/my_notes; ls'
 alias .cdp='cd $HOME/Documents/windows_dots; ls'
 alias .dots='cd $HOME/Downloads/dotfiles; ls'
-#alias .ioq3='$HOME/Code2/C/ioq3/build/release-linux-x86_64/ioquake3.x86_64 +set sv_pure 0 +set vm_game 0 +set vm_cgame 0 +set vm_ui 0'
-#alias .ioq32='$HOME/Code2/C/ioq3/build/release-linux-x86_64_golden/ioquake3.x86_64 +set sv_pure 0 +set vm_game 0 +set vm_cgame 0 +set vm_ui 0'
+#alias .ioq3='$HOME/dev/c/ioq3/build/release-linux-x86_64/ioquake3.x86_64 +set sv_pure 0 +set vm_game 0 +set vm_cgame 0 +set vm_ui 0'
+#alias .ioq32='$HOME/dev/c/ioq3/build/release-linux-x86_64_golden/ioquake3.x86_64 +set sv_pure 0 +set vm_game 0 +set vm_cgame 0 +set vm_ui 0'
 # A bare call sources the script (it cds into the repo and prints how to run it); with args it runs
 _source_or_run() { local script="$1"; shift; if (( $# )); then "$script" "$@"; else source "$script"; fi }
 alias .ioq3="_source_or_run $HOME/.local/bin/my_scripts/2025/ioq3.sh"
@@ -334,25 +334,25 @@ alias .openjk="_source_or_run $HOME/.local/bin/my_scripts/2025/openjk.sh"
 # .openjk_rs run [mp | sp | jo | ded] [japp] ... - the same args for openjk-rs (the Rust port, from its target/dist/release)
 alias .openjk_rs="_source_or_run $HOME/.local/bin/my_scripts/2025/openjk_rs.sh"
 alias .acore='cd $HOME/acore/bin; pwd; ls'
-#alias .acore_update='cd $HOME/Code2/C++/AzerothCore-wotlk-with-NPCBots && git pull && cd modules/mod-eluna && git pull && cd ../..'
-alias .acore_update_old='cd $HOME/Code2/C++/AzerothCore-wotlk-with-NPCBots && git pull && cd modules/mod-eluna && git pull https://github.com/azerothcore/mod-eluna master && cd ../..'
-alias .acore_update='$HOME/.local/bin/my_scripts/2025/acore_update.sh && cd $HOME/Code2/C++/AzerothCore-wotlk-with-NPCBots'
+#alias .acore_update='cd $HOME/dev/cpp/AzerothCore-wotlk-with-NPCBots && git pull && cd modules/mod-eluna && git pull && cd ../..'
+alias .acore_update_old='cd $HOME/dev/cpp/AzerothCore-wotlk-with-NPCBots && git pull && cd modules/mod-eluna && git pull https://github.com/azerothcore/mod-eluna master && cd ../..'
+alias .acore_update='$HOME/.local/bin/my_scripts/2025/acore_update.sh && cd $HOME/dev/cpp/AzerothCore-wotlk-with-NPCBots'
 alias .tcore='cd $HOME/tcore/bin; pwd; ls'
-alias .tcore_update='cd $HOME/Code2/C++/TrinityCore-3.3.5-with-NPCBots && git pull'
+alias .tcore_update='cd $HOME/dev/cpp/TrinityCore-3.3.5-with-NPCBots && git pull'
 alias .cmangos='cd $HOME/cmangos/run/bin; ls'
-alias .cmangos_update_old='cd $HOME/Code2/C++/mangos-classic && git pull && cd src/modules/PlayerBots && git pull && cd ../../..'
-alias .cmangos_update='$HOME/.local/bin/my_scripts/2025/mangos_update.sh && cd $HOME/Code2/C++/mangos-classic'
+alias .cmangos_update_old='cd $HOME/dev/cpp/mangos-classic && git pull && cd src/modules/PlayerBots && git pull && cd ../../..'
+alias .cmangos_update='$HOME/.local/bin/my_scripts/2025/mangos_update.sh && cd $HOME/dev/cpp/mangos-classic'
 alias .cmangos_tbc='cd $HOME/cmangos-tbc/run/bin; pwd; ls'
-alias .cmangos_tbc_update_old='cd $HOME/Code2/C++/mangos-tbc && git pull && cd src/modules/PlayerBots && git pull && cd ../../..'
-alias .cmangos_tbc_update='$HOME/.local/bin/my_scripts/2025/mangos_update.sh tbc && cd $HOME/Code2/C++/mangos-tbc'
+alias .cmangos_tbc_update_old='cd $HOME/dev/cpp/mangos-tbc && git pull && cd src/modules/PlayerBots && git pull && cd ../../..'
+alias .cmangos_tbc_update='$HOME/.local/bin/my_scripts/2025/mangos_update.sh tbc && cd $HOME/dev/cpp/mangos-tbc'
 alias .vmangos='cd $HOME/vmangos/bin; pwd; ls'
-alias .vmangos_update='cd $HOME/Code2/C++/core && git pull; pwd; ls'
+alias .vmangos_update='cd $HOME/dev/cpp/core && git pull; pwd; ls'
 alias .mangoszero='cd $HOME/mangoszero/run/bin; pwd; ls'
-alias .mangoszero_update='cd $HOME/Code2/C++/server && git pull; pwd; ls'
+alias .mangoszero_update='cd $HOME/dev/cpp/server && git pull; pwd; ls'
 alias .mangos='source "$HOME/.local/bin/my_scripts/mangos.sh"'
 alias .wow='bash $HOME/.local/bin/my_scripts/wow.sh'
-alias .wc='cd $HOME/Code2/Wow/tools/wc && echo -e "./wow -h\n./wow -p \$wow_tbc_dir -w x11 -s FrameXML\n./wow -p \$wow_tbc_dir -x vk -s GlueXML -m 0\n./wow -p \$wow_tbc_dir -x gl4"'
-alias .wc_clean='cd $HOME/Code2/Wow/tools/my_wow/c/wc_clean/build/bin && echo -e "./client -h\n./client -p \$wow_tbc_dir -w x11 -s FrameXML\n./client -p \$wow_tbc_dir -x vk -s GlueXML -m 0\n./client -p \$wow_tbc_dir -x gl4"'
+alias .wc='cd $HOME/dev/wow/wc && echo -e "./wow -h\n./wow -p \$wow_tbc_dir -w x11 -s FrameXML\n./wow -p \$wow_tbc_dir -x vk -s GlueXML -m 0\n./wow -p \$wow_tbc_dir -x gl4"'
+alias .wc_clean='cd $HOME/dev/wow/my_wow/c/wc_clean/build/bin && echo -e "./client -h\n./client -p \$wow_tbc_dir -w x11 -s FrameXML\n./client -p \$wow_tbc_dir -x vk -s GlueXML -m 0\n./client -p \$wow_tbc_dir -x gl4"'
 alias .llama="$HOME/.local/bin/my_scripts/llama.sh"
 alias .git_push="$HOME/.local/bin/my_scripts/git_push.sh"
 alias .git_pull="$HOME/.local/bin/my_scripts/git_pull.sh"
@@ -384,7 +384,7 @@ alias .health_check="$HOME/Documents/my_notes/scripts/health_check.sh"
   "$HOME/.local/bin/my_scripts/2025/wow_wtf_update.sh" "$@" || return
   case "${1:l}" in help|--help|-h) return ;; esac
   local ver="${1:-wotlk}"
-  cd "${code_root_dir:-$HOME}/Code2/Wow/addons/wow_addons/${ver:l}/WTF"
+  cd "${code_root_dir:-$HOME}/dev/wow/wow_addons/${ver:l}/WTF"
 }
 alias .wow_wtf_fix="$HOME/.local/bin/my_scripts/2025/wow_wtf_fix.sh"
 alias .wow_wtf_sync="$HOME/.local/bin/my_scripts/2025/wow_wtf_sync.sh"
@@ -393,27 +393,27 @@ alias .re3_vice="$HOME/.local/bin/my_scripts/2025/run_re3_vice.sh"
 alias .openjkdf2="$HOME/.local/bin/my_scripts/2025/run_openjkdf2.sh"
 alias .jkg="$HOME/.local/bin/my_scripts/2025/run_jkg.sh"
 alias .jk2mv="$HOME/.local/bin/my_scripts/2025/run_jk2mv.sh"
-alias .unvanq="$HOME/Code/c++/Unvanquished/build && ./daemon"
-alias .birdgame="$HOME/Code2/C++/small_games/BirdGame && ./main"
-alias .fightgame="$HOME/Code2/C++/small_games/CPP_FightingGame/FightingGameProject && ./CPPFightingGame"
-alias .craft="$HOME/Code2/C++/small_games/Craft && ./craft"
-alias .pacman="$HOME/Code2/C++/small_games/pacman/build && ./pacman"
-alias .space_shooter="$HOME/Code2/C++/small_games/space-shooter/build && ./space-shooter"
-alias .devx="$HOME/Code2/C++/devilutionX/build && ./devilutionx"
+alias .unvanq="$HOME/code/cpp/Unvanquished/build && ./daemon"
+alias .birdgame="$HOME/dev/cpp/small_games/BirdGame && ./main"
+alias .fightgame="$HOME/dev/cpp/small_games/CPP_FightingGame/FightingGameProject && ./CPPFightingGame"
+alias .craft="$HOME/dev/cpp/small_games/Craft && ./craft"
+alias .pacman="$HOME/dev/cpp/small_games/pacman/build && ./pacman"
+alias .space_shooter="$HOME/dev/cpp/small_games/space-shooter/build && ./space-shooter"
+alias .devx="$HOME/dev/cpp/devilutionX/build && ./devilutionx"
 alias .crispy="$HOME/.local/bin/my_scripts/2025/run_crispy_doom.sh"
 alias .dhewm3="$HOME/.local/bin/my_scripts/2025/run_dhewm3.sh"
-alias .simc="cd $HOME/Code2/C++/simc/build && ls"
-alias .wotlk_sim="cd $HOME/Code2/Go/wotlk-sim && ./wowsimwotlk"
-#alias .opend2="cd $HOME/Code2/Go/OpenDiablo2 && ./OpenDiablo2"
-alias .opend2="cd $HOME/Code2/Go/OpenDiablo2 && $HOME/.local/bin/my_scripts/2025/opend2.sh"
-alias .d2x="cd $HOME/Code2/C/d2x && $HOME/.local/bin/my_scripts/2025/d2x.sh"
+alias .simc="cd $HOME/dev/cpp/simc/build && ls"
+alias .wotlk_sim="cd $HOME/dev/go/wotlk-sim && ./wowsimwotlk"
+#alias .opend2="cd $HOME/dev/go/OpenDiablo2 && ./OpenDiablo2"
+alias .opend2="cd $HOME/dev/go/OpenDiablo2 && $HOME/.local/bin/my_scripts/2025/opend2.sh"
+alias .d2x="cd $HOME/dev/c/d2x && $HOME/.local/bin/my_scripts/2025/d2x.sh"
 alias .help="$HOME/.local/bin/my_scripts/help.sh"
 alias .help_old="$HOME/.local/bin/my_scripts/help_old.sh"
 alias .search="$HOME/.local/bin/my_scripts/2025/search.sh"
 alias .search_conf="$HOME/.local/bin/my_scripts/2025/search_conf.sh"
 alias .search_env="$HOME/.local/bin/my_scripts/2025/search_env.sh"
 alias .dump_files="$HOME/.local/bin/my_scripts/2025/dump_files.sh"
-alias .diff_shader_git="python $HOME/Code2/General/gfx/wc_compiler_test/diff_shader_git.py"
+alias .diff_shader_git="python $HOME/dev/x/gfx/wc_compiler_test/diff_shader_git.py"
 alias .copy_git_msg="$HOME/.local/bin/my_scripts/2025/copy_git_msg.sh"
 alias .gs="$HOME/.local/bin/my_scripts/2025/gs.sh"
 alias .clean="$HOME/.local/bin/my_scripts/2025/clean.sh"
@@ -424,15 +424,15 @@ alias .gb="$HOME/.local/bin/my_scripts/2025/gb.sh"
 alias .git_diff="$HOME/.local/bin/my_scripts/2025/git_diff.sh"
 alias .go_flags="python $HOME/Documents/my_notes/scripts/files/go_flags/go_flags.py"
 alias .rs_flags="python $HOME/Documents/my_notes/scripts/files/rs_flags/rs_flags.py"
-alias .geo="cd $HOME/Code2/Javascript/my_js/geo-quiz && echo 'Usage examples:\nnpm run dev'"
+alias .geo="cd $HOME/dev/js/my_js/geo-quiz && echo 'Usage examples:\nnpm run dev'"
 alias .map="cd $HOME/Documents/my_notes/scripts/random/maps_data && echo 'Usage examples:\npython app.py'"
-alias .trans="cd $HOME/Code2/Python/my_py/transaction-dashboard && echo 'Usage examples:\npython app.py'"
+alias .trans="cd $HOME/dev/py/my_py/transaction-dashboard && echo 'Usage examples:\npython app.py'"
 alias .mov="cd $HOME/Documents/my_notes/scripts/files/mov && echo 'Usage examples:\nnpm run start'"
 alias .mov_py="cd $HOME/Documents/my_notes/scripts/files/mov_py && echo 'Usage examples:\npython app.py'"
-alias .book="cd $HOME/Code2/Python/my_py/bookshelf && echo 'Usage examples:\npython app.py'"
-alias .gfx="cd $HOME/Code2/General/gfx"
-alias .sql="cd $HOME/Code2/Sql/my_sql"
-alias .utils="cd $HOME/Code2/General/utils"
+alias .book="cd $HOME/dev/py/my_py/bookshelf && echo 'Usage examples:\npython app.py'"
+alias .gfx="cd $HOME/dev/x/gfx"
+alias .sql="cd $HOME/dev/sql/my_sql"
+alias .utils="cd $HOME/dev/x/utils"
 alias .srclist="$HOME/.local/bin/my_scripts/2025/srclist.sh"
 alias .arg_tests="$HOME/.local/bin/my_scripts/2025/arg_tests.sh"
 alias .gr="$HOME/.local/bin/my_scripts/2025/restore_ws_only.sh"
@@ -745,7 +745,7 @@ mw_cd() {
   # Capture *all* output while still printing it
   # tee /dev/tty duplicates stdout: one copy goes to terminal and the other
   # into output
-  output="$("$HOME/Code2/Wow/tools/my_wow/cd_and_print.sh" "$@" | tee /dev/tty)"
+  output="$("$HOME/dev/wow/my_wow/cd_and_print.sh" "$@" | tee /dev/tty)"
   #target="$(printf '%s\n' "$output" | head -n 1)"
   # strip prefix used in print
   target="$(printf '%s\n' "$output" | head -n 1 | sed 's/^cd into:[[:space:]]*//')"
@@ -757,8 +757,8 @@ mw_cd() {
   printf "pwd -> %s\n" "$(pwd)"
 }
 alias .mw="mw_cd"
-alias .mwr="cd $HOME/Code2/Wow/tools/my_wow && $HOME/Code2/Wow/tools/my_wow/c++/tbc/run_with_args.sh 1"
-alias .mww="cd $HOME/Code2/Wow/tools/my_wow && echo TODO..."
+alias .mwr="cd $HOME/dev/wow/my_wow && $HOME/dev/wow/my_wow/c++/tbc/run_with_args.sh 1"
+alias .mww="cd $HOME/dev/wow/my_wow && echo TODO..."
 
 # colors
 RESET=$'\033[0m'
@@ -768,9 +768,9 @@ mw_cd_docs() {
   local base
 
   if [[ -n "$code_root_dir" ]]; then
-    base="$code_root_dir/Code2/Wow/tools/my_wow_docs"
+    base="$code_root_dir/dev/wow/my_wow_docs"
   else
-    base="$HOME/Code2/Wow/tools/my_wow_docs"
+    base="$HOME/dev/wow/my_wow_docs"
   fi
 
   if [[ -d "$base" ]]; then
@@ -788,11 +788,11 @@ playermap ()
 {
     if [ -n "$1" ]; then
         echo "Launching tcore playermap: php -S localhost:8000"
-        #cd $HOME/Code2/Python/wander_nodes_util/tcore_map/playermap && php -S localhost:8000;
-        cd $HOME/Code2/Python/wander_nodes_util/tcore_map/playermap && php -S $(ip addr show | grep -v 'inet6' | grep -v 'inet 127' | grep 'inet' | head -n 1 | awk '{print $2}' | cut -d/ -f1):8000;
+        #cd $HOME/dev/py/wander_nodes_util/tcore_map/playermap && php -S localhost:8000;
+        cd $HOME/dev/py/wander_nodes_util/tcore_map/playermap && php -S $(ip addr show | grep -v 'inet6' | grep -v 'inet 127' | grep 'inet' | head -n 1 | awk '{print $2}' | cut -d/ -f1):8000;
     else
         echo "Launching acore playermap: php -S localhost:8000"
-        cd $HOME/Code2/Python/wander_nodes_util/acore_map/playermap && php -S $(ip addr show | grep -v 'inet6' | grep -v 'inet 127' | grep 'inet' | head -n 1 | awk '{print $2}' | cut -d/ -f1):8000;
+        cd $HOME/dev/py/wander_nodes_util/acore_map/playermap && php -S $(ip addr show | grep -v 'inet6' | grep -v 'inet 127' | grep 'inet' | head -n 1 | awk '{print $2}' | cut -d/ -f1):8000;
     fi
 }
 alias .playermap_old='playermap'
@@ -883,7 +883,7 @@ export PATH="${PATH}:${HOME}/.local/bin/my_scripts"
 export PATH="${PATH}:${HOME}/Documents/my_notes/scripts/files/media_scripts"
 #export PATH="${PATH}:${HOME}/.local/lib/"
 export PATH="${PATH}:/sbin"
-export PATH="${PATH}:${HOME}/Code/f#/FsAutoComplete/src/FsAutoComplete/bin/Release/net6.0"
+export PATH="${PATH}:${HOME}/code/fs/FsAutoComplete/src/FsAutoComplete/bin/Release/net6.0"
 export PATH="${PATH}:$HOME/Downloads/lsp/jdtls/bin"
 export PATH="${PATH}:$HOME/Downloads/lsp/lua/bin"
 # nvimswitch: its `nvim` wrapper must come before /usr/local/bin/nvim, so a
@@ -904,14 +904,14 @@ export code_root_dir="$HOME"
 # rim, and `rim help` prints the launcher's usage. Kept right after
 # code_root_dir is exported, which they need.
 if [[ -n "$code_root_dir" ]]; then
-  if [[ -f "$code_root_dir/Code2/Rust/wezterm/run-custom-wezterm.sh" ]]; then
-    alias wez="${(q)code_root_dir}/Code2/Rust/wezterm/run-custom-wezterm.sh"
+  if [[ -f "$code_root_dir/dev/rs/wezterm/run-custom-wezterm.sh" ]]; then
+    alias wez="${(q)code_root_dir}/dev/rs/wezterm/run-custom-wezterm.sh"
   fi
-  if [[ -f "$code_root_dir/Code2/C/WecTerm/run-custom-wecterm.sh" ]]; then
-    alias wec="${(q)code_root_dir}/Code2/C/WecTerm/run-custom-wecterm.sh"
+  if [[ -f "$code_root_dir/dev/c/WecTerm/run-custom-wecterm.sh" ]]; then
+    alias wec="${(q)code_root_dir}/dev/c/WecTerm/run-custom-wecterm.sh"
   fi
-  if [[ -f "$code_root_dir/Code2/Rust/rim/run-rim.sh" ]]; then
-    alias rim="${(q)code_root_dir}/Code2/Rust/rim/run-rim.sh"
+  if [[ -f "$code_root_dir/dev/rs/rim/run-rim.sh" ]]; then
+    alias rim="${(q)code_root_dir}/dev/rs/rim/run-rim.sh"
   fi
 fi
 #export PATH="${PATH}:$HOME/.fzf/bin"

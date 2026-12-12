@@ -47,7 +47,7 @@ mkdir -p $HOME/.config/gtk-3.0
 mkdir -p $HOME/.config/xfce4/xfconf/xfce-perchannel-xml
 mkdir -p $HOME/.local/bin/
 mkdir -p $HOME/Documents $HOME/Downloads $HOME/Pictures/Wallpapers
-mkdir -p $HOME/Code/c $HOME/Code/c++ $HOME/Code/c# $HOME/Code/go $HOME/Code/ml $HOME/Code/js $HOME/Code/python $HOME/Code/rust $HOME/Code2/C $HOME/Code2/C++ $HOME/Code2/C# $HOME/Code2/General $HOME/Code2/Go $HOME/Code2/Javascript $HOME/Code2/Lua $HOME/Code2/Sql $HOME/Code2/Python $HOME/Code2/Wow/tools
+mkdir -p $HOME/code/c $HOME/code/cpp $HOME/code/cs $HOME/code/go $HOME/code/ml $HOME/code/js $HOME/code/py $HOME/code/rs $HOME/dev/c $HOME/dev/cpp $HOME/dev/cs $HOME/dev/x $HOME/dev/go $HOME/dev/js $HOME/dev/lua $HOME/dev/sql $HOME/dev/py $HOME/dev/wow
 
 # Copy stuff
 cp -r .config/awesome/ $HOME/.config/
@@ -546,7 +546,7 @@ clone_projects() {
     clone_repo_if_missing "my_notes" "https://github.com/archornf/my_notes"
     clone_repo_if_missing "windows_dots" "https://github.com/ornfelt/windows_dots"
 
-    print_and_cd_to_dir "$HOME/Code/c++" "Cloning"
+    print_and_cd_to_dir "$HOME/code/cpp" "Cloning"
 
     clone_repo_if_missing "openmw" "https://github.com/OpenMW/openmw"
     clone_repo_if_missing "JediKnightGalaxies" "https://github.com/JKGDevs/JediKnightGalaxies"
@@ -557,8 +557,8 @@ clone_projects() {
     #clone_repo_if_missing "re3" "https://github.com/halpz/re3"
     #clone_repo_if_missing "re3_vice" "https://github.com/halpz/re3" "miami"
     #cd /media2/2025
-    #cp -r re3 ~/Code/c++
-    #cp -r re3_vice ~/Code/c++
+    #cp -r re3 ~/code/cpp
+    #cp -r re3_vice ~/code/cpp
     MEDIA_PATHS=("/media" "/media2")
     MEDIA_PATH=""
 
@@ -575,7 +575,7 @@ clone_projects() {
     if [ -z "$MEDIA_PATH" ]; then
         log_warn "The hard drive is not mounted. Can't copy re3 dirs."
     else
-        TARGET_DIR="$HOME/Code/c++"
+        TARGET_DIR="$HOME/code/cpp"
         SOURCE_DIR="$MEDIA_PATH/2025"
 
         if [ ! -d "$TARGET_DIR/re3" ] && [ -d "$SOURCE_DIR/re3" ]; then
@@ -595,26 +595,26 @@ clone_projects() {
 
     clone_repo_if_missing "reone" "https://github.com/seedhartha/reone"
 
-    print_and_cd_to_dir "$HOME/Code/ml" "Cloning"
+    print_and_cd_to_dir "$HOME/code/ml" "Cloning"
     clone_repo_if_missing "llama.cpp" "https://github.com/ggml-org/llama.cpp"
     clone_repo_if_missing "ollama" "https://github.com/ollama/ollama"
     clone_repo_if_missing "llama2.c" "https://github.com/ornfelt/llama2.c"
     clone_repo_if_missing "llama3.2.c" "https://github.com/ornfelt/llama3.2.c"
 
-    print_and_cd_to_dir "$HOME/Code/js" "Cloning"
+    print_and_cd_to_dir "$HOME/code/js" "Cloning"
     clone_repo_if_missing "KotOR.js" "https://github.com/KobaltBlu/KotOR.js"
 
-    print_and_cd_to_dir "$HOME/Code/rust" "Cloning"
+    print_and_cd_to_dir "$HOME/code/rs" "Cloning"
     clone_repo_if_missing "eww" "https://github.com/elkowar/eww"
     clone_repo_if_missing "swww" "https://github.com/LGFae/swww"
 
-    print_and_cd_to_dir "$HOME/Code2/C" "Cloning"
+    print_and_cd_to_dir "$HOME/dev/c" "Cloning"
     clone_repo_if_missing "my_c" "https://github.com/ornfelt/my_c"
     clone_repo_if_missing "ioq3" "https://github.com/ornfelt/ioq3"
     clone_repo_if_missing "picom-animations" "https://github.com/ornfelt/picom-animations"
     clone_repo_if_missing "neovim" "https://github.com/ornfelt/neovim"
 
-    print_and_cd_to_dir "$HOME/Code2/C++" "Cloning"
+    print_and_cd_to_dir "$HOME/dev/cpp" "Cloning"
     clone_repo_if_missing "stk-code" "https://github.com/ornfelt/stk-code"
     clone_repo_if_missing "OpenJK" "https://github.com/ornfelt/OpenJK"
     if [ ! -d "stk-assets" ]; then
@@ -699,28 +699,28 @@ clone_projects() {
     clone_repo_if_missing "server" "https://github.com/ornfelt/server"
     clone_repo_if_missing "mangos-tbc" "https://github.com/ornfelt/mangos-tbc"
 
-    print_and_cd_to_dir "$HOME/Code2/General" "Cloning"
+    print_and_cd_to_dir "$HOME/dev/x" "Cloning"
     clone_repo_if_missing "Svea-Examples" "https://github.com/ornfelt/Svea-Examples"
     clone_repo_if_missing "1brc" "https://github.com/ornfelt/1brc"
     clone_repo_if_missing "utils" "https://github.com/ornfelt/utils"
 
-    print_and_cd_to_dir "$HOME/Code2/Go" "Cloning"
+    print_and_cd_to_dir "$HOME/dev/go" "Cloning"
     clone_repo_if_missing "wotlk-sim" "https://github.com/ornfelt/wotlk-sim"
     clone_repo_if_missing "OpenDiablo2" "https://github.com/ornfelt/OpenDiablo2"
 
-    print_and_cd_to_dir "$HOME/Code2/Javascript" "Cloning"
+    print_and_cd_to_dir "$HOME/dev/js" "Cloning"
     clone_repo_if_missing "my_js" "https://github.com/ornfelt/my_js"
 
-    print_and_cd_to_dir "$HOME/Code2/Lua" "Cloning"
+    print_and_cd_to_dir "$HOME/dev/lua" "Cloning"
     clone_repo_if_missing "my_lua" "https://github.com/ornfelt/my_lua"
 
-    print_and_cd_to_dir "$HOME/Code2/Sql" "Cloning"
+    print_and_cd_to_dir "$HOME/dev/sql" "Cloning"
     clone_repo_if_missing "my_sql" "https://github.com/ornfelt/my_sql"
 
-    print_and_cd_to_dir "$HOME/Code2/Python" "Cloning"
+    print_and_cd_to_dir "$HOME/dev/py" "Cloning"
     clone_repo_if_missing "wander_nodes_util" "https://github.com/ornfelt/wander_nodes_util"
 
-    print_and_cd_to_dir "$HOME/Code2/Wow/tools" "Cloning"
+    print_and_cd_to_dir "$HOME/dev/wow" "Cloning"
     clone_repo_if_missing "mpq" "https://github.com/Gophercraft/mpq"
     clone_repo_if_missing "StormLib" "https://github.com/ladislav-zezula/StormLib"
     clone_repo_if_missing "BLPConverter" "https://github.com/ornfelt/BLPConverter"
@@ -992,18 +992,18 @@ fix_ownerships() {
     fi
 
     directories=(
-        "$HOME/Code/c++/openmw"
-        "$HOME/Code2/C++/OpenJK"
-        "$HOME/Code/c++/JediKnightGalaxies"
-        "$HOME/Code/c++/jk2mv"
-        "$HOME/Code/c++/reone"
-        "$HOME/Code2/C++/simc"
-        "$HOME/Code2/C++/mangos-classic"
-        "$HOME/Code2/C++/mangos-tbc"
-        "$HOME/Code2/C++/core"
-        "$HOME/Code2/C++/server"
-        "$HOME/Code2/Wow/tools/BLPConverter"
-        "$HOME/Code2/Wow/tools/StormLib"
+        "$HOME/code/cpp/openmw"
+        "$HOME/dev/cpp/OpenJK"
+        "$HOME/code/cpp/JediKnightGalaxies"
+        "$HOME/code/cpp/jk2mv"
+        "$HOME/code/cpp/reone"
+        "$HOME/dev/cpp/simc"
+        "$HOME/dev/cpp/mangos-classic"
+        "$HOME/dev/cpp/mangos-tbc"
+        "$HOME/dev/cpp/core"
+        "$HOME/dev/cpp/server"
+        "$HOME/dev/wow/BLPConverter"
+        "$HOME/dev/wow/StormLib"
         "$HOME/.local/share/openjk"
         "$HOME/cmangos"
         "$HOME/cmangos-tbc"
@@ -1046,7 +1046,7 @@ compile_projects() {
 
     # Note: If the shell has issues with '++', you might need to quote or
     # escape it...
-    print_and_cd_to_dir "$HOME/Code/c++" "Compiling"
+    print_and_cd_to_dir "$HOME/code/cpp" "Compiling"
 
     if check_dir "openmw"; then
         # Check MyGUI version
@@ -1096,7 +1096,7 @@ compile_projects() {
         else
             log_warn "MyGUI is not installed or not found."
         fi
-        cd "$HOME/Code/c++"
+        cd "$HOME/code/cpp"
     fi
 
     # Compile if NOT arm arch
@@ -1105,21 +1105,21 @@ compile_projects() {
             cmake -DCMAKE_INSTALL_PREFIX=$HOME/Downloads/ja_data -DCMAKE_BUILD_TYPE=RelWithDebInfo ..
             make -j$(nproc)
             sudo make install
-            cd "$HOME/Code/c++"
+            cd "$HOME/code/cpp"
         fi
 
         if check_dir "jk2mv" "build_new"; then
             cmake .. -DCMAKE_BUILD_TYPE=Release
             make -j$(nproc)
             sudo make install
-            cd "$HOME/Code/c++"
+            cd "$HOME/code/cpp"
         fi
 
         if check_dir "Unvanquished"; then
             cd .. && ./download-paks build/pkg && cd -
             cmake .. -DCMAKE_BUILD_TYPE=Release
             make -j$(nproc)
-            cd "$HOME/Code/c++"
+            cd "$HOME/code/cpp"
         fi
     fi
 
@@ -1137,7 +1137,7 @@ compile_projects() {
             file premake5
             sudo mv premake5 /usr/local/bin
             premake5 --version
-            cd "$HOME/Code/c++/re3"
+            cd "$HOME/code/cpp/re3"
             premake5 --with-librw gmake
             cd build && make help
             make config=release_linux-arm64-librw_gl3_glfw-oal
@@ -1146,7 +1146,7 @@ compile_projects() {
             cd build && make help
             make config=release_linux-amd64-librw_gl3_glfw-oal
         fi
-        cd "$HOME/Code/c++"
+        cd "$HOME/code/cpp"
     fi
 
     if check_dir "re3_vice"; then
@@ -1160,7 +1160,7 @@ compile_projects() {
             cd build && make help
             make config=release_linux-amd64-librw_gl3_glfw-oal
         fi
-        cd "$HOME/Code/c++"
+        cd "$HOME/code/cpp"
     fi
 
     #if check_dir "reone"; then
@@ -1168,47 +1168,47 @@ compile_projects() {
     #    cmake -B build -S . -DCMAKE_BUILD_TYPE=RelWithDebInfo
     #    cd build && make -j$(nproc)
     #    sudo make install
-    #    cd "$HOME/Code/c++"
+    #    cd "$HOME/code/cpp"
     #fi
 
-    print_and_cd_to_dir "$HOME/Code/ml" "Compiling"
+    print_and_cd_to_dir "$HOME/code/ml" "Compiling"
 
     # https://github.com/ggml-org/llama.cpp/blob/master/docs/build.md#cpu-build
     if check_dir "llama.cpp" "build"; then
         cmake .. -DCMAKE_BUILD_TYPE=Release
         make -j$(nproc)
-        cd "$HOME/Code/ml"
+        cd "$HOME/code/ml"
     fi
 
     # make
     #if check_file "llama2.c" "run"; then
     #    make run
     #    #make runfast
-    #    cd "$HOME/Code/ml"
+    #    cd "$HOME/code/ml"
     #fi
     # cmake
     if check_dir "llama2.c" "build"; then
         #cmake ../ -DCMAKE_BUILD_TYPE=Debug
         cmake ../ -DCMAKE_BUILD_TYPE=Release
         make -j$(nproc)
-        cd "$HOME/Code/ml"
+        cd "$HOME/code/ml"
     fi
 
     # make
     #if check_file "llama3.2.c" "run"; then
     #    make run
     #    #make runfast
-    #    cd "$HOME/Code/ml"
+    #    cd "$HOME/code/ml"
     #fi
     # cmake
     if check_dir "llama3.2.c" "build"; then
         #cmake ../ -DCMAKE_BUILD_TYPE=Debug
         cmake ../ -DCMAKE_BUILD_TYPE=Release
         make -j$(nproc)
-        cd "$HOME/Code/ml"
+        cd "$HOME/code/ml"
     fi
 
-    print_and_cd_to_dir "$HOME/Code/js" "Compiling"
+    print_and_cd_to_dir "$HOME/code/js" "Compiling"
 
     # Print npm/node info
     npm_version=$(npm --version)
@@ -1227,11 +1227,11 @@ compile_projects() {
             npm install
             #npm run webpack:dev-watch
             npm run webpack:dev -- --no-watch # No watch to exit after compile
-            cd "$HOME/Code/js"
+            cd "$HOME/code/js"
         fi
     fi
 
-    print_and_cd_to_dir "$HOME/Code/rust" "Compiling"
+    print_and_cd_to_dir "$HOME/code/rs" "Compiling"
 
     if ! command -v rustc &>/dev/null; then
         log_warn "rustc is not installed. Skipping rust projects..."
@@ -1258,7 +1258,7 @@ compile_projects() {
                     cd ..
                     log_warn "rustc version is 1.63 or below. Skipping rust project..."
                 fi
-                cd "$HOME/Code/rust"
+                cd "$HOME/code/rs"
             fi
 
             if command -v swww &>/dev/null; then
@@ -1271,7 +1271,7 @@ compile_projects() {
                     cd ..
                     log_warn "rustc version is 1.63 or below. Skipping rust project..."
                 fi
-                cd "$HOME/Code/rust"
+                cd "$HOME/code/rs"
             fi
         else
             OS_ID=$(grep "^ID=" /etc/os-release | cut -d'=' -f2)
@@ -1279,7 +1279,7 @@ compile_projects() {
         fi
     fi
 
-    print_and_cd_to_dir "$HOME/Code2/C" "Compiling"
+    print_and_cd_to_dir "$HOME/dev/c" "Compiling"
 
     #if grep -q -E "Debian|Raspbian" /etc/os-release; then
     #    if check_dir "neovim"; then
@@ -1312,7 +1312,7 @@ compile_projects() {
             log_warn "No Makefile or CMakeLists.txt found in $(pwd)"
         fi
 
-        cd "$HOME/Code2/C"
+        cd "$HOME/dev/c"
     fi
 
     # Do this manually instead since picom needs to be uninstalled and thus can't be running
@@ -1321,29 +1321,29 @@ compile_projects() {
     #    ninja -C build
     #    sudo cp build/src/picom /usr/bin/
     #fi
-    #cd "$HOME/Code2/C"
+    #cd "$HOME/dev/c"
 
-    print_and_cd_to_dir "$HOME/Code2/C++" "Compiling"
+    print_and_cd_to_dir "$HOME/dev/cpp" "Compiling"
 
     if check_dir "OpenJK"; then
         sed -i '/option(BuildJK2SPEngine /s/OFF)/ON)/; /option(BuildJK2SPGame /s/OFF)/ON)/; /option(BuildJK2SPRdVanilla /s/OFF)/ON)/' ../CMakeLists.txt
         cmake -DCMAKE_INSTALL_PREFIX=$HOME/.local/share/openjk -DCMAKE_BUILD_TYPE=RelWithDebInfo ..
         make -j$(nproc)
         sudo make install
-        cd "$HOME/Code2/C++"
+        cd "$HOME/dev/cpp"
     fi
 
     if check_dir "stk-code"; then
         cmake .. -DCMAKE_BUILD_TYPE=Release -DNO_SHADERC=on
         make -j$(nproc)
-        cd "$HOME/Code2/C++"
+        cd "$HOME/dev/cpp"
     fi
 
-    cd "$HOME/Code2/C++/small_games"
+    cd "$HOME/dev/cpp/small_games"
     if check_file "Craft" "craft"; then
         cmake . && make -j$(nproc)
         gcc -std=c99 -O3 -fPIC -shared -o world -I src -I deps/noise deps/noise/noise.c src/world.c
-        cd "$HOME/Code2/C++/small_games"
+        cd "$HOME/dev/cpp/small_games"
     fi
 
     if check_file "BirdGame" "main"; then
@@ -1352,23 +1352,23 @@ compile_projects() {
         cp -r BirdGame/graphics ./
     fi
 
-    cd "$HOME/Code2/C++/small_games/CPP_FightingGame"
+    cd "$HOME/dev/cpp/small_games/CPP_FightingGame"
     if check_file "FightingGameProject" "CPPFightingGame"; then
         cmake . && make -j$(nproc)
     fi
 
-    cd "$HOME/Code2/C++/small_games"
+    cd "$HOME/dev/cpp/small_games"
     if check_dir "space-shooter"; then
         cd ..
         make linux
         #make linux-release
     fi
 
-    cd "$HOME/Code2/C++/small_games"
+    cd "$HOME/dev/cpp/small_games"
     if check_dir "pacman"; then
         cmake .. && cmake --build .
     fi
-    cd "$HOME/Code2/C++"
+    cd "$HOME/dev/cpp"
 
     if check_dir "AzerothCore-wotlk-with-NPCBots"; then
         #cmake ../ -DCMAKE_INSTALL_PREFIX=$HOME/acore/ -DCMAKE_C_COMPILER=/usr/bin/clang -DCMAKE_CXX_COMPILER=/usr/bin/clang++ -DWITH_WARNINGS=1 -DTOOLS_BUILD=all -DSCRIPTS=static -DMODULES=static -DWITH_COREDEBUG=1 -DCMAKE_BUILD_TYPE=Debug
@@ -1376,7 +1376,7 @@ compile_projects() {
         #cmake ../ -DCMAKE_INSTALL_PREFIX=$HOME/acore/ -DCMAKE_C_COMPILER=/usr/bin/clang -DCMAKE_CXX_COMPILER=/usr/bin/clang++ -DWITH_WARNINGS=1 -DTOOLS_BUILD=all -DSCRIPTS=static -DMODULES=static -DWITH_COREDEBUG=0 -DCMAKE_BUILD_TYPE=Release
         make -j$(nproc)
         make install
-        cd "$HOME/Code2/C++"
+        cd "$HOME/dev/cpp"
     fi
 
     if check_dir "TrinityCore-3.3.5-with-NPCBots"; then
@@ -1385,14 +1385,14 @@ compile_projects() {
         #cmake ../ -DCMAKE_INSTALL_PREFIX=$HOME/tcore/ -DCMAKE_C_COMPILER=/usr/bin/clang -DCMAKE_CXX_COMPILER=/usr/bin/clang++ -DWITH_WARNINGS=1 -DTOOLS_BUILD=all -DSCRIPTS=static -DMODULES=static -DWITH_COREDEBUG=0 -DCMAKE_BUILD_TYPE=Release
         make -j$(nproc)
         make install
-        cd "$HOME/Code2/C++"
+        cd "$HOME/dev/cpp"
     fi
 
     if check_dir "simc"; then
         cmake ../ -DCMAKE_BUILD_TYPE=Release
         make -j$(nproc)
         sudo make install
-        cd "$HOME/Code2/C++"
+        cd "$HOME/dev/cpp"
     fi
 
     if check_dir "OpenJKDF2" "build*"; then
@@ -1406,7 +1406,7 @@ compile_projects() {
                 source build_linux64.sh
             )
         fi
-        cd "$HOME/Code2/C++"
+        cd "$HOME/dev/cpp"
     fi
 
     if check_dir "devilutionX" "build*"; then
@@ -1429,32 +1429,32 @@ compile_projects() {
             cmake -S. -Bbuild -DCMAKE_BUILD_TYPE=Release
             cmake --build build -j $(getconf _NPROCESSORS_ONLN)
         fi
-        cd "$HOME/Code2/C++"
+        cd "$HOME/dev/cpp"
     fi
 
     if check_file "crispy-doom" "src/crispy-doom"; then
         autoreconf -fiv
         ./configure
         make -j$(nproc)
-        cd "$HOME/Code2/C++"
+        cd "$HOME/dev/cpp"
     fi
 
     if check_dir "dhewm3"; then
         cmake ../neo/
         make -j$(nproc)
-        cd "$HOME/Code2/C++"
+        cd "$HOME/dev/cpp"
     fi
 
     if check_file "japp" "uix86_64.so"; then
         scons
-        cd "$HOME/Code2/C++"
+        cd "$HOME/dev/cpp"
     fi
 
     if check_dir "mangos-classic"; then
         cmake .. -DCMAKE_INSTALL_PREFIX=~/cmangos/run -DBUILD_EXTRACTORS=ON -DPCH=1 -DDEBUG=0 -DBUILD_PLAYERBOTS=ON
         make -j$(nproc)
         sudo make install
-        cd "$HOME/Code2/C++"
+        cd "$HOME/dev/cpp"
     fi
 
     # Note, on arch this requires:
@@ -1469,7 +1469,7 @@ compile_projects() {
     # yay -S ace
     if check_dir "core"; then
         # Fix CXX version
-        VMANGOS_CMAKE_FILE="$HOME/Code2/C++/core/CMakeLists.txt"
+        VMANGOS_CMAKE_FILE="$HOME/dev/cpp/core/CMakeLists.txt"
         CHANGE_VMANGOS_CXX_VERSION=false
         if [ "$CHANGE_VMANGOS_CXX_VERSION" = true ]; then
         #if [ -f /etc/os-release ] && grep -qi '^ID=arch' /etc/os-release; then
@@ -1488,7 +1488,7 @@ compile_projects() {
         cmake .. -DDEBUG=0 -DSUPPORTED_CLIENT_BUILD=5875 -DUSE_EXTRACTORS=1 -DCMAKE_INSTALL_PREFIX=$HOME/vmangos
         make -j$(nproc)
         sudo make install
-        cd "$HOME/Code2/C++"
+        cd "$HOME/dev/cpp"
     fi
 
     if check_dir "server"; then
@@ -1498,7 +1498,7 @@ compile_projects() {
         make -j$(nproc)
         sudo make install
         sudo chown -R $USER:$USER $HOME/mangoszero
-        cd "$HOME/Code2/C++"
+        cd "$HOME/dev/cpp"
     fi
 
     if check_dir "mangos-tbc"; then
@@ -1511,7 +1511,7 @@ compile_projects() {
         make -j$(nproc)
         sudo make install
         sudo chown -R $USER:$USER $HOME/cmangos-tbc
-        cd "$HOME/Code2/C++"
+        cd "$HOME/dev/cpp"
     fi
 
     # my_cplusplus is private and not cloned without GITHUB_TOKEN
@@ -1523,9 +1523,9 @@ compile_projects() {
     else
         log_warn "my_cplusplus/Navigation does NOT exist, skipping Pathing."
     fi
-    cd "$HOME/Code2/C++"
+    cd "$HOME/dev/cpp"
 
-    print_and_cd_to_dir "$HOME/Code2/Go" "Compiling"
+    print_and_cd_to_dir "$HOME/dev/go" "Compiling"
 
     #if check_dir "wotlk-sim" "node_modules"; then
     if check_file "wotlk-sim" "wowsimwotlk"; then
@@ -1585,34 +1585,34 @@ compile_projects() {
         #make host
         make wowsimwotlk
 
-        cd "$HOME/Code2/Go"
+        cd "$HOME/dev/go"
     fi
 
     if check_file "OpenDiablo2" "OpenDiablo2"; then
         source build.sh
-        cd "$HOME/Code2/Go"
+        cd "$HOME/dev/go"
     fi
 
-    print_and_cd_to_dir "$HOME/Code2/Javascript" "Compiling"
+    print_and_cd_to_dir "$HOME/dev/js" "Compiling"
 
     cd my_js/three
     if check_dir "azeroth-web" "node_modules"; then
         npm install
     fi
-    cd "$HOME/Code2/Javascript"
+    cd "$HOME/dev/js"
     cd my_js/three
     if check_dir "azeroth-web-proxy" "node_modules"; then
         npm install
     fi
-    cd "$HOME/Code2/Javascript"
+    cd "$HOME/dev/js"
 
-    print_and_cd_to_dir "$HOME/Code2/Wow/tools" "Compiling"
+    print_and_cd_to_dir "$HOME/dev/wow" "Compiling"
 
     #if check_file "mpq" "gophercraft_mpq_set"; then
     if check_file "mpq" "mopaq"; then
         #go build github.com/Gophercraft/mpq/cmd/gophercraft_mpq_set
         go build github.com/Gophercraft/mpq/cmd/mopaq
-        cd "$HOME/Code2/Wow/tools"
+        cd "$HOME/dev/wow"
     fi
 
     if check_dir "BLPConverter"; then
@@ -1620,7 +1620,7 @@ compile_projects() {
         sudo make install
         sudo cp /usr/local/lib/libblp.so /usr/lib/
         sudo ldconfig
-        cd "$HOME/Code2/Wow/tools"
+        cd "$HOME/dev/wow"
     fi
 
     if check_dir "StormLib"; then
@@ -1632,25 +1632,25 @@ compile_projects() {
         sudo make install
         sudo cp /usr/local/lib/libstorm.so /usr/lib/
         sudo ldconfig
-        cd "$HOME/Code2/Wow/tools"
+        cd "$HOME/dev/wow"
     fi
 
     if check_dir "spelunker" "node_modules"; then
         npm install
         cd packages/spelunker-api && npm install && cd -
         cd packages/spelunker-web && npm install && cd -
-        cd "$HOME/Code2/Wow/tools"
+        cd "$HOME/dev/wow"
     fi
 
     if check_dir "wowser" "node_modules"; then
         git checkout new
         npm install
-        cd "$HOME/Code2/Wow/tools"
+        cd "$HOME/dev/wow"
     fi
 
     if check_dir "wowmapview"; then
         cmake .. && make -j$(nproc)
-        cd "$HOME/Code2/Wow/tools"
+        cd "$HOME/dev/wow"
     fi
 
     if check_file "wowmapviewer" "bin/wowmapview"; then
@@ -1660,17 +1660,17 @@ compile_projects() {
         cd src
         mkdir -p build && cd build
         cmake .. && make -j$(nproc)
-        cd "$HOME/Code2/Wow/tools"
+        cd "$HOME/dev/wow"
     fi
 
     if check_dir "WebWoWViewer" "node_modules"; then
         npm install
-        cd "$HOME/Code2/Wow/tools"
+        cd "$HOME/dev/wow"
     fi
 
     if check_dir "WebWowViewerCpp"; then
         cmake .. && make -j$(nproc)
-        cd "$HOME/Code2/Wow/tools"
+        cd "$HOME/dev/wow"
     fi
 
     if check_file "wc" "wow"; then
@@ -1727,7 +1727,7 @@ compile_projects() {
             fi
         fi
 
-        cd "$HOME/Code2/Wow/tools"
+        cd "$HOME/dev/wow"
     fi
 
     cd "$original_dir"
@@ -2126,7 +2126,7 @@ copy_game_data() {
 
     # Diablo
     SRC_DIABLO="$MEDIA_PATH/2024/diasurgical/devilution"
-    DEST_DIR_DIABLO="$HOME/Code2/C++/devilutionX/build"
+    DEST_DIR_DIABLO="$HOME/dev/cpp/devilutionX/build"
     log_step "Copying diablo files -> $DEST_DIR_DIABLO"
     if [ -d "$SRC_DIABLO" ]; then
         $justInform || mkdir -p "$DEST_DIR_DIABLO"
@@ -2270,7 +2270,7 @@ copy_game_data() {
     done
 
     # ioq3
-    IOQ3_BUILD_DIR="$HOME/Code2/C/ioq3/build"
+    IOQ3_BUILD_DIR="$HOME/dev/c/ioq3/build"
     IOQ3_RELEASE_DIR="$IOQ3_BUILD_DIR/Release"
     # fallback to old release dir if needed
     if [ ! -d "$IOQ3_RELEASE_DIR" ]; then
@@ -2362,9 +2362,9 @@ copy_game_data() {
 
     # Adjust BloogBot connection string if needed
     if [ -f "$HOME/Documents/local/config.txt" ]; then
-        windows_path="C:/Users/jonas/OneDrive/Documents/Code2/c#/BloogBot/Bot/db.db"
-        #unix_path="$HOME/Code2/C#/BloogBot/Bot/db.db"
-        unix_path="${HOME}/Code2/C#/BloogBot/Bot/db.db"
+        windows_path="C:/Users/jonas/OneDrive/Documents/dev/cs/BloogBot/Bot/db.db"
+        #unix_path="$HOME/dev/cs/BloogBot/Bot/db.db"
+        unix_path="${HOME}/dev/cs/BloogBot/Bot/db.db"
         if grep -Fq "$windows_path" "$HOME/Documents/local/config.txt"; then
             if $justInform; then
                 log_info "Would update database path in config file."
@@ -2379,23 +2379,23 @@ copy_game_data() {
     fi
 
     # Copy BloogBot db if needed
-    if [ -d "$HOME/Code2/C#/BloogBot" ]; then
-        if [ ! -d "$HOME/Code2/C#/BloogBot/Bot" ] && ! $justInform; then
-            mkdir -p "$HOME/Code2/C#/BloogBot/Bot"
-            log_info "Created directory $HOME/Code2/C#/BloogBot/Bot"
+    if [ -d "$HOME/dev/cs/BloogBot" ]; then
+        if [ ! -d "$HOME/dev/cs/BloogBot/Bot" ] && ! $justInform; then
+            mkdir -p "$HOME/dev/cs/BloogBot/Bot"
+            log_info "Created directory $HOME/dev/cs/BloogBot/Bot"
         fi
 
         BLOOGBOT_DB_SRC="$MEDIA_PATH/my_files/my_docs/db_bkp/bloogbot/db.db"
-        if [ -f "$HOME/Code2/C#/BloogBot/Bot/db.db" ]; then
-            log_ok "File db.db already exists in $HOME/Code2/C#/BloogBot/Bot"
+        if [ -f "$HOME/dev/cs/BloogBot/Bot/db.db" ]; then
+            log_ok "File db.db already exists in $HOME/dev/cs/BloogBot/Bot"
         elif [ ! -f "$BLOOGBOT_DB_SRC" ]; then
             log_warn "$BLOOGBOT_DB_SRC does NOT exist, skipping."
-        elif can_copy "$BLOOGBOT_DB_SRC -> $HOME/Code2/C#/BloogBot/Bot"; then
-            cp "$BLOOGBOT_DB_SRC" "$HOME/Code2/C#/BloogBot/Bot"
-            log_info "Copied db.db -> $HOME/Code2/C#/BloogBot/Bot"
+        elif can_copy "$BLOOGBOT_DB_SRC -> $HOME/dev/cs/BloogBot/Bot"; then
+            cp "$BLOOGBOT_DB_SRC" "$HOME/dev/cs/BloogBot/Bot"
+            log_info "Copied db.db -> $HOME/dev/cs/BloogBot/Bot"
         fi
     else
-        log_warn "Directory $HOME/Code2/C#/BloogBot does not exist."
+        log_warn "Directory $HOME/dev/cs/BloogBot does not exist."
     fi
 }
 
@@ -2533,10 +2533,10 @@ fix_other_files() {
     fi
 
     # japp aka japlus
-    #cp $HOME/Code2/C++/japp/*.so $HOME/.local/share/openjk/japlus/
+    #cp $HOME/dev/cpp/japp/*.so $HOME/.local/share/openjk/japlus/
     log_sep
     log_step "Checking japlus .so libs"
-    SRC_DIR="$HOME/Code2/C++/japp"
+    SRC_DIR="$HOME/dev/cpp/japp"
     DEST_DIR="$HOME/.local/share/openjk/japlus"
 
     if [ -d "$SRC_DIR" ] && [ -d "$DEST_DIR" ]; then
@@ -2558,7 +2558,7 @@ fix_other_files() {
     # Copy japp-assets to japlus dir
     log_sep
     log_step "Checking japp-assets"
-    SRC_DIR="$HOME/Code2/Lua/my_lua/my_stuff/japp-assets"
+    SRC_DIR="$HOME/dev/lua/my_lua/my_stuff/japp-assets"
     DEST_DIR="$HOME/.local/share/openjk/japlus"
     # Use rsync to copy only files and directories that don't already exist in the destination
     #rsync -av --ignore-existing "$SRC_DIR/" "$DEST_DIR/"
@@ -2595,7 +2595,7 @@ fix_other_files() {
     CLASSIC_CONF_SCRIPT="$HOME/Documents/my_notes/scripts/wow/update_conf_classic.py"
 
     # vmangos
-    print_and_cd_to_dir "$HOME/Code2/C++" "Cloning"
+    print_and_cd_to_dir "$HOME/dev/cpp" "Cloning"
     clone_repo_if_missing "vmangos_db" "https://github.com/brotalnia/database"
 
     log_step "Setting up vmangos conf files"
@@ -2610,7 +2610,7 @@ fix_other_files() {
     # Follow vmangos install notes from setup_notes.txt...
 
     # cmangos
-    print_and_cd_to_dir "$HOME/Code2/C++" "Cloning"
+    print_and_cd_to_dir "$HOME/dev/cpp" "Cloning"
     clone_repo_if_missing "classic-db" "https://github.com/ornfelt/classic-db"
 
     log_step "Setting up cmangos conf files"
@@ -2627,12 +2627,12 @@ fix_other_files() {
     # Follow cmangos install notes from setup_notes.txt...
 
     # mangoszero
-    print_and_cd_to_dir "$HOME/Code2/C++" "Cloning"
+    print_and_cd_to_dir "$HOME/dev/cpp" "Cloning"
     clone_repo_if_missing "mangoszero_database" "https://github.com/ornfelt/mangoszero_database"
     # user.sql is run from my_notes/sql/wow/mangoszero (mangoszero.txt), not copied into the fork
 
     # cmangos-tbc
-    print_and_cd_to_dir "$HOME/Code2/C++" "Cloning"
+    print_and_cd_to_dir "$HOME/dev/cpp" "Cloning"
     clone_repo_if_missing "tbc-db" "https://github.com/ornfelt/tbc-db"
 
     log_step "Setting up cmangos-tbc conf files"
@@ -2727,11 +2727,11 @@ fix_other_files() {
 
     log_step "Checking mpq files"
     # Check mpq exports
-    if [ -d "$HOME/Code2/Wow/tools/mpq" ]; then
-        log_ok "$HOME/Code2/Wow/tools/mpq exists."
+    if [ -d "$HOME/dev/wow/mpq" ]; then
+        log_ok "$HOME/dev/wow/mpq exists."
 
         dir_to_use="$HOME/Downloads"
-        export_dir="$HOME/Code2/Wow/tools/mpq"
+        export_dir="$HOME/dev/wow/mpq"
         if [ -d "/mnt/new/wow" ]; then
             dir_to_use="/mnt/new"
             export_dir="/mnt/new/mpq"
@@ -2739,15 +2739,15 @@ fix_other_files() {
             log_info "Using /mnt/new paths for mpq export."
         fi
 
-        if [ ! -d "$HOME/Code2/Wow/tools/mpq/Export" ]; then
-            #printf "You should run: cd $HOME/Code2/Wow/tools/mpq && ./gophercraft_mpq_set export --chain-json docs/wotlk-chain.json --working-directory \"%s/wow/Data\" --export-directory \"%s/Export\"\n" "$dir_to_use" "$export_dir"
-            #printf "You should run: cd $HOME/Code2/Wow/tools/mpq && ./mopaq export --chain-json docs/wotlk-chain.json --working-directory \"%s/wow/Data\" --export-directory \"%s/Export\"\n" "$dir_to_use" "$export_dir"
-            printf "You should run: cd $HOME/Code2/Wow/tools/mpq && ./mopaq export docs/wotlk-chain.json -d \"%s/wow/Data\" -o \"%s/Export\"\n" "$dir_to_use" "$export_dir"
+        if [ ! -d "$HOME/dev/wow/mpq/Export" ]; then
+            #printf "You should run: cd $HOME/dev/wow/mpq && ./gophercraft_mpq_set export --chain-json docs/wotlk-chain.json --working-directory \"%s/wow/Data\" --export-directory \"%s/Export\"\n" "$dir_to_use" "$export_dir"
+            #printf "You should run: cd $HOME/dev/wow/mpq && ./mopaq export --chain-json docs/wotlk-chain.json --working-directory \"%s/wow/Data\" --export-directory \"%s/Export\"\n" "$dir_to_use" "$export_dir"
+            printf "You should run: cd $HOME/dev/wow/mpq && ./mopaq export docs/wotlk-chain.json -d \"%s/wow/Data\" -o \"%s/Export\"\n" "$dir_to_use" "$export_dir"
         else
-            log_ok "$HOME/Code2/Wow/tools/mpq/Export already exists."
+            log_ok "$HOME/dev/wow/mpq/Export already exists."
         fi
     else
-        log_warn "$HOME/Code2/Wow/tools/mpq does NOT exist. Skipping."
+        log_warn "$HOME/dev/wow/mpq does NOT exist. Skipping."
     fi
 
     # Fix mysql extension in php.ini

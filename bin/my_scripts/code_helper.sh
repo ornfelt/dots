@@ -4,10 +4,10 @@
 . ~/.local/bin/my_scripts/menu_lib.sh
 menu_need
 
-codeDir="/home/jonas/Code"
+codeDir="/home/jonas/code"
 case $1 in
-	"old") codeDir="/home/jonas/Code" ;;
-	"new") codeDir="/home/jonas/Code2" ;;
+	"old") codeDir="/home/jonas/code" ;;
+	"new") codeDir="/home/jonas/dev" ;;
 esac
 
 # Get the directory names from codeDir

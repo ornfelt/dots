@@ -13,16 +13,16 @@ return (function()
 
   --local exe
   --if vim.fn.has("win32") == 1 then
-  --  exe = base_dir .. [[\Code2\C#\my_csharp\SqlMiniLsp\bin\Debug\net8.0\SqlMiniLsp.exe]]
+  --  exe = base_dir .. [[\dev\cs\my_csharp\SqlMiniLsp\bin\Debug\net8.0\SqlMiniLsp.exe]]
   --else
-  --  exe = base_dir .. "/Code2/C#/my_csharp/SqlMiniLsp/bin/Debug/net9.0/SqlMiniLsp"
+  --  exe = base_dir .. "/dev/cs/my_csharp/SqlMiniLsp/bin/Debug/net9.0/SqlMiniLsp"
   --end
 
   -- build dynamically and support net* dir
   local is_win = vim.fn.has("win32") == 1
   local sep = is_win and "\\" or "/"
   local project_dir = base_dir .. sep .. table.concat({
-    "Code2", "C#", "my_csharp", "SqlMiniLsp"
+    "dev", "cs", "my_csharp", "SqlMiniLsp"
   }, sep)
   local bin_debug = project_dir .. sep .. "bin" .. sep .. "Debug"
 

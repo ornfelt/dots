@@ -49,7 +49,7 @@ if [[ -z "${code_root_dir:-}" ]]; then
 fi
 
 # The checkout: the first of these that exists
-REPO_ROOT_CANDIDATES=("$code_root_dir/Code/c++/OpenJK" "$code_root_dir/Code2/C++/OpenJK")
+REPO_ROOT_CANDIDATES=("$code_root_dir/code/cpp/OpenJK" "$code_root_dir/dev/cpp/OpenJK")
 REPO_ROOT="${REPO_ROOT_CANDIDATES[0]}"
 for repo_candidate in "${REPO_ROOT_CANDIDATES[@]}"; do
     if [[ -d "$repo_candidate" ]]; then REPO_ROOT="$repo_candidate"; break; fi

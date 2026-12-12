@@ -36,11 +36,11 @@ else
   JAR_DIR="$HOME/Downloads/jar_files"
 fi
 CLASSPATH="$JAR_DIR/jna-5.13.0.jar:$JAR_DIR/jna-platform-5.13.0.jar:$JAR_DIR/sql-jars/mariadb-java-client-3.2.0.jar:$JAR_DIR/mysql/mysql-connector-j-9.0.0/mysql-connector-j-9.0.0.jar"
-JAVA_COMMAND="$java_path -jar $HOME/Code2/C#/WowBot/java/wowbot.jar 1 1"
+JAVA_COMMAND="$java_path -jar $HOME/dev/cs/WowBot/java/wowbot.jar 1 1"
 
 # When running in bash script, directly running the jar doesn't seem to work...
 # Run compiled classes instead:
-cd "$HOME/Code2/C#/WowBot/java"
+cd "$HOME/dev/cs/WowBot/java"
 javac -d . -cp $CLASSPATH $(find . -name "*.java" ! -name "WowTabFinder_windows.java")
 
 JAVA_COMMAND="$java_path -cp .:$CLASSPATH wowbot.Main 1 1" # acore

@@ -19,7 +19,7 @@ if [[ -z "${code_root_dir:-}" ]]; then
     exit 1
 fi
 
-PROJECT_DIR="$code_root_dir/Code2/C#/my_csharp/CmakeHelper"
+PROJECT_DIR="$code_root_dir/dev/cs/my_csharp/CmakeHelper"
 
 if [[ ! -f "$PROJECT_DIR/CmakeHelper.csproj" ]]; then
     echo "CmakeHelper.csproj not found at: $PROJECT_DIR" >&2

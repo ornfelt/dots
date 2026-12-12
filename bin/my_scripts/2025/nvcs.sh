@@ -3,7 +3,7 @@
 # nvcs.sh - locate (or build) the nvcs executable and run it, forwarding
 #               all arguments.
 #
-# Scans $code_root_dir/Code2/C#/my_cs/nvcs/src/nvcs/bin/<Config>/<Tfm>/ for the
+# Scans $code_root_dir/dev/cs/my_cs/nvcs/src/nvcs/bin/<Config>/<Tfm>/ for the
 # nvcs apphost (or nvcs.dll) across every configuration and target framework.
 #
 # Selection order:
@@ -15,7 +15,7 @@
 # newest TargetFramework from the csproj that is installed on this machine.
 #
 # After a build is chosen, git is asked (cheaply) whether anything under
-# $code_root_dir/Code2/C#/my_cs/nvcs/src/nvcs changed after the exe was built -
+# $code_root_dir/dev/cs/my_cs/nvcs/src/nvcs changed after the exe was built -
 # both the last commit touching it and any uncommitted/untracked file there. If
 # so, it is rebuilt with the SAME config/framework it already had, then run.
 #
@@ -153,8 +153,8 @@ if [[ -z "${code_root_dir:-}" ]]; then
     fail "environment variable 'code_root_dir' is not set."
 fi
 
-REPO_DIR="$code_root_dir/Code2/C#/my_cs/nvcs"
-PROJECT_DIR="$code_root_dir/Code2/C#/my_cs/nvcs/src/nvcs"
+REPO_DIR="$code_root_dir/dev/cs/my_cs/nvcs"
+PROJECT_DIR="$code_root_dir/dev/cs/my_cs/nvcs/src/nvcs"
 CSPROJ_PATH="$PROJECT_DIR/nvcs.csproj"
 BIN_DIR="$PROJECT_DIR/bin"
 

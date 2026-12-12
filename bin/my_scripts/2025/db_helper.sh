@@ -9,7 +9,7 @@ if [[ -z "${code_root_dir:-}" ]]; then
     exit 1
 fi
 
-PROJECT_DIR="$code_root_dir/Code2/C#/my_csharp/DbHelper"
+PROJECT_DIR="$code_root_dir/dev/cs/my_csharp/DbHelper"
 
 if [[ ! -f "$PROJECT_DIR/DbHelper.csproj" ]]; then
     echo "DbHelper.csproj not found at: $PROJECT_DIR" >&2

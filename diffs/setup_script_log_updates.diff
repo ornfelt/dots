@@ -402,7 +402,7 @@ index d336f5ed..e22fd0b7 100755
 -        echo "[warn] The hard drive is not mounted. Can't copy re3 dirs."
 +        log_warn "The hard drive is not mounted. Can't copy re3 dirs."
      else
-         TARGET_DIR="$HOME/Code/c++"
+         TARGET_DIR="$HOME/code/cpp"
          SOURCE_DIR="$MEDIA_PATH/2025"
  
          if [ ! -d "$TARGET_DIR/re3" ] && [ -d "$SOURCE_DIR/re3" ]; then
@@ -816,7 +816,7 @@ index d336f5ed..e22fd0b7 100755
 -            echo "MyGUI is not installed or not found."
 +            log_warn "MyGUI is not installed or not found."
          fi
-         cd "$HOME/Code/c++"
+         cd "$HOME/code/cpp"
      fi
 @@ -985,6 +1056,7 @@ compile_projects() {
      if check_dir "re3"; then
@@ -841,7 +841,7 @@ index d336f5ed..e22fd0b7 100755
      done
  
 @@ -1091,48 +1163,48 @@ compile_projects() {
-     print_and_cd_to_dir "$HOME/Code/rust" "Compiling"
+     print_and_cd_to_dir "$HOME/code/rs" "Compiling"
  
      if ! command -v rustc &>/dev/null; then
 -        echo "[warn] rustc is not installed. Skipping rust projects..."
@@ -875,7 +875,7 @@ index d336f5ed..e22fd0b7 100755
 -                    echo "rustc version is 1.63 or below. Skipping rust project..."
 +                    log_warn "rustc version is 1.63 or below. Skipping rust project..."
                  fi
-                 cd "$HOME/Code/rust"
+                 cd "$HOME/code/rs"
              fi
  
              if command -v swww &>/dev/null; then
@@ -891,7 +891,7 @@ index d336f5ed..e22fd0b7 100755
 -                    echo "rustc version is 1.63 or below. Skipping rust project..."
 +                    log_warn "rustc version is 1.63 or below. Skipping rust project..."
                  fi
-                 cd "$HOME/Code/rust"
+                 cd "$HOME/code/rs"
              fi
          else
              OS_ID=$(grep "^ID=" /etc/os-release | cut -d'=' -f2)
@@ -916,7 +916,7 @@ index d336f5ed..e22fd0b7 100755
 +            log_warn "No Makefile or CMakeLists.txt found in $(pwd)"
          fi
  
-         cd "$HOME/Code2/C"
+         cd "$HOME/dev/c"
 @@ -1227,7 +1301,7 @@ compile_projects() {
  
      if check_dir "OpenJKDF2" "build*"; then
@@ -1371,7 +1371,7 @@ index d336f5ed..e22fd0b7 100755
  
      # Diablo
      SRC_DIABLO="$MEDIA_PATH/2024/diasurgical/devilution"
-     DEST_DIR_DIABLO="$HOME/Code2/C++/devilutionX/build"
+     DEST_DIR_DIABLO="$HOME/dev/cpp/devilutionX/build"
 -    echo -e "\n***Copying diablo files to $DEST_DIR_DIABLO***"
 +    log_step "Copying diablo files -> $DEST_DIR_DIABLO"
      if [ -d "$SRC_DIABLO" ]; then
@@ -1603,9 +1603,9 @@ index d336f5ed..e22fd0b7 100755
              cp "$MEDIA_PATH/my_files/my_docs/local/config_home_pc.txt" "$HOME/Documents/local/config.txt"
 -            echo "Copied config file to $HOME/Documents/local/config.txt"
 +            log_info "Copied config file -> $HOME/Documents/local/config.txt"
-             windows_path="C:/Users/jonas/OneDrive/Documents/Code2/c#/BloogBot/Bot/db.db"
-             #unix_path="$HOME/Code2/C#/BloogBot/Bot/db.db"
-             unix_path="${HOME}/Code2/C#/BloogBot/Bot/db.db"
+             windows_path="C:/Users/jonas/OneDrive/Documents/dev/cs/BloogBot/Bot/db.db"
+             #unix_path="$HOME/dev/cs/BloogBot/Bot/db.db"
+             unix_path="${HOME}/dev/cs/BloogBot/Bot/db.db"
              if grep -Fq "$windows_path" "$HOME/Documents/local/config.txt"; then
                  # Use double quotes around the sed delimiters to expand HOME
                  sed -i "s|$windows_path|$unix_path|g" "$HOME/Documents/local/config.txt"
@@ -1651,24 +1651,24 @@ index d336f5ed..e22fd0b7 100755
      fi
  
 @@ -2135,36 +2229,51 @@ copy_game_data() {
-     if [ -d "$HOME/Code2/C#/BloogBot" ]; then
-         if [ ! -d "$HOME/Code2/C#/BloogBot/Bot" ]; then
-             mkdir -p "$HOME/Code2/C#/BloogBot/Bot"
--            echo "Created directory $HOME/Code2/C#/BloogBot/Bot"
-+            log_info "Created directory $HOME/Code2/C#/BloogBot/Bot"
+     if [ -d "$HOME/dev/cs/BloogBot" ]; then
+         if [ ! -d "$HOME/dev/cs/BloogBot/Bot" ]; then
+             mkdir -p "$HOME/dev/cs/BloogBot/Bot"
+-            echo "Created directory $HOME/dev/cs/BloogBot/Bot"
++            log_info "Created directory $HOME/dev/cs/BloogBot/Bot"
          fi
  
-         if [ ! -f "$HOME/Code2/C#/BloogBot/Bot/db.db" ]; then
-             cp "$MEDIA_PATH/my_files/my_docs/db_bkp/bloogbot/db.db" "$HOME/Code2/C#/BloogBot/Bot"
--            echo "Copied db.db to $HOME/Code2/C#/BloogBot/Bot"
-+            log_info "Copied db.db -> $HOME/Code2/C#/BloogBot/Bot"
+         if [ ! -f "$HOME/dev/cs/BloogBot/Bot/db.db" ]; then
+             cp "$MEDIA_PATH/my_files/my_docs/db_bkp/bloogbot/db.db" "$HOME/dev/cs/BloogBot/Bot"
+-            echo "Copied db.db to $HOME/dev/cs/BloogBot/Bot"
++            log_info "Copied db.db -> $HOME/dev/cs/BloogBot/Bot"
          else
--            echo "[ok] File db.db already exists in $HOME/Code2/C#/BloogBot/Bot"
-+            log_ok "File db.db already exists in $HOME/Code2/C#/BloogBot/Bot"
+-            echo "[ok] File db.db already exists in $HOME/dev/cs/BloogBot/Bot"
++            log_ok "File db.db already exists in $HOME/dev/cs/BloogBot/Bot"
          fi
      else
--        echo "[warn] Directory $HOME/Code2/C#/BloogBot does not exist."
-+        log_warn "Directory $HOME/Code2/C#/BloogBot does not exist."
+-        echo "[warn] Directory $HOME/dev/cs/BloogBot does not exist."
++        log_warn "Directory $HOME/dev/cs/BloogBot does not exist."
      fi
  }
  
@@ -1772,11 +1772,11 @@ index d336f5ed..e22fd0b7 100755
      fi
  
      # japp aka japlus
-     #cp $HOME/Code2/C++/japp/*.so $HOME/.local/share/openjk/japlus/
+     #cp $HOME/dev/cpp/japp/*.so $HOME/.local/share/openjk/japlus/
 -    echo -e "\n"
 +    log_sep
 +    log_step "Checking japlus .so libs"
-     SRC_DIR="$HOME/Code2/C++/japp"
+     SRC_DIR="$HOME/dev/cpp/japp"
      DEST_DIR="$HOME/.local/share/openjk/japlus"
  
 @@ -2273,18 +2381,19 @@ fix_other_files() {
@@ -1800,7 +1800,7 @@ index d336f5ed..e22fd0b7 100755
 -    echo -e "\n"
 +    log_sep
 +    log_step "Checking japp-assets"
-     SRC_DIR="$HOME/Code2/Lua/my_lua/my_stuff/japp-assets"
+     SRC_DIR="$HOME/dev/lua/my_lua/my_stuff/japp-assets"
      DEST_DIR="$HOME/.local/share/openjk/japlus"
      # Use rsync to copy only files and directories that don't already exist in the destination
 @@ -2295,27 +2404,28 @@ fix_other_files() {
@@ -1840,7 +1840,7 @@ index d336f5ed..e22fd0b7 100755
  
      CLASSIC_CONF_SCRIPT="$HOME/Documents/my_notes/scripts/wow/update_conf_classic.py"
 @@ -2324,14 +2434,14 @@ fix_other_files() {
-     print_and_cd_to_dir "$HOME/Code2/C++" "Cloning"
+     print_and_cd_to_dir "$HOME/dev/cpp" "Cloning"
      clone_repo_if_missing "vmangos_db" "https://github.com/brotalnia/database"
  
 -    echo -e "\nSetting up vmangos conf files\n"
@@ -1857,7 +1857,7 @@ index d336f5ed..e22fd0b7 100755
      # Follow vmangos install notes from setup_notes.txt...
  
 @@ -2339,7 +2449,7 @@ fix_other_files() {
-     print_and_cd_to_dir "$HOME/Code2/C++" "Cloning"
+     print_and_cd_to_dir "$HOME/dev/cpp" "Cloning"
      clone_repo_if_missing "classic-db" "https://github.com/cmangos/classic-db"
  
 -    echo -e "\nSetting up cmangos conf files\n"
@@ -1889,7 +1889,7 @@ index d336f5ed..e22fd0b7 100755
      fi
  
      # cmangos-tbc
-     print_and_cd_to_dir "$HOME/Code2/C++" "Cloning"
+     print_and_cd_to_dir "$HOME/dev/cpp" "Cloning"
      clone_repo_if_missing "tbc-db" "https://github.com/cmangos/tbc-db"
  
 -    echo -e "\nSetting up cmangos-tbc conf files\n"
@@ -1993,12 +1993,12 @@ index d336f5ed..e22fd0b7 100755
 -    echo -e "\nChecking mpq files\n"
 +    log_step "Checking mpq files"
      # Check mpq exports
-     if [ -d "$HOME/Code2/Wow/tools/mpq" ]; then
--        echo "$HOME/Code2/Wow/tools/mpq exists."
-+        log_ok "$HOME/Code2/Wow/tools/mpq exists."
+     if [ -d "$HOME/dev/wow/mpq" ]; then
+-        echo "$HOME/dev/wow/mpq exists."
++        log_ok "$HOME/dev/wow/mpq exists."
  
          dir_to_use="$HOME/Downloads"
-         export_dir="$HOME/Code2/Wow/tools/mpq"
+         export_dir="$HOME/dev/wow/mpq"
 @@ -2467,6 +2584,7 @@ fix_other_files() {
              dir_to_use="/mnt/new"
              export_dir="/mnt/new/mpq"
@@ -2006,17 +2006,17 @@ index d336f5ed..e22fd0b7 100755
 +            log_info "Using /mnt/new paths for mpq export."
          fi
  
-         if [ ! -d "$HOME/Code2/Wow/tools/mpq/Export" ]; then
+         if [ ! -d "$HOME/dev/wow/mpq/Export" ]; then
 @@ -2474,14 +2592,14 @@ fix_other_files() {
-             #printf "You should run: cd $HOME/Code2/Wow/tools/mpq && ./mopaq export --chain-json docs/wotlk-chain.json --working-directory \"%s/wow/Data\" --export-directory \"%s/Export\"\n" "$dir_to_use" "$export_dir"
-             printf "You should run: cd $HOME/Code2/Wow/tools/mpq && ./mopaq export docs/wotlk-chain.json -d \"%s/wow/Data\" -o \"%s/Export\"\n" "$dir_to_use" "$export_dir"
+             #printf "You should run: cd $HOME/dev/wow/mpq && ./mopaq export --chain-json docs/wotlk-chain.json --working-directory \"%s/wow/Data\" --export-directory \"%s/Export\"\n" "$dir_to_use" "$export_dir"
+             printf "You should run: cd $HOME/dev/wow/mpq && ./mopaq export docs/wotlk-chain.json -d \"%s/wow/Data\" -o \"%s/Export\"\n" "$dir_to_use" "$export_dir"
          else
--            echo "[ok] $HOME/Code2/Wow/tools/mpq/Export already exists."
-+            log_ok "$HOME/Code2/Wow/tools/mpq/Export already exists."
+-            echo "[ok] $HOME/dev/wow/mpq/Export already exists."
++            log_ok "$HOME/dev/wow/mpq/Export already exists."
          fi
      else
--        echo "$HOME/Code2/Wow/tools/mpq does NOT exist. Skipping."
-+        log_warn "$HOME/Code2/Wow/tools/mpq does NOT exist. Skipping."
+-        echo "$HOME/dev/wow/mpq does NOT exist. Skipping."
++        log_warn "$HOME/dev/wow/mpq does NOT exist. Skipping."
      fi
  
      # Fix mysql extension in php.ini

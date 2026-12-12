@@ -1650,7 +1650,7 @@ tag.connect_signal("property::selected", backham)
 -- }}}
 
 -- Multiple monitor taglist setup
--- See: {code_root_dir}/Code2/Lua/my_lua/testing/awsm_tag_testing.lua
+-- See: {code_root_dir}/dev/lua/my_lua/testing/awsm_tag_testing.lua
 
 local function setup_tags_for_monitors()
   local num_screens = screen.count()

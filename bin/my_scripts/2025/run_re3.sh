@@ -18,7 +18,7 @@ if [ -z "$code_root_dir" ]; then
 fi
 
 # The base directory where re3 executable build paths are expected.
-BASE_RE3_DIR="$code_root_dir/Code/c++/re3/bin"
+BASE_RE3_DIR="$code_root_dir/code/cpp/re3/bin"
 
 # Find a directory that matches linux-*
 linux_dir=$(find "$BASE_RE3_DIR" -maxdepth 1 -type d -name "linux-*" 2>/dev/null | head -n 1)

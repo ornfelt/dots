@@ -25,9 +25,9 @@ local function SqlExecCommand()
   -- Remove '/' at the end if it exists (not necessary really)
   code_root_dir = code_root_dir:gsub("/$", "")
 
-  local executable_net9 = code_root_dir .. '/Code2/Sql/my_sql/SqlExec/SqlExec/bin/Debug/net9.0/SqlExec.exe'
-  local executable_net8 = code_root_dir .. '/Code2/Sql/my_sql/SqlExec/SqlExec/bin/Debug/net8.0/SqlExec.exe'
-  local executable_net7 = code_root_dir .. '/Code2/Sql/my_sql/SqlExec/SqlExec/bin/Debug/net7.0/SqlExec.exe'
+  local executable_net9 = code_root_dir .. '/dev/sql/my_sql/SqlExec/SqlExec/bin/Debug/net9.0/SqlExec.exe'
+  local executable_net8 = code_root_dir .. '/dev/sql/my_sql/SqlExec/SqlExec/bin/Debug/net8.0/SqlExec.exe'
+  local executable_net7 = code_root_dir .. '/dev/sql/my_sql/SqlExec/SqlExec/bin/Debug/net7.0/SqlExec.exe'
 
   if vim.fn.has('win32') == 0 then
     executable_net9 = executable_net9:gsub("%.exe$", "")
@@ -51,7 +51,7 @@ local function SqlExecCommand()
   sql_exec_lang = sql_exec_lang and sql_exec_lang:lower() or ""
 
   --if sql_exec_lang == "go" then
-  --  local go_exec = code_root_dir .. '/Code2/SQL/my_sql/sql_exec/go/sql_exec.exe'
+  --  local go_exec = code_root_dir .. '/dev/sql/my_sql/sql_exec/go/sql_exec.exe'
   --  if vim.fn.has('win32') == 0 then
   --    go_exec = go_exec:gsub("%.exe$", "")
   --  end
@@ -59,7 +59,7 @@ local function SqlExecCommand()
   --    executable = go_exec
   --  end
   --elseif sql_exec_lang == "cpp" then
-  --  local cpp_exec = code_root_dir .. '/Code2/SQL/my_sql/sql_exec/cpp/build/SqlExec.exe'
+  --  local cpp_exec = code_root_dir .. '/dev/sql/my_sql/sql_exec/cpp/build/SqlExec.exe'
   --  if vim.fn.has('win32') == 0 then
   --    cpp_exec = cpp_exec:gsub("%.exe$", "")
   --  end
@@ -68,15 +68,15 @@ local function SqlExecCommand()
   --  end
   --end
   -- cleaner:
-  -- Spelt 'Sql' like the path above: the directory on disk is Code2/Sql, and
+  -- Spelt 'Sql' like the path above: the directory on disk is dev/sql, and
   -- everywhere but Windows a 'SQL' here means no override is ever found.
   local exec_map = {
-    cpp = '/Code2/Sql/my_sql/sql_exec/cpp/build/Release/SqlExec.exe',
-    go = '/Code2/Sql/my_sql/sql_exec/go/sql_exec.exe',
-    java = '/Code2/Sql/my_sql/sql_exec/java/build.ps1',
-    python = '/Code2/Sql/my_sql/sql_exec/py/main.py',
-    rust = '/Code2/Sql/my_sql/sql_exec/rust/sql_exec/target/release/sql_exec.exe',
-    typescript = '/Code2/Sql/my_sql/sql_exec/ts/dist/Main.js',
+    cpp = '/dev/sql/my_sql/sql_exec/cpp/build/Release/SqlExec.exe',
+    go = '/dev/sql/my_sql/sql_exec/go/sql_exec.exe',
+    java = '/dev/sql/my_sql/sql_exec/java/build.ps1',
+    python = '/dev/sql/my_sql/sql_exec/py/main.py',
+    rust = '/dev/sql/my_sql/sql_exec/rust/sql_exec/target/release/sql_exec.exe',
+    typescript = '/dev/sql/my_sql/sql_exec/ts/dist/Main.js',
   }
 
   if sql_exec_lang == "c++" then

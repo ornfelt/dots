@@ -7,7 +7,7 @@ if [ -z "$code_root_dir" ]; then
 fi
 
 # Define the base directory where OpenJKDF2 source is expected to be
-BASE_OPENJKDF2_DIR="$code_root_dir/Code2/C++/OpenJKDF2"
+BASE_OPENJKDF2_DIR="$code_root_dir/dev/cpp/OpenJKDF2"
 
 if [ ! -d "$BASE_OPENJKDF2_DIR" ]; then
     echo "Error: Directory $BASE_OPENJKDF2_DIR does not exist."

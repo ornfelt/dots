@@ -55,7 +55,7 @@ if [[ -z "${code_root_dir:-}" ]]; then
     write_label "code_root_dir is not set - using $code_root_dir"
 fi
 
-REPO_ROOT="$code_root_dir/Code2/Wow/tools/cenilla"
+REPO_ROOT="$code_root_dir/dev/wow/cenilla"
 BUILD_TIME_FORMAT="%Y-%m-%d %H:%M:%S"
 
 # A bare call cds into the repo and prints how to run it (show_usage), running nothing. The cd
@@ -114,7 +114,7 @@ WORLDVIEW_EXE_NAME="cenilla-worldview"
 # The gfx library (cmake/gfx.cmake): the tree's cached GFX_DIR, else $GFX_DIR, else gfx_benilla
 # when it exists, else gfx; GFX_CONFIGURATION, else Release when built, else Debug. The build
 # copies it beside the client (a relink copies it again).
-GFX_DLL_ROOT="$code_root_dir/Code2/General/gfx/gfx_dll"
+GFX_DLL_ROOT="$code_root_dir/dev/x/gfx/gfx_dll"
 GFX_DIR_NAMES=(gfx_benilla gfx)
 GFX_CONFIGURATIONS=(Release Debug)
 GFX_LIB_NAME="libgfx.so"

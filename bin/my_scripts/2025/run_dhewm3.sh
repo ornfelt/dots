@@ -16,7 +16,7 @@ fi
 echo "Using downloads directory: $DOWNLOADS_DIR"
 
 # Define the target build directory for dhewm3
-TARGET_DIR="$code_root_dir/Code2/C++/dhewm3/build"
+TARGET_DIR="$code_root_dir/dev/cpp/dhewm3/build"
 echo "Changing directory to: $TARGET_DIR"
 cd "$TARGET_DIR"
 

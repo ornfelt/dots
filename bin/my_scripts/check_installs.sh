@@ -42,11 +42,11 @@ code_root_dir=${code_root_dir:-$HOME}
 # along with -d) or absolute (outside it; the Makefile reads them itself)
 PROGRAMS=(
     "dwm        $HOME/.config/dwm"
-    "dwmc       $code_root_dir/Code2/C/dwmc $HOME/.config/dwmc/config.h"
-    "dwmr       $code_root_dir/Code2/Rust/dwmr"
+    "dwmc       $code_root_dir/dev/c/dwmc $HOME/.config/dwmc/config.h"
+    "dwmr       $code_root_dir/dev/rs/dwmr"
     "dwmblocks  $HOME/.config/dwmblocks blocks.h"
-    "dwmblocksc $code_root_dir/Code2/C/dwmblocksc $HOME/.config/dwmblocksc/blocks.h"
-    "dwmblocksr $code_root_dir/Code2/Rust/dwmblocksr"
+    "dwmblocksc $code_root_dir/dev/c/dwmblocksc $HOME/.config/dwmblocksc/blocks.h"
+    "dwmblocksr $code_root_dir/dev/rs/dwmblocksr"
     "dmenu      $HOME/.config/dmenu"
 )
 CACHE=${XDG_CACHE_HOME:-$HOME/.cache}/check_installs

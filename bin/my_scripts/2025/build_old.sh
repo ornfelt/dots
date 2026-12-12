@@ -438,85 +438,85 @@ matched=0
 # code2 -> go -> my_web_wow
 if path_contains_in_order code2 go my_web_wow; then
     show_project "Go (my_web_wow)" code_root_dir \
-        "Code2/Wow/tools/my_wow/go/my_web_wow/main.go"
+        "dev/wow/my_wow/go/my_web_wow/main.go"
     matched=1
 
 # code2 -> go -> tbc
 elif path_contains_in_order code2 go tbc; then
     show_project "Go (tbc)" code_root_dir \
-        "Code2/Wow/tools/my_wow/go/tbc/main.go"
+        "dev/wow/my_wow/go/tbc/main.go"
     matched=1
 
 # code2 -> rust -> my_web_wow
 elif path_contains_in_order code2 rust my_web_wow; then
     show_project "Rust (my_web_wow)" code_root_dir \
-        "Code2/Wow/tools/my_wow/rust/my_web_wow/src/main.rs"
+        "dev/wow/my_wow/rust/my_web_wow/src/main.rs"
     matched=1
 
 # code2 -> rust -> tbc
 elif path_contains_in_order code2 rust tbc; then
     show_project "Rust (tbc)" code_root_dir \
-        "Code2/Wow/tools/my_wow/rust/tbc/src/main.rs"
+        "dev/wow/my_wow/rust/tbc/src/main.rs"
     matched=1
 
 # code2 -> py -> my_web_wow
 elif path_contains_in_order code2 py my_web_wow; then
     show_project "Python (my_web_wow)" code_root_dir \
-        "Code2/Wow/tools/my_wow/python/my_web_wow/main.py"
+        "dev/wow/my_wow/python/my_web_wow/main.py"
     matched=1
 
 # code2 -> py -> tbc
 elif path_contains_in_order code2 py tbc; then
     show_project "Python (tbc)" code_root_dir \
-        "Code2/Wow/tools/my_wow/python/tbc/main.py"
+        "dev/wow/my_wow/python/tbc/main.py"
     matched=1
 
 # code2 -> c# -> my_web_wow
 elif path_contains_in_order code2 "c#" my_web_wow; then
     show_project "C# (my_web_wow)" code_root_dir \
-        "Code2/Wow/tools/my_wow/c#/my_web_wow/my_web_wow/Program.cs"
+        "dev/wow/my_wow/c#/my_web_wow/my_web_wow/Program.cs"
     matched=1
 
 # code2 -> c# -> tbc
 elif path_contains_in_order code2 "c#" tbc; then
     show_project "C# (tbc)" code_root_dir \
-        "Code2/Wow/tools/my_wow/c#/tbc/tbc/Program.cs"
+        "dev/wow/my_wow/c#/tbc/tbc/Program.cs"
     matched=1
 
 # code2 -> gfx -> wc_testing_go   (must come before wc_testing)
 elif path_contains_in_order code2 gfx wc_testing_go; then
     show_project_multi "WC Testing (Go)" code_root_dir \
-        "Code2/General/gfx/wc_testing_go/adt_app.go" \
-        "Code2/General/gfx/wc_testing_go/m2_app.go" \
-        "Code2/General/gfx/wc_testing_go/wdl_app.go" \
-        "Code2/General/gfx/wc_testing_go/wmo_app.go"
+        "dev/x/gfx/wc_testing_go/adt_app.go" \
+        "dev/x/gfx/wc_testing_go/m2_app.go" \
+        "dev/x/gfx/wc_testing_go/wdl_app.go" \
+        "dev/x/gfx/wc_testing_go/wmo_app.go"
     matched=1
 
 # code2 -> gfx -> wc_testing_py   (must come before wc_testing)
 elif path_contains_in_order code2 gfx wc_testing_py; then
     show_project_multi "WC Testing (Python)" code_root_dir \
-        "Code2/General/gfx/wc_testing_py/adt_app.py" \
-        "Code2/General/gfx/wc_testing_py/m2_app.py" \
-        "Code2/General/gfx/wc_testing_py/wdl_app.py" \
-        "Code2/General/gfx/wc_testing_py/wmo_app.py"
+        "dev/x/gfx/wc_testing_py/adt_app.py" \
+        "dev/x/gfx/wc_testing_py/m2_app.py" \
+        "dev/x/gfx/wc_testing_py/wdl_app.py" \
+        "dev/x/gfx/wc_testing_py/wmo_app.py"
     matched=1
 
 # code2 -> gfx -> wc_testing_rs   (must come before wc_testing)
 elif path_contains_in_order code2 gfx wc_testing_rs; then
     show_project_multi "WC Testing (Rust)" code_root_dir \
-        "Code2/General/gfx/wc_testing_rs/src/adt_app.rs" \
-        "Code2/General/gfx/wc_testing_rs/src/m2_app.rs" \
-        "Code2/General/gfx/wc_testing_rs/src/wdl_app.rs" \
-        "Code2/General/gfx/wc_testing_rs/src/wmo_app.rs"
+        "dev/x/gfx/wc_testing_rs/src/adt_app.rs" \
+        "dev/x/gfx/wc_testing_rs/src/m2_app.rs" \
+        "dev/x/gfx/wc_testing_rs/src/wdl_app.rs" \
+        "dev/x/gfx/wc_testing_rs/src/wmo_app.rs"
     matched=1
 
 # code2 -> gfx -> wc_testing   (C# variant, plain name)
 elif path_contains_in_order code2 gfx wc_testing; then
     show_project_multi "WC Testing (C#)" code_root_dir \
-        "Code2/General/gfx/wc_testing/AdtApp.cs" \
-        "Code2/General/gfx/wc_testing/M2App.cs" \
-        "Code2/General/gfx/wc_testing/WdlApp.cs" \
-        "Code2/General/gfx/wc_testing/WmoApp.cs"
+        "dev/x/gfx/wc_testing/AdtApp.cs" \
+        "dev/x/gfx/wc_testing/M2App.cs" \
+        "dev/x/gfx/wc_testing/WdlApp.cs" \
+        "dev/x/gfx/wc_testing/WmoApp.cs"
     matched=1
 
 # my_notes -> scripts -> live_plotext / live_termplot (same file set)
@@ -568,8 +568,8 @@ elif path_contains_in_order code2 webwowviewer; then
         write_warn "  [!] Environment variable '\$code_root_dir' is not set."
     else
         root="${root%/}"
-        ts_path="${root}/Code2/Wow/tools/WebWoWViewer/js/application/angular/app_wow.ts"
-        js_path="${root}/Code2/Wow/tools/WebWoWViewer/js/application/angular/app_wowjs.js"
+        ts_path="${root}/dev/wow/WebWoWViewer/js/application/angular/app_wow.ts"
+        js_path="${root}/dev/wow/WebWoWViewer/js/application/angular/app_wowjs.js"
         if [[ -f "$ts_path" ]]; then
             render_usage_from_file "$ts_path"
         elif [[ -f "$js_path" ]]; then
@@ -642,19 +642,19 @@ elif path_contains_in_order code2 wowser; then
 # code2 -> my_js -> mysql
 elif path_contains_in_order code2 my_js mysql; then
     show_project "my_js / MySQL" code_root_dir \
-        "Code2/Javascript/my_js/Testing/mysql/main.js"
+        "dev/js/my_js/Testing/mysql/main.js"
     matched=1
 
 # code2 -> my_js -> navigation -> ffi-napi   (must come before plain navigation)
 elif path_contains_in_order code2 my_js navigation ffi-napi; then
     show_project "my_js / Navigation (ffi-napi)" code_root_dir \
-        "Code2/Javascript/my_js/Testing/navigation/ffi-napi/main.js"
+        "dev/js/my_js/Testing/navigation/ffi-napi/main.js"
     matched=1
 
 # code2 -> my_js -> navigation
 elif path_contains_in_order code2 my_js navigation; then
     show_project "my_js / Navigation" code_root_dir \
-        "Code2/Javascript/my_js/Testing/navigation/main.js"
+        "dev/js/my_js/Testing/navigation/main.js"
     matched=1
 
 # code2 -> my_js -> keybinds
@@ -681,121 +681,121 @@ elif path_contains_in_order my_notes latest-orders-ts; then
 # code2 -> gfx -> render_exported_m2_gfx_go
 elif path_contains_in_order code2 gfx render_exported_m2_gfx_go; then
     show_project "Render Exported M2 GFX (Go)" code_root_dir \
-        "Code2/General/gfx/render_exported_m2_gfx_go/main.go"
+        "dev/x/gfx/render_exported_m2_gfx_go/main.go"
     matched=1
 
 # code2 -> gfx -> render_exported_m2_gfx_py
 elif path_contains_in_order code2 gfx render_exported_m2_gfx_py; then
     show_project "Render Exported M2 GFX (Python)" code_root_dir \
-        "Code2/General/gfx/render_exported_m2_gfx_py/main.py"
+        "dev/x/gfx/render_exported_m2_gfx_py/main.py"
     matched=1
 
 # code2 -> gfx -> render_exported_m2_gfx_rs
 elif path_contains_in_order code2 gfx render_exported_m2_gfx_rs; then
     show_project "Render Exported M2 GFX (Rust)" code_root_dir \
-        "Code2/General/gfx/render_exported_m2_gfx_rs/src/main.rs"
+        "dev/x/gfx/render_exported_m2_gfx_rs/src/main.rs"
     matched=1
 
 # code2 -> gfx -> render_exported_m2_gfx
 elif path_contains_in_order code2 gfx render_exported_m2_gfx; then
     show_project "Render Exported M2 GFX (C#)" code_root_dir \
-        "Code2/General/gfx/render_exported_m2_gfx/Program.cs"
+        "dev/x/gfx/render_exported_m2_gfx/Program.cs"
     matched=1
 
 # code2 -> gfx -> render_exported_m2
 elif path_contains_in_order code2 gfx render_exported_m2; then
     show_project "Render Exported M2 (C#)" code_root_dir \
-        "Code2/General/gfx/render_exported_m2/Program.cs"
+        "dev/x/gfx/render_exported_m2/Program.cs"
     matched=1
 
 # code2 -> gfx -> render_exported_wmo_gfx_go
 elif path_contains_in_order code2 gfx render_exported_wmo_gfx_go; then
     show_project "Render Exported WMO GFX (Go)" code_root_dir \
-        "Code2/General/gfx/render_exported_wmo_gfx_go/main.go"
+        "dev/x/gfx/render_exported_wmo_gfx_go/main.go"
     matched=1
 
 # code2 -> gfx -> render_exported_wmo_gfx_py
 elif path_contains_in_order code2 gfx render_exported_wmo_gfx_py; then
     show_project "Render Exported WMO GFX (Python)" code_root_dir \
-        "Code2/General/gfx/render_exported_wmo_gfx_py/main.py"
+        "dev/x/gfx/render_exported_wmo_gfx_py/main.py"
     matched=1
 
 # code2 -> gfx -> render_exported_wmo_gfx_rs
 elif path_contains_in_order code2 gfx render_exported_wmo_gfx_rs; then
     show_project "Render Exported WMO GFX (Rust)" code_root_dir \
-        "Code2/General/gfx/render_exported_wmo_gfx_rs/src/main.rs"
+        "dev/x/gfx/render_exported_wmo_gfx_rs/src/main.rs"
     matched=1
 
 # code2 -> gfx -> render_exported_wmo_gfx
 elif path_contains_in_order code2 gfx render_exported_wmo_gfx; then
     show_project "Render Exported WMO GFX (C#)" code_root_dir \
-        "Code2/General/gfx/render_exported_wmo_gfx/Program.cs"
+        "dev/x/gfx/render_exported_wmo_gfx/Program.cs"
     matched=1
 
 # code2 -> gfx -> render_exported_wmo
 elif path_contains_in_order code2 gfx render_exported_wmo; then
     show_project "Render Exported WMO (C#)" code_root_dir \
-        "Code2/General/gfx/render_exported_wmo/Program.cs"
+        "dev/x/gfx/render_exported_wmo/Program.cs"
     matched=1
 
 # code2 -> gfx -> wc_clean_new_go
 elif path_contains_in_order code2 gfx wc_clean_new_go; then
     show_project "WC Clean New (Go)" code_root_dir \
-        "Code2/General/gfx/wc_clean_new_go/main.go"
+        "dev/x/gfx/wc_clean_new_go/main.go"
     matched=1
 
 # code2 -> gfx -> wc_clean_new_cs
 elif path_contains_in_order code2 gfx wc_clean_new_cs; then
     show_project "WC Clean New (C#)" code_root_dir \
-        "Code2/General/gfx/wc_clean_new_cs/Program.cs"
+        "dev/x/gfx/wc_clean_new_cs/Program.cs"
     matched=1
 
 # code2 -> space -> BlackholeGfx
 elif path_contains_in_order code2 space blackholegfx; then
     show_project "Blackhole GFX" code_root_dir \
-        "Code2/C++/space/cs/BlackholeGfx/Program.cs"
+        "dev/cpp/space/cs/BlackholeGfx/Program.cs"
     matched=1
 
 # code2 -> space -> SolarSystemGfx
 elif path_contains_in_order code2 space solarsystemgfx; then
     show_project "Solar System GFX" code_root_dir \
-        "Code2/C++/space/cs/SolarSystemGfx/Program.cs"
+        "dev/cpp/space/cs/SolarSystemGfx/Program.cs"
     matched=1
 
 # code2 -> gfx -> wow-rs-gfx
 elif path_contains_in_order code2 gfx wow-rs-gfx; then
     show_project "wow-rs-gfx" code_root_dir \
-        "Code2/General/gfx/wow-rs-gfx/src/main.rs"
+        "dev/x/gfx/wow-rs-gfx/src/main.rs"
     matched=1
 
 # code2 -> gfx -> wow-rs
 elif path_contains_in_order code2 gfx wow-rs; then
     show_project "wow-rs" code_root_dir \
-        "Code2/General/gfx/wow-rs/src/main.rs"
+        "dev/x/gfx/wow-rs/src/main.rs"
     matched=1
 
 # code2 -> gfx -> lrc
 elif path_contains_in_order code2 gfx lrc; then
     show_project "LRC GFX" code_root_dir \
-        "Code2/General/gfx/lrc/gfx/lrc_gfx.py"
+        "dev/x/gfx/lrc/gfx/lrc_gfx.py"
     matched=1
 
 # code2 -> gfx -> double_slit
 elif path_contains_in_order code2 gfx double_slit; then
     show_project "Double Slit" code_root_dir \
-        "Code2/General/gfx/double_slit/Program.cs"
+        "dev/x/gfx/double_slit/Program.cs"
     matched=1
 
 # code2 -> general -> find-all-custom-types
 elif path_contains_in_order code2 general find-all-custom-types; then
     show_project "Find All Custom Types" code_root_dir \
-        "Code2/General/utils/treesitter/find-all-custom-types/analyze-csharp.ts"
+        "dev/x/utils/treesitter/find-all-custom-types/analyze-csharp.ts"
     matched=1
 
 # code2 -> general -> find-custom-types
 elif path_contains_in_order code2 general find-custom-types; then
     show_project "Find Custom Types" code_root_dir \
-        "Code2/General/utils/treesitter/find-custom-types/find-custom-types.ts"
+        "dev/x/utils/treesitter/find-custom-types/find-custom-types.ts"
     matched=1
 
 # Fallback: check files in current directory

@@ -23,7 +23,7 @@ else
 fi
 
 # Change directory to the Jedi Knight Galaxies source folder
-JKG_DIR="$code_root_dir/Code/c++/JediKnightGalaxies"
+JKG_DIR="$code_root_dir/code/cpp/JediKnightGalaxies"
 echo "Changing directory to Jedi Knight Galaxies source: $JKG_DIR"
 cd "$JKG_DIR"
 

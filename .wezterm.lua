@@ -316,12 +316,12 @@ config.colors = {
 
 -- The selected tab's color tells the variants apart (they all load this file):
 -- the installed wezterm keeps the wezterm website's deep purple above, the custom
--- Rust fork (running from Code2/Rust/wezterm/target) gets blue, and WecTerm (the C
--- port, ~/Code2/C/WecTerm, whose binary is wecterm-gui) gets green.
+-- Rust fork (running from dev/rs/wezterm/target) gets blue, and WecTerm (the C
+-- port, ~/dev/c/WecTerm, whose binary is wecterm-gui) gets green.
 -- All of them export WEZTERM_EXECUTABLE.
 local wezterm_exe = (os.getenv('WEZTERM_EXECUTABLE') or ''):lower():gsub('\\', '/')
 local is_wecterm = wezterm_exe:find('wecterm%-gui') ~= nil
-local is_rust_fork = wezterm_exe:find('code2/rust/wezterm/target/', 1, true) ~= nil
+local is_rust_fork = wezterm_exe:find('dev/rs/wezterm/target/', 1, true) ~= nil
 if is_wecterm then
   config.colors.tab_bar.active_tab.bg_color = '#689d6a'
 elseif is_rust_fork then
@@ -1477,11 +1477,11 @@ table.insert(config.keys, {
 })
 
 -- Turns a pane cwd URI into a plain path. The OSC 7 payload is a URI, so a dir
--- like C:/Users/jonas/Code2/C#/BloogBot arrives percent-encoded (%23) and has
+-- like C:/Users/jonas/dev/cs/BloogBot arrives percent-encoded (%23) and has
 -- to be decoded here, or everything below looks at a path that does not exist.
 -- cwd_uri.file_path is not usable for those dirs: wezterm decodes the payload
 -- before parsing it, so the '#' opens a URL fragment and file_path comes back
--- cut short ("/C:/Users/jonas/Code2/C"). tostring() keeps the whole path.
+-- cut short ("/C:/Users/jonas/dev/c"). tostring() keeps the whole path.
 local function path_from_cwd_uri(cwd_uri)
   -- Strip the scheme and the host; the host is the machine name, so matching
   -- one by name only worked on the machine it was written for
@@ -1906,7 +1906,7 @@ if wezterm.target_triple == 'x86_64-pc-windows-msvc' or wezterm.target_triple ==
     --mux.set_active_workspace 'coding'
 
     --local code_root_dir = os.getenv("code_root_dir")
-    --local full_path = code_root_dir .. "/Code2/C++"
+    --local full_path = code_root_dir .. "/dev/cpp"
     ----local tab1, pane, window = mux.spawn_window(cmd or {})
     local tab1, pane, window = mux.spawn_window{cwd = full_path, workspace = 'coding' }
     window:gui_window():maximize()
@@ -1930,7 +1930,7 @@ if wezterm.target_triple == 'x86_64-pc-windows-msvc' or wezterm.target_triple ==
 end
 
 wezterm.on("format-tab-title", function(tab)
-  -- Percent-decode through the shared helper: a dir like C:/Users/jonas/Code2/C#/BloogBot
+  -- Percent-decode through the shared helper: a dir like C:/Users/jonas/dev/cs/BloogBot
   -- arrives as C%23 in the OSC 7 URI and was shown that way in the tab. The leading
   -- slash is dropped so the home-dir match below (which also drops it) still works.
   local new_title = path_from_cwd_uri(tab.active_pane.current_working_dir):gsub("^/", "")

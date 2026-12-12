@@ -59,15 +59,15 @@ declare -A LANGUAGE_MAP=(
 
 # Normalized language -> relative .gitignore path
 declare -A GITIGNORE_MAP=(
-    ["c"]="Code2/General/utils/cfg/c/.gitignore"
-    ["cpp"]="Code2/General/utils/cfg/cpp/.gitignore"
-    ["csharp"]="Code2/General/utils/cfg/cs/Cfg/.gitignore"
-    ["go"]="Code2/General/utils/cfg/go/.gitignore"
-    ["java"]="Code2/General/utils/cfg/java/cfg/.gitignore"
-    ["javascript"]="Code2/General/utils/cfg/js/.gitignore"
-    ["python"]="Code2/General/utils/cfg/py/.gitignore"
-    ["rust"]="Code2/General/utils/cfg/rust/cfg/.gitignore"
-    ["typescript"]="Code2/General/utils/cfg/ts/.gitignore"
+    ["c"]="dev/x/utils/cfg/c/.gitignore"
+    ["cpp"]="dev/x/utils/cfg/cpp/.gitignore"
+    ["csharp"]="dev/x/utils/cfg/cs/Cfg/.gitignore"
+    ["go"]="dev/x/utils/cfg/go/.gitignore"
+    ["java"]="dev/x/utils/cfg/java/cfg/.gitignore"
+    ["javascript"]="dev/x/utils/cfg/js/.gitignore"
+    ["python"]="dev/x/utils/cfg/py/.gitignore"
+    ["rust"]="dev/x/utils/cfg/rust/cfg/.gitignore"
+    ["typescript"]="dev/x/utils/cfg/ts/.gitignore"
 )
 
 # Helper: trim (simple)

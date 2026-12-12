@@ -61,7 +61,9 @@ function ReplacePathBasedOnContext()
   else
     line = line:gsub(vim.pesc(my_notes_path), "{my_notes_path}/")
     --line = line:gsub(vim.pesc(code_root_dir), "{code_root_dir}/")
-    line = line:gsub(vim.pesc(code_root_dir) .. "(/?Code)", "{code_root_dir}/%1")
+    for _, dir in ipairs({ "code", "dev" }) do
+      line = line:gsub(vim.pesc(code_root_dir) .. "(/?" .. dir .. ")", "{code_root_dir}/%1")
+    end
     line = line:gsub(vim.pesc(myconfig.get_conf_dir()), "{conf_dir}/")
   end
 
@@ -189,8 +191,10 @@ function copy_current_file_path_old(replace_env)
 
       --local pattern = "^" .. vim.pesc(code_root_dir)
       --path = path:gsub(pattern, "{code_root_dir}")
-      local pattern = "^" .. vim.pesc(code_root_dir .. "/Code")
-      path = path:gsub(pattern, "{code_root_dir}/Code")
+      for _, dir in ipairs({ "/code", "/dev" }) do
+        local pattern = "^" .. vim.pesc(code_root_dir .. dir)
+        path = path:gsub(pattern, "{code_root_dir}" .. dir)
+      end
     end
   else
     path = remove_file_name(path)
@@ -243,8 +247,9 @@ function copy_current_file_path(replace_env_vars)
       if code_env:sub(-1) == "/" then
         code_env = code_env:sub(1, -2)
       end
-      local code_prefix = code_env .. "/Code"
-      path = replace_env(path, code_prefix, "{code_root_dir}/Code")
+      for _, dir in ipairs({ "/code", "/dev" }) do
+        path = replace_env(path, code_env .. dir, "{code_root_dir}" .. dir)
+      end
     end
 
     path = path:gsub(vim.pesc(myconfig.get_conf_dir()), "{conf_dir}/")

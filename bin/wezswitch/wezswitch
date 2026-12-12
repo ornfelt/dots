@@ -4,9 +4,9 @@
 # this script, ~/.local/bin/wezswitch/wezterm).
 #
 #   system   /usr/bin/wezterm (the installed package)
-#   fork     the wezterm fork, $code_root_dir/Code2/Rust/wezterm/target/release
+#   fork     the wezterm fork, $code_root_dir/dev/rs/wezterm/target/release
 #            (build it with: wez --build --no-run)
-#   wecterm  the C port, $code_root_dir/Code2/C/WecTerm/build-rel/bin
+#   wecterm  the C port, $code_root_dir/dev/c/WecTerm/build-rel/bin
 #            (build it with: wec --build --no-run)
 #
 # The choice is stored in ~/.config/wezswitch/variant and applies to the next
@@ -62,8 +62,8 @@ VARIANTS=(system fork wecterm)
 exe_for() {
     case $1 in
         system) echo /usr/bin/wezterm ;;
-        fork) echo "$ROOT/Code2/Rust/wezterm/target/release/wezterm" ;;
-        wecterm) echo "$ROOT/Code2/C/WecTerm/build-rel/bin/wecterm" ;;
+        fork) echo "$ROOT/dev/rs/wezterm/target/release/wezterm" ;;
+        wecterm) echo "$ROOT/dev/c/WecTerm/build-rel/bin/wecterm" ;;
         *) return 1 ;;
     esac
 }
@@ -91,8 +91,8 @@ usage() {
     echo
     print_info "Variants:"
     echo "  system    /usr/bin/wezterm (installed package)"
-    echo "  fork      \$code_root_dir/Code2/Rust/wezterm/target/release/wezterm"
-    echo "  wecterm   \$code_root_dir/Code2/C/WecTerm/build-rel/bin/wecterm"
+    echo "  fork      \$code_root_dir/dev/rs/wezterm/target/release/wezterm"
+    echo "  wecterm   \$code_root_dir/dev/c/WecTerm/build-rel/bin/wecterm"
     echo
     print_info "Options:"
     echo "  --force       switch even if the variant is not built"

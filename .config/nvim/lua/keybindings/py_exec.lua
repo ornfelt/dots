@@ -7,7 +7,7 @@ local code_root_dir = myconfig.code_root_dir
 -- ':!' expands '%' as the current file and '#' as the alternate one, before the
 -- shell ever sees the line -- the quotes around a path do not protect it, and
 -- neither does the '#' sitting in the middle of a word. This repo is
--- "$code_root_dir/Code2/C#/my_cs/nvcs", so <leader>h on any file of its own put
+-- "$code_root_dir/dev/cs/my_cs/nvcs", so <leader>h on any file of its own put
 -- that '#' on the command line and got
 -- "E194: No alternate file name to substitute for '#'" the moment it ran.
 -- A backslash in front is how vim spells the character itself; the expansion
@@ -36,7 +36,7 @@ local function PythonCommand()
   vim.cmd('w') -- Save the file first
   local root = quoted_root()
 
-  local command = "!python " .. cmd_escape(root) .. "Code2/Python/my_py/scripts/"
+  local command = "!python " .. cmd_escape(root) .. "dev/py/my_py/scripts/"
   local mode = vim.fn.mode()
 
   if is_visual(mode) then
@@ -83,11 +83,11 @@ function PythonExecCommand()
   vim.cmd('w') -- Save the file first
   local root = quoted_root()
 
-  --local script_path = code_root_dir .. "Code2/Python/my_py/scripts/read_file.py"
-  --local script_path = code_root_dir .. "Code2/Python/my_py/scripts/gpt.py"
-  --local script_path = code_root_dir .. "Code2/Python/my_py/scripts/claude/claude.py"
-  --local script_path = code_root_dir .. "Code2/Python/my_py/scripts/gemini/gemini.py"
-  --local script_path = code_root_dir .. "Code2/Python/my_py/scripts/mistral/mistral.py"
+  --local script_path = code_root_dir .. "dev/py/my_py/scripts/read_file.py"
+  --local script_path = code_root_dir .. "dev/py/my_py/scripts/gpt.py"
+  --local script_path = code_root_dir .. "dev/py/my_py/scripts/claude/claude.py"
+  --local script_path = code_root_dir .. "dev/py/my_py/scripts/gemini/gemini.py"
+  --local script_path = code_root_dir .. "dev/py/my_py/scripts/mistral/mistral.py"
   local command = myconfig.get_py_command()
 
   -- Read first line of current buffer and see if model is specified,
@@ -102,7 +102,7 @@ function PythonExecCommand()
   end
 
   -- code_root_dir already ends in a '/'
-  local script_path = root .. "Code2/Python/my_py/scripts/" .. command .. ".py"
+  local script_path = root .. "dev/py/my_py/scripts/" .. command .. ".py"
 
   local use_debug_print = myconfig.should_debug_print()
 

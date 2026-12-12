@@ -49,7 +49,7 @@ LINK_SAME_VOLUME=true
 
 # Build dirs are searched for these config folders; the newest ioquake3 exe wins
 # (old builds: ioquake3.x86_64 in release-linux-x86_64, CMake builds: ioquake3 in Release)
-REPO_ROOT="$code_root_dir/Code2/C/ioq3"
+REPO_ROOT="$code_root_dir/dev/c/ioq3"
 BUILD_DIR_PATTERN="build*"
 CONFIG_DIR_PATTERNS=("*release*" "*relwithdebinfo*" "*debug*")
 CONFIG_SEARCH_DEPTH=3
@@ -71,7 +71,7 @@ fi
 # Game data: <exe dir>/baseq3 needs these. When missing they are reused from another build's
 # baseq3 first (a C build here or an ioq3-rs dist dir), then from <any mounted drive>/2024/baseq3
 BASEQ3_DIR_NAME="baseq3"
-RS_DIST_ROOT="$code_root_dir/Code2/Rust/ioq3-rs/target/dist"
+RS_DIST_ROOT="$code_root_dir/dev/rs/ioq3-rs/target/dist"
 BUILD_BASEQ3_SEARCH_DEPTH=3
 HDD_BASEQ3_SUBPATH="2024/$BASEQ3_DIR_NAME"
 # The Linux stand-ins for the drive roots of the ps1 (/media/2024, /media2/2024, /mnt/new, ...)

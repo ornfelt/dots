@@ -1,10 +1,10 @@
 #!/bin/bash
 
 # Usage examples:
-# ./copy_path.sh {code_root_dir}/Code
+# ./copy_path.sh {code_root_dir}/code
 # ./copy_path.sh {my_notes_path}/test
-# ./copy_path.sh /home/jonas/Code
-# ./copy_path.sh /home/jonas/Code 1
+# ./copy_path.sh /home/jonas/code
+# ./copy_path.sh /home/jonas/code 1
 # ./copy_path.sh /home/jonas/test
 # ./copy_path.sh /home/jonas/Documents/my_notes/notes
 # ./copy_path.sh /home/jonas/Documents/my_notes/notes 1
@@ -45,7 +45,7 @@ replace_path_based_on_context() {
         else
             input_path=$(echo "$input_path" | sed "s|$my_notes_path/|{my_notes_path}/|g")
 
-            if [[ "$input_path" == "$code_root_dir/Code"* ]]; then
+            if [[ "$input_path" == "$code_root_dir/code"* ]]; then
                 input_path=$(echo "$input_path" | sed "s|$code_root_dir/|{code_root_dir}/|g")
             fi
         fi

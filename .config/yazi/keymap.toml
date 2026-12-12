@@ -137,11 +137,11 @@ on = ["g", "?"]
 run = [ '''cd ~/.config/yazi''' ]
 desc = "cd to yazi conf"
 
-# bind gc: cd to ~/Code2
+# bind gc: cd to ~/dev
 [[mgr.prepend_keymap]]
 on = ["g", "c"]
-run = [ '''cd ~/Code2''' ]
-desc = "cd to ~/Code2"
+run = [ '''cd ~/dev''' ]
+desc = "cd to ~/dev"
 
 # bind gn: cd to ~/Documents/my_notes
 [[mgr.prepend_keymap]]

@@ -50,7 +50,7 @@ LINK_SAME_VOLUME=true
 
 # The Rust port; `cargo xtask dist --release` puts ioquake3, the renderer .so files and the Rust
 # modules (baseq3/, missionpack/) in target/dist/release - built when the exe is missing
-REPO_ROOT="$code_root_dir/Code2/Rust/ioq3-rs"
+REPO_ROOT="$code_root_dir/dev/rs/ioq3-rs"
 DIST_SUBPATH="target/dist/release"
 CLIENT_EXE_NAME="ioquake3"
 BUILD_COMMAND="cargo"
@@ -76,7 +76,7 @@ HDD_BASEQ3_SUBPATH="2024/$BASEQ3_DIR_NAME"
 HDD_ROOT_GLOBS=(/media /media2 /mnt/* /media/* "/run/media/${USER:-}"/*)
 PK3_PATTERN="*.pk3"
 REQUIRED_PK3S=(pak{0..8}.pk3)
-C_REPO_ROOT="$code_root_dir/Code2/C/ioq3"
+C_REPO_ROOT="$code_root_dir/dev/c/ioq3"
 C_BUILD_DIR_PATTERN="build*"
 C_BASEQ3_SEARCH_DEPTH=3
 DIST_ROOT="$REPO_ROOT/$(dirname -- "$DIST_SUBPATH")"

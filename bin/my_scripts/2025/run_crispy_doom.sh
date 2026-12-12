@@ -16,7 +16,7 @@ fi
 echo "Using downloads directory: $DOWNLOADS_DIR"
 
 # Change to the crispy-doom source directory
-TARGET_DIR="$code_root_dir/Code2/C++/crispy-doom/src"
+TARGET_DIR="$code_root_dir/dev/cpp/crispy-doom/src"
 echo "Changing directory to: $TARGET_DIR"
 cd "$TARGET_DIR"
 

@@ -62,7 +62,7 @@ LINK_SAME_VOLUME=true
 # The Rust port; `cargo xtask dist --release` builds the workspace and lays the binaries out as
 # the C install does: <dist>/JediAcademy/{openjk,openjk_sp,openjkded}.<arch>, the renderers,
 # OpenJK/ and base/ with the modules; <dist>/JediOutcast/openjo_sp.<arch>, ...
-REPO_ROOT="$code_root_dir/Code2/Rust/openjk-rs"
+REPO_ROOT="$code_root_dir/dev/rs/openjk-rs"
 DEFAULT_DIST_SUBPATH="target/dist/release"
 BUILD_COMMAND="cargo"
 RELEASE_BUILD_ARGS=(xtask dist --release)
@@ -115,7 +115,7 @@ declare -A REQUIRED_PK3S=([JediAcademy]="assets0.pk3 assets1.pk3 assets2.pk3 ass
 
 # Where the game data is linked from: the C build's install (openjk.sh's), i.e. the
 # CMAKE_INSTALL_PREFIX of each C build tree, then the default prefix; then other dist dirs here
-C_REPO_ROOT_CANDIDATES=("$code_root_dir/Code/c++/OpenJK" "$code_root_dir/Code2/C++/OpenJK")
+C_REPO_ROOT_CANDIDATES=("$code_root_dir/code/cpp/OpenJK" "$code_root_dir/dev/cpp/OpenJK")
 C_BUILD_DIR_PATTERN="build*"
 CMAKE_CACHE_NAME="CMakeCache.txt"
 INSTALL_PREFIX_VAR="CMAKE_INSTALL_PREFIX"

@@ -1,5 +1,5 @@
 #!/bin/bash
-# opend2.sh - runs OpenDiablo2 ($code_root_dir/Code2/Go/OpenDiablo2) with config.json's MpqPath
+# opend2.sh - runs OpenDiablo2 ($code_root_dir/dev/go/OpenDiablo2) with config.json's MpqPath
 # pointing at a local d2 dir (<d2 dir>/d2video holds the MPQs).
 #
 # Usage example (no args):
@@ -20,7 +20,7 @@ if [ -z "$code_root_dir" ]; then
     code_root_dir="$HOME"
 fi
 
-OPEND2_DIR="$code_root_dir/Code2/Go/OpenDiablo2"
+OPEND2_DIR="$code_root_dir/dev/go/OpenDiablo2"
 OPEND2_EXE="OpenDiablo2"
 CONFIG_FILE="$HOME/.config/OpenDiablo2/config.json"
 D2_DIR_NAME="d2"

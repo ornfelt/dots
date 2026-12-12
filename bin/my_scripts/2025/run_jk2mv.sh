@@ -16,7 +16,7 @@ fi
 echo "Using code root directory: $code_root_dir"
 
 # Change to the release build directory
-TARGET_DIR="$code_root_dir/Code/c++/jk2mv/build_new/out/Release"
+TARGET_DIR="$code_root_dir/code/cpp/jk2mv/build_new/out/Release"
 echo "Changing directory to: $TARGET_DIR"
 cd "$TARGET_DIR"
 

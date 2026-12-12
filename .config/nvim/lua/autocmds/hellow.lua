@@ -10,7 +10,7 @@ local function create_hellow_mapping(ft, fe)
   -- file name. Escaping a local copy: the old `code_root_dir = code_root_dir:gsub(...)`
   -- rewrote the upvalue, so every call after the first escaped the escaping.
   local template_file = vim.fn.fnameescape(
-    code_root_dir .. "Code2/General/utils/hellow/hellow." .. (fe or ft))
+    code_root_dir .. "dev/x/utils/hellow/hellow." .. (fe or ft))
 
   vim.api.nvim_create_autocmd("FileType", {
     pattern = ft,

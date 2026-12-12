@@ -7,7 +7,7 @@ if [[ -z "$code_root_dir" ]]; then
 fi
 
 # Define the binary directory based on `code_root_dir`
-BINARY_DIR="${code_root_dir}/Code/ml/llama.cpp/build/bin"
+BINARY_DIR="${code_root_dir}/code/ml/llama.cpp/build/bin"
 
 # Check if the binary directory exists
 if [[ ! -d "$BINARY_DIR" ]]; then

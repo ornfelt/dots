@@ -38,7 +38,7 @@ end
 local function project_dir()
   local r = code_root()
   if not r then return nil end
-  return r .. "/Code2/General/utils/md/" .. variant()
+  return r .. "/dev/x/utils/md/" .. variant()
 end
 
 local function md_dir()

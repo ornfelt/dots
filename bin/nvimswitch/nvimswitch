@@ -4,9 +4,9 @@
 # script, ~/.local/bin/nvimswitch/nvim).
 #
 #   system   /usr/local/bin/nvim (else /usr/bin/nvim), the installed nvim
-#   fork     the C fork, $code_root_dir/Code2/C/neovim/build/bin
-#            (build it with: make -C $code_root_dir/Code2/C/neovim CMAKE_BUILD_TYPE=Release)
-#   rim      the Rust port, $code_root_dir/Code2/Rust/rim/target/dist/release/bin
+#   fork     the C fork, $code_root_dir/dev/c/neovim/build/bin
+#            (build it with: make -C $code_root_dir/dev/c/neovim CMAKE_BUILD_TYPE=Release)
+#   rim      the Rust port, $code_root_dir/dev/rs/rim/target/dist/release/bin
 #            (build it with: rim --build --no-run)
 #
 # The choice is stored in ~/.config/nvimswitch/variant and applies to the next
@@ -54,8 +54,8 @@ print_info_alt() { printf "${MAGENTA}%s${RESET}\n" "$*"; }
 print_dim()      { printf "${DARKGRAY}%s${RESET}\n" "$*"; }
 
 ROOT=${code_root_dir:-$HOME}
-FORK_DIR=$ROOT/Code2/C/neovim
-RIM_DIR=$ROOT/Code2/Rust/rim/target/dist/release
+FORK_DIR=$ROOT/dev/c/neovim
+RIM_DIR=$ROOT/dev/rs/rim/target/dist/release
 WRAPPER=$HOME/.local/bin/nvimswitch/nvim
 VARIANT_DIR=${XDG_CONFIG_HOME:-$HOME/.config}/nvimswitch
 VARIANT_FILE=$VARIANT_DIR/variant
@@ -117,8 +117,8 @@ usage() {
     echo
     print_info "Variants:"
     echo "  system    $(system_exe) (installed)"
-    echo "  fork      \$code_root_dir/Code2/C/neovim/build/bin/nvim (the C fork)"
-    echo "  rim       \$code_root_dir/Code2/Rust/rim/target/dist/release/bin/nvim (the Rust port)"
+    echo "  fork      \$code_root_dir/dev/c/neovim/build/bin/nvim (the C fork)"
+    echo "  rim       \$code_root_dir/dev/rs/rim/target/dist/release/bin/nvim (the Rust port)"
     echo
     print_info "Options:"
     echo "  --force       switch even if the variant is not built"

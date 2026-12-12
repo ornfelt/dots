@@ -153,7 +153,7 @@ else
       return
     end
 
-    local file_path = code_root_dir .. "/Code2/Javascript/my_js/keybinds/keybinds/public/keybinds/editors/nvim.txt"
+    local file_path = code_root_dir .. "/dev/js/my_js/keybinds/keybinds/public/keybinds/editors/nvim.txt"
     local lines = myconfig.read_lines_from_file(file_path)
 
     -- Parse categories and their items

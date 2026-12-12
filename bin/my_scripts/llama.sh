@@ -8,8 +8,8 @@ if [[ -z "${code_root_dir:-}" ]]; then
 fi
 
 # Binary directory (match your PS: build/bin/Release)
-#BINARY_DIR="${code_root_dir}/Code/ml/llama.cpp/build/bin/Release"
-BINARY_DIR="${code_root_dir}/Code/ml/llama.cpp/build/bin"
+#BINARY_DIR="${code_root_dir}/code/ml/llama.cpp/build/bin/Release"
+BINARY_DIR="${code_root_dir}/code/ml/llama.cpp/build/bin"
 
 # Check if the binary directory exists
 if [[ ! -d "$BINARY_DIR" ]]; then

@@ -191,10 +191,10 @@ function StartFinder(env_var, additional_path)
     })
 end
 
--- vim.api.nvim_create_user_command('RunFZFCodeRootDirWithCode', function() StartFinder("code_root_dir", "Code") end, {})
+-- vim.api.nvim_create_user_command('RunFZFCodeRootDirWithCode', function() StartFinder("code_root_dir", "code") end, {})
 -- vim.api.nvim_set_keymap('n', '<leader>a', '<cmd>RunFZFCodeRootDirWithCode<CR>', { noremap = true, silent = true })
-vim.api.nvim_set_keymap('n', '<leader>a', ':lua StartFinder("code_root_dir", "Code")<CR>', { noremap = true, silent = true })
-vim.api.nvim_set_keymap('n', '<leader>s', ':lua StartFinder("code_root_dir", "Code2")<CR>', { noremap = true, silent = true })
+vim.api.nvim_set_keymap('n', '<leader>a', ':lua StartFinder("code_root_dir", "code")<CR>', { noremap = true, silent = true })
+vim.api.nvim_set_keymap('n', '<leader>s', ':lua StartFinder("code_root_dir", "dev")<CR>', { noremap = true, silent = true })
 vim.api.nvim_set_keymap('n', '<leader>A', ':lua StartFinder("code_root_dir")<CR>', { noremap = true, silent = true })
 vim.api.nvim_set_keymap('n', '<leader>f', ':lua StartFinder("my_notes_path")<CR>', { noremap = true, silent = true })
 
@@ -847,7 +847,7 @@ local function PythonCommand()
     local code_root_dir = os.getenv("code_root_dir") or "~/"
     code_root_dir = code_root_dir:gsub(" ", '" "')
 
-    local command = "!python " .. code_root_dir .. "Code2/Python/my_py/scripts/"
+    local command = "!python " .. code_root_dir .. "dev/py/my_py/scripts/"
     local mode = vim.fn.mode()
 
     if mode == 'v' or mode == 'V' or mode == '^V' then
@@ -1038,9 +1038,9 @@ end
 local function create_hellow_mapping(ft, fe)
   local code_root_dir = os.getenv("code_root_dir") or "~/"
   code_root_dir = code_root_dir:gsub(" ", '" "')
-  local template_file = code_root_dir .. "Code2/General/utils/hellow/hellow." .. ft
+  local template_file = code_root_dir .. "dev/x/utils/hellow/hellow." .. ft
   if fe then
-      template_file = code_root_dir .. "Code2/General/utils/hellow/hellow." .. fe
+      template_file = code_root_dir .. "dev/x/utils/hellow/hellow." .. fe
   end
 
   vim.api.nvim_create_autocmd("FileType", {
@@ -1137,8 +1137,8 @@ local function SqlExecCommand()
     local code_root_dir = os.getenv("code_root_dir") or "~/"
     code_root_dir = code_root_dir:gsub(" ", '" "') -- Handle spaces in the path
 
-    local executable_net8 = code_root_dir .. 'Code2/Sql/my_sql/SqlExec/SqlExec/bin/Debug/net8.0/SqlExec.exe'
-    local executable_net7 = code_root_dir .. 'Code2/Sql/my_sql/SqlExec/SqlExec/bin/Debug/net7.0/SqlExec.exe'
+    local executable_net8 = code_root_dir .. 'dev/sql/my_sql/SqlExec/SqlExec/bin/Debug/net8.0/SqlExec.exe'
+    local executable_net7 = code_root_dir .. 'dev/sql/my_sql/SqlExec/SqlExec/bin/Debug/net7.0/SqlExec.exe'
     local function file_exists(path)
         local stat = vim.loop.fs_stat(path)
         return stat ~= nil
@@ -1389,11 +1389,11 @@ function PythonExecCommand()
     vim.cmd('w') -- Save the file first
     local code_root_dir = os.getenv("code_root_dir") or "~/"
     code_root_dir = code_root_dir:gsub(" ", '" "')
-    -- local script_path = code_root_dir .. "Code2/Python/my_py/scripts/read_file.py"
-    local script_path = code_root_dir .. "Code2/Python/my_py/scripts/gpt.py"
-    -- local script_path = code_root_dir .. "Code2/Python/my_py/scripts/claude/claude.py"
-    -- local script_path = code_root_dir .. "Code2/Python/my_py/scripts/gemini/gemini.py"
-    -- local script_path = code_root_dir .. "Code2/Python/my_py/scripts/mistral/mistral.py"
+    -- local script_path = code_root_dir .. "dev/py/my_py/scripts/read_file.py"
+    local script_path = code_root_dir .. "dev/py/my_py/scripts/gpt.py"
+    -- local script_path = code_root_dir .. "dev/py/my_py/scripts/claude/claude.py"
+    -- local script_path = code_root_dir .. "dev/py/my_py/scripts/gemini/gemini.py"
+    -- local script_path = code_root_dir .. "dev/py/my_py/scripts/mistral/mistral.py"
     local print_to_current_buffer = false
     local current_file = vim.fn.expand('%:p')
     local mode = vim.fn.mode()

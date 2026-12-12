@@ -2,7 +2,7 @@
 
 ORIG_DIR="$(pwd)"
 
-cd $HOME/Code2/C++
+cd $HOME/dev/cpp
 
 ACORE_DIR="AzerothCore-wotlk-with-NPCBots"
 if [ -d "$ACORE_DIR" ]; then

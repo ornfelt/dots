@@ -218,8 +218,8 @@ function load_tabs_and_splits()
 end
 
 --local hardcoded_patterns = {
---  "Code/ml/llama2.c",
---  "Code/ml/llama.cpp",
+--  "code/ml/llama2.c",
+--  "code/ml/llama.cpp",
 --}
 local function read_patterns_from_file(filepath)
   local patterns = {}
@@ -318,7 +318,7 @@ local function strip_session_history(path)
 end
 
 -- Return last n slash-delimited components joined with underscores
--- e.g.: path="Code/ml/llama.cpp", n=3 => "Code_ml_llama.cpp"
+-- e.g.: path="code/ml/llama.cpp", n=3 => "Code_ml_llama.cpp"
 local function last_n_dirs_underscored(path, n)
   local parts = {}
   for p in path:gmatch("[^/]+") do

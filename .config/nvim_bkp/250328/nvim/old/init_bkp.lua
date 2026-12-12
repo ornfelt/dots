@@ -591,7 +591,7 @@ vim.keymap.set("n", "<leader>t", "<cmd>silent !tmux neww tmux-sessionizer<CR>") 
 local function PythonCommand()
     local code_root_dir = os.getenv("code_root_dir") or "~/"
     code_root_dir = code_root_dir:gsub(" ", '" "')
-    local command = "!python " .. code_root_dir .. "Code2/Python/my_py/scripts/"
+    local command = "!python " .. code_root_dir .. "dev/py/my_py/scripts/"
     --vim.cmd('normal gv')
     vim.fn.feedkeys(":" .. command)
     local pos = #command

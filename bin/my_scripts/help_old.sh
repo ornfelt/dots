@@ -171,7 +171,7 @@ show_git_help() {
   fi
 
   if test_section_match "apply patch" "$kw"; then
-    write_code_line 'cd "$code_root_dir/Code2/C#/dotnet-integration" && git apply $my_notes_path/notes/svea/diffs/testshop_dev.diff --verbose  # Apply patch'
+    write_code_line 'cd "$code_root_dir/dev/cs/dotnet-integration" && git apply $my_notes_path/notes/svea/diffs/testshop_dev.diff --verbose  # Apply patch'
   fi
 }
 
@@ -455,7 +455,7 @@ show_other_help() {
 
   if test_section_match "keepawake vim clipboard" "$kw"; then
     write_code_line "keepawake"
-    write_code_line 'vim "$code_root_dir/Code2/Wow/tools/my_wow/wow.conf"'
+    write_code_line 'vim "$code_root_dir/dev/wow/my_wow/wow.conf"'
     write_code_line 'cd "$my_notes_path" && ./check_dirs.sh'
     write_code_line "pwd | xclip -selection clipboard"
   fi
@@ -581,7 +581,7 @@ show_paths_help() {
     "$keyword"
 
   show_path_entry 'nvim py_exec scripts dir' \
-    '$code_root_dir/Code2/Python/my_py/scripts/' \
+    '$code_root_dir/dev/py/my_py/scripts/' \
     "$keyword"
 
   show_path_entry 'nvim sessions dir' \

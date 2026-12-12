@@ -275,12 +275,12 @@ local function read_envs_from_appsettings()
     return nil
   end
 
-  local appsettings_path = code_root_dir .. "/Code2/SQL/my_sql/SqlExec/SqlExec/appsettings.json"
+  local appsettings_path = code_root_dir .. "/dev/sql/my_sql/SqlExec/SqlExec/appsettings.json"
 
   local file = io.open(appsettings_path, "r")
   if not file then
     -- Check alternative path
-    appsettings_path = code_root_dir .. "/Code2/Sql/my_sql/SqlExec/SqlExec/appsettings.json"
+    appsettings_path = code_root_dir .. "/dev/sql/my_sql/SqlExec/SqlExec/appsettings.json"
     file = io.open(appsettings_path, "r")
 
     if not file then
@@ -355,11 +355,11 @@ local function read_program_cs()
     return nil
   end
 
-  local program_cs_path = code_root_dir .. "/Code2/Sql/my_sql/SqlExec/SqlExec/Program.cs"
+  local program_cs_path = code_root_dir .. "/dev/sql/my_sql/SqlExec/SqlExec/Program.cs"
 
   local file = io.open(program_cs_path, "r")
   if not file then
-    program_cs_path = code_root_dir .. "/Code2/SQL/my_sql/SqlExec/SqlExec/Program.cs"
+    program_cs_path = code_root_dir .. "/dev/sql/my_sql/SqlExec/SqlExec/Program.cs"
     file = io.open(program_cs_path, "r")
 
     if not file then
@@ -427,7 +427,7 @@ local function get_notes_path()
     print("Environment variable 'code_root_dir' is not set.")
     return nil
   end
-  return code_root_dir .. "/Code2/SQL/my_sql/config/dbs"
+  return code_root_dir .. "/dev/sql/my_sql/config/dbs"
 end
 
 local function parse_db_files(path)

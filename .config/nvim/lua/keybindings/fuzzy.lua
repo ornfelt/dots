@@ -145,12 +145,12 @@ function StartFinder(env_var, additional_path)
   end
 end
 
--- vim.api.nvim_create_user_command('RunFZFCodeRootDirWithCode', function() StartFinder("code_root_dir", "Code") end, {})
+-- vim.api.nvim_create_user_command('RunFZFCodeRootDirWithCode', function() StartFinder("code_root_dir", "code") end, {})
 -- vim.api.nvim_set_keymap('n', '<leader>a', '<cmd>RunFZFCodeRootDirWithCode<CR>', { noremap = true, silent = true })
--- bind leader-a: StartFinder code_root_dir/Code (n)
-vim.api.nvim_set_keymap('n', '<leader>a', ':lua StartFinder("code_root_dir", "Code")<CR>', { noremap = true, silent = true })
--- bind leader-s: StartFinder code_root_dir/Code2 (n)
-vim.api.nvim_set_keymap('n', '<leader>s', ':lua StartFinder("code_root_dir", "Code2")<CR>', { noremap = true, silent = true })
+-- bind leader-a: StartFinder code_root_dir/code (n)
+vim.api.nvim_set_keymap('n', '<leader>a', ':lua StartFinder("code_root_dir", "code")<CR>', { noremap = true, silent = true })
+-- bind leader-s: StartFinder code_root_dir/dev (n)
+vim.api.nvim_set_keymap('n', '<leader>s', ':lua StartFinder("code_root_dir", "dev")<CR>', { noremap = true, silent = true })
 -- bind leader-s-a: StartFinder code_root_dir (n)
 vim.api.nvim_set_keymap('n', '<leader>A', ':lua StartFinder("code_root_dir")<CR>', { noremap = true, silent = true })
 -- bind leader-f: StartFinder my_notes_path (n)

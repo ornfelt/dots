@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# d2x.sh - runs d2x ($code_root_dir/Code2/C/d2x: OpenDiablo2 ported to C) with the game's MPQs,
+# d2x.sh - runs d2x ($code_root_dir/dev/c/d2x: OpenDiablo2 ported to C) with the game's MPQs,
 # as opend2.sh does for OpenDiablo2, and runs d2x's tools (tools/*.sh - gameplay, showcase,
 # playthrough, netplay, smoke, ... - and extract_mpq), by name or from a menu.
 #
@@ -50,7 +50,7 @@ if [ -z "${code_root_dir:-}" ]; then
     code_root_dir="$HOME"
 fi
 
-REPO_ROOT="$code_root_dir/Code2/C/d2x"
+REPO_ROOT="$code_root_dir/dev/c/d2x"
 D2X_EXE="d2x"
 TOOLS_DIR="tools"
 # Build dirs holding bin/d2x, by kind; the newest d2x of a kind is run

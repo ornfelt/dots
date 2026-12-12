@@ -50,7 +50,7 @@ LANGUAGES=(js ts py php)
 DEFAULT_LANG=py
 PHP_SERVERS="acore, tcore"
 PHP_PORT=8000
-BASE="$HOME/Code2/Python/wander_nodes_util"
+BASE="$HOME/dev/py/wander_nodes_util"
 SCRIPT_NAME=$(basename "$0")
 
 join_by_comma() {

@@ -38,7 +38,7 @@ if [[ -z "${code_root_dir:-}" ]]; then
 fi
 
 # The checkout: the first of these that exists (stk/stk-code is the Windows layout)
-REPO_ROOT_CANDIDATES=("$code_root_dir/Code2/C++/stk-code" "$code_root_dir/Code2/C++/stk/stk-code")
+REPO_ROOT_CANDIDATES=("$code_root_dir/dev/cpp/stk-code" "$code_root_dir/dev/cpp/stk/stk-code")
 REPO_ROOT="${REPO_ROOT_CANDIDATES[0]}"
 for repo_candidate in "${REPO_ROOT_CANDIDATES[@]}"; do
     if [[ -d "$repo_candidate" ]]; then REPO_ROOT="$repo_candidate"; break; fi

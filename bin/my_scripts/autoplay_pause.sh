@@ -7,7 +7,7 @@
 #   autoplay_pause.sh           toggle, with a notification
 #   autoplay_pause.sh --status  print paused / running
 
-dir="${code_root_dir:-$HOME}/Code2/Wow/tools/my_wow/c#/wow_autoplay/logs"
+dir="${code_root_dir:-$HOME}/dev/wow/my_wow/c#/wow_autoplay/logs"
 file="$dir/pause_autoplay"
 
 if [ "$1" = "--status" ]; then

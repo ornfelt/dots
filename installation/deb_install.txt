@@ -76,7 +76,7 @@ no wayland support:
 cargo build --release --no-default-features --features vendored-fonts
 
 Copy files (use sudo installs from below instead):
-source_dir="$CODE_ROOT_DIR/Code2/Rust/wezterm/target/release/"
+source_dir="$CODE_ROOT_DIR/dev/rs/wezterm/target/release/"
 dest_dir="/usr/local/bin"
 
 # Use find to locate all files in the source dir (excluding dirs)
@@ -144,7 +144,7 @@ lxappearance -> set gruvbox-dark
 thunar:
 view -> show hidden files
 view -> location selector -> buttons style
-bookmarks: docs, down, pics, repos, Code/c++, General, tools
+bookmarks: docs, down, pics, repos, code/cpp, General, tools
 
 * hmm, which picom to use?
 https://github.com/ornfelt/picom-animations

@@ -243,8 +243,8 @@ map g. cd ~/.config
 #map g? cd /usr/share/doc/lf
 # bind g?: cd ~/.config/lf
 map g? cd ~/.config/lf
-# bind gc: cd ~/Code2
-map gc cd ~/Code2
+# bind gc: cd ~/dev
+map gc cd ~/dev
 # bind gn: cd ~/Documents/my_notes
 map gn cd ~/Documents/my_notes
 # bind gp: cd ~/Documents/windows_dots

@@ -8,15 +8,15 @@
 # --recursive, --full-paths, --extensions, --exclude-dirs). List values accept spaces or commas.
 #
 # Examples:
-# ./dump_files.sh $code_root_dir/Code2/C++/space/cs/BlackholeGfx/shaders/gl
-# ./dump_files.sh $code_root_dir/Code2/C++/space/cs/BlackholeGfx/shaders/gl /tmp/shader_dump.txt
-# ./dump_files.sh $code_root_dir/Code2/C++/space/cs/BlackholeGfx/shaders /tmp/shader_dump.txt true
-# ./dump_files.sh $code_root_dir/Code2/C++/space/cs/BlackholeGfx/shaders /tmp/shader_dump.txt true true
-# ./dump_files.sh $code_root_dir/Code2/Wow/tools/my_wow/c++/my_web_wow/src /tmp/dump.txt true false ".cpp .h"
+# ./dump_files.sh $code_root_dir/dev/cpp/space/cs/BlackholeGfx/shaders/gl
+# ./dump_files.sh $code_root_dir/dev/cpp/space/cs/BlackholeGfx/shaders/gl /tmp/shader_dump.txt
+# ./dump_files.sh $code_root_dir/dev/cpp/space/cs/BlackholeGfx/shaders /tmp/shader_dump.txt true
+# ./dump_files.sh $code_root_dir/dev/cpp/space/cs/BlackholeGfx/shaders /tmp/shader_dump.txt true true
+# ./dump_files.sh $code_root_dir/dev/wow/my_wow/c++/my_web_wow/src /tmp/dump.txt true false ".cpp .h"
 # Use cwd and only .cs files:
 # ./dump_files.sh . "" false false ".cs"
 # cpp example:
-# ./dump_files.sh $code_root_dir/Code2/Wow/tools/my_wow/c++/my_web_wow/src "" false false ".cpp .c .h .hpp"
+# ./dump_files.sh $code_root_dir/dev/wow/my_wow/c++/my_web_wow/src "" false false ".cpp .c .h .hpp"
 #
 # New options:
 # All .cs files recursively, ignoring the "obj" and "bin" dirs:
@@ -73,28 +73,28 @@ usage() {
     echo
     write_info_alt "Example usage:"
     write_info_alt "  Only required arg (non-recursive, file names only, output to dumped_files.txt in current dir)"
-    write_info "    $0 \"\$code_root_dir/Code2/C++/space/cs/BlackholeGfx/shaders/gl\""
+    write_info "    $0 \"\$code_root_dir/dev/cpp/space/cs/BlackholeGfx/shaders/gl\""
     echo
     write_info_alt "  Specify output file:"
-    write_info "    $0 \"\$code_root_dir/Code2/C++/space/cs/BlackholeGfx/shaders/gl\" \"/tmp/shader_dump.txt\""
+    write_info "    $0 \"\$code_root_dir/dev/cpp/space/cs/BlackholeGfx/shaders/gl\" \"/tmp/shader_dump.txt\""
     echo
     write_info_alt "  Recursive:"
-    write_info "    $0 \"\$code_root_dir/Code2/C++/space/cs/BlackholeGfx/shaders\" \"/tmp/shader_dump.txt\" true"
+    write_info "    $0 \"\$code_root_dir/dev/cpp/space/cs/BlackholeGfx/shaders\" \"/tmp/shader_dump.txt\" true"
     echo
     write_info_alt "  Recursive + full paths in headers:"
-    write_info "    $0 \"\$code_root_dir/Code2/C++/space/cs/BlackholeGfx/shaders\" \"/tmp/shader_dump.txt\" true true"
+    write_info "    $0 \"\$code_root_dir/dev/cpp/space/cs/BlackholeGfx/shaders\" \"/tmp/shader_dump.txt\" true true"
     echo
     write_info_alt "  Filter by extension:"
-    write_info "    $0 \"\$code_root_dir/Code2/C++/myproject\" \"/tmp/dump.txt\" true false \".cpp .h\""
+    write_info "    $0 \"\$code_root_dir/dev/cpp/myproject\" \"/tmp/dump.txt\" true false \".cpp .h\""
     echo
     write_info_alt "  Use cwd and only .cs files:"
     write_info "    $0 . \"\" false false \".cs\""
     echo
     write_info_alt "  C++ files:"
-    write_info "    $0 \"\$code_root_dir/Code2/Wow/tools/my_wow/c++/my_web_wow/src\" \"\" false false \".cpp .c .h .hpp\""
+    write_info "    $0 \"\$code_root_dir/dev/wow/my_wow/c++/my_web_wow/src\" \"\" false false \".cpp .c .h .hpp\""
     echo
     write_info_alt "  Recursive + full paths + extension filter:"
-    write_info "    $0 \"\$code_root_dir/Code2/C++/myproject\" \"/tmp/dump.txt\" true true \".cpp .h\""
+    write_info "    $0 \"\$code_root_dir/dev/cpp/myproject\" \"/tmp/dump.txt\" true true \".cpp .h\""
     echo
     write_info_alt "  All .cs files recursively, ignoring the \"obj\" and \"bin\" dirs:"
     write_info "    $0 . --recursive true --extensions \".cs\" --exclude-dirs \"obj bin\""

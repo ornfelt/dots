@@ -5,7 +5,7 @@ if [ -z "$code_root_dir" ]; then
     exit 1
 fi
 
-#python "$code_root_dir/Code2/General/utils/ai/git_commit_msg/gen_commit_msg.py"
+#python "$code_root_dir/dev/x/utils/ai/git_commit_msg/gen_commit_msg.py"
 # Forward all script arguments to python
-python "$code_root_dir/Code2/General/utils/ai/git_commit_msg/gen_commit_msg.py" "$@"
+python "$code_root_dir/dev/x/utils/ai/git_commit_msg/gen_commit_msg.py" "$@"
 

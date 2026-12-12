@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # benilla.sh - starts benilla (the Rust WoW 1.12.1 client) from one of its checkouts under
-# Code2/Wow/tools - plain (main), the gfx dll branch or trimmed-bevy, told apart by what is checked
+# dev/wow - plain (main), the gfx dll branch or trimmed-bevy, told apart by what is checked
 # out - and one of its cargo profiles; a profile without the client is built with cargo first.
 #
 # Usage examples (nothing runs without `run` as the first arg, after an optional checkout; the
@@ -90,7 +90,7 @@ fi
 # GFX_CRATE_DIR without one is trimmed-bevy (gfx always). The checkout of a run is dir= (or a
 # checkout as the first arg), else $BENILLA_DIR, else the only one, else picked from a menu
 # (Enter = the last one used, kept in LAST_DIR_FILE).
-TOOLS_ROOT="$code_root_dir/Code2/Wow/tools"
+TOOLS_ROOT="$code_root_dir/dev/wow"
 CHECKOUT_PATTERN="benilla*"
 CHECKOUT_PREFIX="benilla-"
 CLIENT_MANIFEST="crates/benilla/Cargo.toml"
@@ -146,7 +146,7 @@ WORLDVIEW_EXE_NAME="benilla-worldview"
 # The gfx library (crates/benilla-gfx/build.rs): $GFX_DIR, else gfx_benilla when it exists, else
 # gfx; GFX_CONFIGURATION, else Release when built, else Debug. The build copies it beside the
 # client (a cargo build after the library changed copies it again).
-GFX_DLL_ROOT="$code_root_dir/Code2/General/gfx/gfx_dll"
+GFX_DLL_ROOT="$code_root_dir/dev/x/gfx/gfx_dll"
 GFX_DIR_NAMES=(gfx_benilla gfx)
 GFX_CONFIGURATIONS=(Release Debug)
 GFX_LIB_NAME="libgfx.so"

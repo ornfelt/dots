@@ -6,12 +6,12 @@
 # the my_scripts helpers, TERMINAL=wezterm for dwmblocks - comes through here.
 #
 #   system   /usr/bin/wezterm (the installed package)
-#   fork     $code_root_dir/Code2/Rust/wezterm/target/release/wezterm
-#   wecterm  $code_root_dir/Code2/C/WecTerm/build-rel/bin/wecterm
+#   fork     $code_root_dir/dev/rs/wezterm/target/release/wezterm
+#   wecterm  $code_root_dir/dev/c/WecTerm/build-rel/bin/wecterm
 #
 # The choice lives in ~/.config/wezswitch/variant (written by `wezswitch`);
 # WEZ_VARIANT=<name> overrides it for one call, e.g.
-#   WEZ_VARIANT=wecterm wezterm start --cwd ~/Code2
+#   WEZ_VARIANT=wecterm wezterm start --cwd ~/dev
 #
 # `wezterm cli ...` run inside a pane goes to the variant that owns the pane
 # (WEZTERM_EXECUTABLE, which every wezterm/wecterm exports to its panes), not
@@ -24,8 +24,8 @@
 
 SYSTEM_EXE=/usr/bin/wezterm
 ROOT=${code_root_dir:-$HOME}
-FORK_EXE=$ROOT/Code2/Rust/wezterm/target/release/wezterm
-WECTERM_EXE=$ROOT/Code2/C/WecTerm/build-rel/bin/wecterm
+FORK_EXE=$ROOT/dev/rs/wezterm/target/release/wezterm
+WECTERM_EXE=$ROOT/dev/c/WecTerm/build-rel/bin/wecterm
 VARIANT_FILE=${XDG_CONFIG_HOME:-$HOME/.config}/wezswitch/variant
 
 exe_for() {
