@@ -41,6 +41,10 @@
 # Branches in BEHIND_IGNORED (gfx-dll-backend and trimmed-bevy in benilla,
 # benilla-gfx and benilla-trimmed, plus main in the latter two) aren't reported
 # as behind their remote unless they are checked out.
+# Branches matching PR_BRANCHES (fix-* in classic-db and tbc-db: pull requests
+# to cmangos, pushed to my fork and tracking upstream/master) aren't reported as
+# behind or ahead of their upstream unless they are checked out; commits of
+# theirs that are on no remote still are.
 # A fetch that takes longer than $GIT_CHECK_TIMEOUT seconds (default 60) is
 # stopped and warned about.
 # Exits with 1 if any repo has something to commit, push or pull, and with 2 on
@@ -139,6 +143,12 @@ declare -A BEHIND_IGNORED=(
     ["$code_root_dir/dev/wow/benilla"]="$BENILLA_SIDE_BRANCHES"
     ["$code_root_dir/dev/wow/benilla-gfx"]="$BENILLA_COPY_SIDE_BRANCHES"
     ["$code_root_dir/dev/wow/benilla-trimmed"]="$BENILLA_COPY_SIDE_BRANCHES"
+)
+# Pull request branches (glob patterns): pushed to my fork, they track the upstream they're meant for and stay
+# ahead of / behind it until merged; not reported against it unless checked out
+declare -A PR_BRANCHES=(
+    ["$code_root_dir/dev/cpp/classic-db"]="fix-*"
+    ["$code_root_dir/dev/cpp/tbc-db"]="fix-*"
 )
 # 'other' is these plus the repos in OTHER_DIRS that are in no other category
 OTHER_REPOS=(
@@ -274,13 +284,25 @@ only_vmangos_local_file() {
         [ "$(git -C "$1" diff --name-only)" = "$VMANGOS_LOCAL_FILE" ]
 }
 
-# Prints the branches of the repo in BEHIND_IGNORED, nothing if it has none
-behind_ignored() {
+# Prints the repo's entry in the associative array named $1, keyed by repo dir
+# (BEHIND_IGNORED, PR_BRANCHES), nothing if it has none
+repo_entry() {
+    local -n entries=$1
     local key real
-    real=$(cd "$1" 2>/dev/null && pwd -P)
-    for key in "${!BEHIND_IGNORED[@]}"; do
-        [ "$real" = "$(cd "$key" 2>/dev/null && pwd -P)" ] && echo "${BEHIND_IGNORED[$key]}"
+    real=$(cd "$2" 2>/dev/null && pwd -P)
+    for key in "${!entries[@]}"; do
+        [ "$real" = "$(cd "$key" 2>/dev/null && pwd -P)" ] && echo "${entries[$key]}"
     done
+}
+
+# True when the branch ($1) matches one of the glob patterns ($2...)
+matches_any() {
+    local branch=$1 pat
+    shift
+    for pat in "$@"; do
+        [[ $branch == $pat ]] && return 0
+    done
+    return 1
 }
 
 # Sets report to one line per problem in the repo, empty if it is clean. When the
@@ -288,8 +310,8 @@ behind_ignored() {
 # pull_text to its behind line and pull_remote / pull_branch to what to pull
 # (pull_branch empty: it has an upstream, a plain git pull); else pull_text is empty
 check_repo() {
-    local repo=$1 n branch branch_ref upstream upstream_ref ahead behind remote gitdir op ignored current from
-    local -a out=()
+    local repo=$1 n branch branch_ref upstream upstream_ref ahead behind remote gitdir op ignored current from is_pr
+    local -a out=() pr_patterns=()
     local n_behind=0
     pull_text='' pull_remote='' pull_branch=''
 
@@ -310,14 +332,22 @@ check_repo() {
     if [ -z "$(git -C "$repo" remote)" ]; then
         out+=("${RED}no remote, nothing is pushed anywhere${RESET}")
     else
-        ignored=" $(behind_ignored "$repo") "
+        ignored=" $(repo_entry BEHIND_IGNORED "$repo") "
+        # read -a: the patterns are not expanded against the files in the current dir
+        read -ra pr_patterns <<< "$(repo_entry PR_BRANCHES "$repo")"
         current=$(git -C "$repo" symbolic-ref -q --short HEAD)
         while read -r branch upstream_ref upstream; do
             branch_ref=refs/heads/$branch
+            is_pr=''
+            [ "$branch" != "$current" ] && matches_any "$branch" "${pr_patterns[@]}" && is_pr=1
             if [ -n "$upstream" ] && git -C "$repo" rev-parse -q --verify "$upstream_ref" >/dev/null; then
                 read -r ahead behind < <(git -C "$repo" rev-list --left-right --count "$branch_ref...$upstream_ref")
                 remote=$(git -C "$repo" config "branch.$branch.remote") from=''
-                if [[ $upstream_ref == refs/remotes/* ]]; then
+                if [ -n "$is_pr" ]; then
+                    # ahead of the upstream it's meant for: only commits that aren't on my fork either count
+                    ahead=$(git -C "$repo" rev-list --count "$branch_ref" --not --remotes)
+                    ((ahead > 0)) && out+=("${RED}$branch: $ahead commit(s) not on any remote (pull request branch)${RESET}")
+                elif [[ $upstream_ref == refs/remotes/* ]]; then
                     ((ahead > 0)) && out+=("${RED}$branch: $ahead commit(s) not pushed to $upstream${RESET}")
                 else
                     # tracks a local branch, so being ahead of it says nothing about the remotes
@@ -338,7 +368,7 @@ check_repo() {
                     fi
                 done
             fi
-            [[ $ignored == *" $branch "* && $branch != "$current" ]] && behind=0
+            [[ ($ignored == *" $branch "* && $branch != "$current") || -n $is_pr ]] && behind=0
             if ((behind > 0)); then
                 out+=("${MAGENTA}$branch: $behind commit(s) behind $upstream${RESET}")
                 n_behind=$((n_behind + 1))
