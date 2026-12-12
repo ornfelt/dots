@@ -651,8 +651,8 @@ if path_contains_in_order my_notes scripts live_plotext \
     show_project_multi "$folder" "$env_name" "${rel_paths[@]}"
     matched=1
 
-# code2 -> webwowviewer   (prefer .ts, fall back to .js)
-elif path_contains_in_order code2 webwowviewer; then
+# /dev/ -> webwowviewer   (prefer .ts, fall back to .js)
+elif path_contains_in_order /dev/ webwowviewer; then
     write_header "Web WoW Viewer (npm)"
     root="${code_root_dir:-}"
     if [[ -z "$root" ]]; then
@@ -673,8 +673,8 @@ elif path_contains_in_order code2 webwowviewer; then
     fi
     matched=1
 
-# code2 -> spelunker
-elif path_contains_in_order code2 spelunker; then
+# /dev/ -> spelunker
+elif path_contains_in_order /dev/ spelunker; then
     write_header "Spelunker"
     write_label "setup:"
     write_cmd   'cd $HOME/Documents/my_notes/scripts/wow/spelunker'
@@ -687,8 +687,8 @@ elif path_contains_in_order code2 spelunker; then
     write_extra "npm install express cors --no-bin-links"
     matched=1
 
-# code2 -> azeroth-web-proxy  (must come before azeroth-web)
-elif path_contains_in_order code2 azeroth-web-proxy; then
+# /dev/ -> azeroth-web-proxy  (must come before azeroth-web)
+elif path_contains_in_order /dev/ azeroth-web-proxy; then
     write_header "Azeroth Web Proxy"
     write_cmd   "npm start"
     echo ""
@@ -699,8 +699,8 @@ elif path_contains_in_order code2 azeroth-web-proxy; then
     write_label "Also start either acore/tcore to be able to login!"
     matched=1
 
-# code2 -> azeroth-web
-elif path_contains_in_order code2 azeroth-web; then
+# /dev/ -> azeroth-web
+elif path_contains_in_order /dev/ azeroth-web; then
     write_header "Azeroth Web"
     write_cmd   "npm install -g typescript"
     write_cmd   "npm run dev"
@@ -712,8 +712,8 @@ elif path_contains_in_order code2 azeroth-web; then
     write_label "Also start either acore/tcore to be able to login!"
     matched=1
 
-# code2 -> wowser
-elif path_contains_in_order code2 wowser; then
+# /dev/ -> wowser
+elif path_contains_in_order /dev/ wowser; then
     write_header "Wowser"
     write_label "Run script in my_notes via:"
     write_cmd   'cd $HOME/Documents/my_notes/scripts/wow/wowser'
@@ -730,8 +730,8 @@ elif path_contains_in_order code2 wowser; then
     write_cmd   "npm run web-dev"
     matched=1
 
-# code2 -> my_js -> keybinds
-elif path_contains_in_order code2 my_js keybinds; then
+# /dev/ -> my_js -> keybinds
+elif path_contains_in_order /dev/ my_js keybinds; then
     write_header "my_js / Keybinds"
     write_label "do this:"
     write_cmd   "npm run dev"
