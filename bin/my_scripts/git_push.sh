@@ -20,7 +20,8 @@ Usage: $(basename "$0") [--diff] [--output-only]
        $(basename "$0") help | --help | -h
 
 Push the current branch to GitHub using a token from the environment
-(GITHUB_TOKEN, or ALT_GITHUB_TOKEN for archornf repos).
+(GITHUB_TOKEN, or ALT_GITHUB_TOKEN for archornf repos). The token is never on
+a command line: a one-off git credential helper reads it from the environment.
 
 Options:
   -d, --diff         Regenerate and commit the diff files for repos that have
@@ -212,15 +213,25 @@ if ! git rev-parse -q --verify '@{u}' >/dev/null 2>&1; then
   syncCommand+=" && git branch --set-upstream-to=origin/${currentBranch}"
 fi
 
-pushCommandActual="git push https://${tokenValue}@github.com/${repoOwner}/${repoName} ${currentBranch} && ${syncCommand}"
-pushCommandDisplay="git push https://\$${tokenEnvVarName}@github.com/${repoOwner}/${repoName} ${currentBranch} && ${syncCommand}"
+# The token stays off the command line: git asks this one-off credential
+# helper for it, and the helper reads it from the environment. A token in the
+# push URL shows up wherever the command line does (ps / /proc, an error or a
+# trace that echoes the command, Windows PowerShell 5.1's record of git's
+# stderr). The empty helper first drops the configured ones (a credential
+# manager or store), so they neither answer with another account's login (a
+# 403) nor store the token. The helper is the one git_push.ps1 uses, which has
+# no double quotes in it (PowerShell 5.1 drops them from native arguments).
+export "${tokenEnvVarName?}"
+credentialHelper="!f() { test \$1 = get && echo username=x-access-token && echo password=\$${tokenEnvVarName}; }; f"
+pushUrlNoToken="https://github.com/${repoOwner}/${repoName}"
+pushArgs=(-c credential.helper= -c "credential.helper=${credentialHelper}" push "$pushUrlNoToken" "$currentBranch")
+pushCommandDisplay="git -c credential.helper= -c 'credential.helper=${credentialHelper}' push ${pushUrlNoToken} ${currentBranch} && ${syncCommand}"
 
 if [[ "$OutputOnly" == "true" ]]; then
   echo "$pushCommandDisplay"
 else
-  #echo "Executing: $pushCommandActual"
   printf "%bExecuting:%b %s\n" "$BLUE" "$RESET" "$pushCommandDisplay"
-  if ! eval "$pushCommandActual"; then
+  if ! { git "${pushArgs[@]}" && eval "$syncCommand"; }; then
     error "Push of $currentBranch to $repoOwner/${repoName%.git} failed."
     exit 1
   fi
