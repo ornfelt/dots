@@ -71,3 +71,6 @@ bin/my_scripts/typescript
 .config/wezterm/wezterm-session-manager/README.md
 
 commit_message.txt
+# Claude Code's own skills in ~/.claude/skills (claude.ai synced ones, deleted ones), never mine
+.claude/skills/synced/
+.claude/skills/.trash/
