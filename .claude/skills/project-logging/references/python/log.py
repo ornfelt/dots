@@ -152,6 +152,11 @@ class Log:
             return False
         return True
 
+    # Cached for _caller_info(): this module's normalised path, plus the raw
+    # co_filename spellings already proven to point at it.
+    _THIS_FILE: str = os.path.normcase(os.path.abspath(__file__))
+    _THIS_FILE_ALIASES: set = set()
+
     @staticmethod
     def _caller_info() -> tuple[str, str, int]:
         """Stand-in for [CallerMemberName]/[CallerFilePath]/[CallerLineNumber].
@@ -159,13 +164,20 @@ class Log:
         Walks up the stack until it leaves this module, so it works whether
         ``print`` was called directly or via debug/info/warn/error.
         """
-        this_file = os.path.normcase(os.path.abspath(__file__))
+        # The normcase/abspath pair used to run for every stack frame of every
+        # log line; both are cached now because __file__ never changes and the
+        # only filename this has to recognise is this module's own.
+        this_file = Log._THIS_FILE
+        seen = Log._THIS_FILE_ALIASES
         frame = inspect.currentframe()
         try:
             while frame is not None:
                 filename = frame.f_code.co_filename
-                if os.path.normcase(os.path.abspath(filename)) != this_file:
-                    return frame.f_code.co_name, filename, frame.f_lineno
+                if filename not in seen:
+                    if os.path.normcase(os.path.abspath(filename)) == this_file:
+                        seen.add(filename)
+                    else:
+                        return frame.f_code.co_name, filename, frame.f_lineno
                 frame = frame.f_back
             return "", "", 0
         finally:
