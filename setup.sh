@@ -146,6 +146,24 @@ else
     log_warn "Directory .claude/hooks does not exist. Skipping copy."
 fi
 
+if [[ -f ".claude/CLAUDE.md" ]]; then
+    cp ".claude/CLAUDE.md" "$HOME/.claude/CLAUDE.md"
+else
+    log_warn "File .claude/CLAUDE.md does not exist. Skipping copy."
+fi
+
+# One dir per skill: Claude Code's own synced/ and .trash/ in ~/.claude/skills stay
+if [[ -d ".claude/skills" ]]; then
+    mkdir -p "$HOME/.claude/skills"
+    for skill in .claude/skills/*/; do
+        skill_name=$(basename "$skill")
+        rm -rf "$HOME/.claude/skills/$skill_name"
+        cp -r "${skill%/}" "$HOME/.claude/skills/"
+    done
+else
+    log_warn "Directory .claude/skills does not exist. Skipping copy."
+fi
+
 # GitHub Copilot CLI config (settings and the wezterm status hooks)
 if [[ -d ".copilot" ]]; then
     mkdir -p "$HOME/.copilot"

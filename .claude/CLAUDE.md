@@ -1,0 +1,58 @@
+# Paths written as `{name}/...`
+
+When a path is given with a leading `{...}` segment, assume the part in braces is an
+**environment variable** on this system, and resolve it from the environment.
+
+Examples:
+
+- `{my_notes_path}/ideas/generic_skill_file.txt`
+- `{conf_dir}/nvim/init.lua`
+- `{ps_profile_path}/Microsoft.PowerShell_profile.ps1`
+- `{code_root_dir}/dev/x/gfx/print_collision_exports.py`
+
+`my_notes_path`, `conf_dir`, `ps_profile_path` and `code_root_dir` are environment variables.
+The same holds for any other name used this way.
+
+# Generic skills
+
+These apply to general work - writing scripts, tools, and new projects. They live in
+`~/.claude/skills` and are picked up automatically when the situation matches; no need to be asked
+for by name.
+
+| Skill | Use it when | What it asks for |
+| --- | --- | --- |
+| `no-magic-values` | Writing or extending code. | A literal repeated more than twice for the same purpose becomes a named constant. Don't over-extract one-offs. |
+| `minimal-code-changes` | Updating existing code or pasted content. | Change only what the goal needs - leave unrelated code, formatting and comments alone. |
+| `script-colored-prints` | Writing a ps1, bash or python script that prints information or summaries. | Colored print helpers near the top of the script; in python also enable Windows ANSI once at startup. |
+| `script-cli-conventions` | Writing a script or CLI tool that takes arguments. | Commented usage-examples block, a debug option that prints an equivalent shell command (ps1 on Windows, bash on Linux) reproducing the run instead of executing it, case-insensitive default plus recursive/other switches, dir/file accepted as positional *and* named arg. |
+| `confirmation-prompt` | The user asked for a yes/no confirmation in a script or code change. | `y`/`yes` case insensitive means go ahead; anything else, including empty, means no. |
+| `preprocessor-directives` | Adding a preprocessor directive, definition or conditional-compilation flag. | Directives in C/C++/C#, cargo features in Rust, build tags in Go, a static const class in Java/Python and similar. |
+
+One more generic skill, `project-logging` (a `Log` module for a new multi-file project), stays in
+`{code_root_dir}/dev/x/gfx/.claude/skills` next to the templates its references are synced from.
+
+Do **not** apply these generic skills when translating a project from one language to another,
+unless the user asks for it - the porting rules take precedence there. The one exception is
+`preprocessor-directives`, which applies to ports as well.
+
+This file and these skills are deployed from the dotfiles repos (`.claude/` in `{ps_profile_path}`
+and dotfiles: `update.ps1` / `setup.sh`) and synced back by `up.ps1` / `up.sh` / `update_dots.sh`:
+change them in one place and keep the other copies the same.
+
+# Code dirs renamed (2026-12-12/13)
+
+The code dirs under `{code_root_dir}` were renamed on every PC:
+
+- `Code2` -> `dev`, `Code` -> `code`
+- subdirs short and lowercase: C# -> cs, C++ -> cpp, Rust -> rs, Python -> py, Javascript -> js, General -> x,
+  kotlin -> kt, ruby -> rb, f# -> fs, Latex -> tex, the rest only lowercased
+- `Code2/Wow/<section>/<repo>` (tools, acore, tcore, classic, hacking, ...) flattened into `dev/wow/<repo>`; a repo
+  name from two owners is `<owner>-<name>` (e.g. azerothcore-wiki / vmangos-wiki)
+
+When an old path (`Code2/...`, `Code/c++/...`, `Code2/Wow/tools/...`, a `C#` / `C++` / `General` subdir) turns up in a
+file that is used (script, config, note, skill), fix it to the new path:
+`python {my_notes_path}/scripts/env/update_code_paths.py <file>` does the mapping (the name table is in
+`code_dirs_map.py` next to it). Leave alone what records the past (logs, shell history, captures, build output), files
+with a `code-dirs-map: keep` marker (they describe the rename on purpose), and upstream repos (only my own local edits
+there, never commit). A CMake build dir whose cache the move cleared needs a configure before its next build
+(`reconfigure_builds.py -n --show-cmd` prints the command).
