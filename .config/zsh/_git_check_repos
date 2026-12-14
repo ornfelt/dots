@@ -19,6 +19,9 @@ local -a categories=(
 _arguments -s \
     '-n[do not fetch first]' \
     '-a[also list the clean repos]' \
+    '-q[list only the repos with something to commit, push or pull]' \
+    '(-p --pull)'{-p,--pull}'[pull the repos that are only behind without asking]' \
+    '(-l --list)'{-l,--list}'[only print the repos that would be checked]' \
     '(- *)-h[show help]' \
     '*: :->args'
 
