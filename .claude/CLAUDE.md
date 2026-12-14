@@ -26,10 +26,11 @@ for by name.
 | `script-colored-prints` | Writing a ps1, bash or python script that prints information or summaries. | Colored print helpers near the top of the script; in python also enable Windows ANSI once at startup. |
 | `script-cli-conventions` | Writing a script or CLI tool that takes arguments. | Commented usage-examples block, a debug option that prints an equivalent shell command (ps1 on Windows, bash on Linux) reproducing the run instead of executing it, case-insensitive default plus recursive/other switches, dir/file accepted as positional *and* named arg. |
 | `confirmation-prompt` | The user asked for a yes/no confirmation in a script or code change. | `y`/`yes` case insensitive means go ahead; anything else, including empty, means no. |
+| `project-logging` | Creating a project of several files where logging is useful. | A `Log` module modelled on the reference implementations bundled with the skill (C, C#, Java, Go, Python, Rust); other languages replicate `Log.cs`. |
 | `preprocessor-directives` | Adding a preprocessor directive, definition or conditional-compilation flag. | Directives in C/C++/C#, cargo features in Rust, build tags in Go, a static const class in Java/Python and similar. |
 
-One more generic skill, `project-logging` (a `Log` module for a new multi-file project), stays in
-`{code_root_dir}/dev/x/gfx/.claude/skills` next to the templates its references are synced from.
+`project-logging`'s references are copies of real Log sources in gfx / my_wow:
+`{code_root_dir}/dev/x/gfx/sync_log_templates.py` refreshes them in `~/.claude/skills`.
 
 Do **not** apply these generic skills when translating a project from one language to another,
 unless the user asks for it - the porting rules take precedence there. The one exception is
