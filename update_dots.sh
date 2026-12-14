@@ -130,10 +130,11 @@ sync_file "$HOME/.claude/settings.json" ".claude/settings.json"
 sync_file "$HOME/.claude/keybindings.json" ".claude/keybindings.json"
 sync_dir "$HOME/.claude/hooks" ".claude/hooks"
 sync_file "$HOME/.claude/CLAUDE.md" ".claude/CLAUDE.md"
-# My skills only: Claude Code keeps its own synced/ and .trash/ in ~/.claude/skills
+# My skills only: Claude Code keeps its own synced/ and .trash/ in ~/.claude/skills,
+# and skills linked in from elsewhere (~/.agents/skills) aren't mine either
 for skill in "$HOME"/.claude/skills/*/; do
     skill_name=$(basename "$skill")
-    if [ -d "$skill" ] && [ "$skill_name" != "synced" ]; then
+    if [ -d "$skill" ] && [ ! -L "${skill%/}" ] && [ "$skill_name" != "synced" ]; then
         sync_dir "${skill%/}" ".claude/skills/$skill_name"
     fi
 done
