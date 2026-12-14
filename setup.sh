@@ -78,6 +78,9 @@ cp -r .config/st/ $HOME/.config/
 cp -r .config/wezterm/ $HOME/.config/
 cp -r .config/zathura/ $HOME/.config/
 cp -r .config/zsh/ $HOME/.config/
+# compinit only rebuilds its dump when the number of completion files changes,
+# so a changed #compdef line (or a renamed command) needs the old dump gone
+rm -f "${ZDOTDIR:-$HOME}"/.zcompdump*
 cp .config/mimeapps.list $HOME/.config/
 cp .config/gtk-3.0/bookmarks $HOME/.config/gtk-3.0/
 cp .config/xfce4/xfconf/xfce-perchannel-xml/xfce4-power-manager.xml $HOME/.config/xfce4/xfconf/xfce-perchannel-xml/
