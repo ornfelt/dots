@@ -1,3 +1,5 @@
+<!-- code-dirs-map: keep - this file quotes the old code dir names on purpose -->
+
 # Paths written as `{name}/...`
 
 When a path is given with a leading `{...}` segment, assume the part in braces is an
@@ -51,9 +53,10 @@ The code dirs under `{code_root_dir}` were renamed on every PC:
   name from two owners is `<owner>-<name>` (e.g. azerothcore-wiki / vmangos-wiki)
 
 When an old path (`Code2/...`, `Code/c++/...`, `Code2/Wow/tools/...`, a `C#` / `C++` / `General` subdir) turns up in a
-file that is used (script, config, note, skill), fix it to the new path:
-`python {my_notes_path}/scripts/env/update_code_paths.py <file>` does the mapping (the name table is in
-`code_dirs_map.py` next to it). Leave alone what records the past (logs, shell history, captures, build output), files
-with a `code-dirs-map: keep` marker (they describe the rename on purpose), and upstream repos (only my own local edits
-there, never commit). A CMake build dir whose cache the move cleared needs a configure before its next build
+file that is used (script, config, note, skill), it is a leftover: fix it to the new path, don't treat it as a second
+valid layout. `python {my_notes_path}/scripts/env/update_code_paths.py <file>` does the mapping (`-n -d` shows the
+rewrite first; the name table is in `code_dirs_map.py` next to it). Leave alone what records the past (logs, crash
+dumps, shell history, captures, build output), files with a `code-dirs-map: keep` marker (they describe the rename on
+purpose), and upstream repos (only my own local edits there, never commit). Commit such a fix only in my own repos,
+pulling first. A CMake build dir whose cache the move cleared needs a configure before its next build
 (`reconfigure_builds.py -n --show-cmd` prints the command).
