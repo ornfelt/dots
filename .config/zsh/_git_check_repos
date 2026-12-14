@@ -1,6 +1,6 @@
-#compdef git_check_repos.sh
+#compdef git_check.sh
 
-# Completion for ~/.local/bin/my_scripts/git_check_repos.sh (also through the
+# Completion for ~/.local/bin/my_scripts/git_check.sh (also through the
 # .git_check alias, which zsh expands before completing)
 
 local -a categories=(
