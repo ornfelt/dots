@@ -1,6 +1,6 @@
 # The WoW server and client scripts: mangos.sh (.mangos), wow.sh (.wow), mangos_update.sh,
-# wow_wtf_fix.sh (.wow_wtf_fix), wow_wtf_sync.sh (.wow_wtf_sync), playermap.sh, mpq_server.sh, and
-# run_with_args.sh in {code_root_dir}/dev/wow/my_wow/c++/tbc.
+# wow_wtf_fix.sh (.wow_wtf_fix), wow_wtf_update.sh, wow_wtf_sync.sh (.wow_wtf_sync), playermap.sh,
+# mpq_server.sh, and run_with_args.sh in {code_root_dir}/dev/wow/my_wow/c++/tbc.
 #
 #   mangos.sh <Tab>                 the vanilla and tbc servers
 #   wow_wtf_sync.sh classic --from <Tab>
@@ -45,6 +45,39 @@ _wow_wtf_fix() {
         'help:print the help'
     )
     (( CURRENT == 2 )) && _describe -V -t targets 'target' targets
+}
+
+# the benilla checkouts with a state dir of their own
+_wow_wtf_checkouts() {
+    local -a names=($code_root_dir/dev/wow/benilla*/benilla-config(N-/:h:t))
+    _wanted checkouts expl 'checkout' compadd -- $names
+    _files -/
+}
+
+_wow_wtf_update() {
+    if (( ${words[(I)(benilla|cenilla)]} && CURRENT > 2 )); then
+        if [[ $PREFIX == -* ]]; then
+            _arguments '--debug[print the commands only]' '*: :'
+        else
+            local -a options=('account=:the account of the account-wide files::_wow_addons_accounts')
+            (( ${words[(I)benilla]} )) && options+=('dir=:this checkout::_wow_wtf_checkouts')
+            _word_options $options
+        fi
+        return
+    fi
+    local -a targets=(
+        'wotlk:from the 3.3.5a install (the default)' 'tbc:from the 2.4.3 install'
+        'classic:from the 1.12.1 install' 'benilla:from a benilla checkout into classic'
+        'cenilla:from cenilla into classic' 'help:print the help'
+    )
+    (( CURRENT == 2 )) && _describe -V -t targets 'source' targets
+}
+
+# the account dirs of wow_addons' classic WTF
+_wow_addons_accounts() {
+    local -a accounts=($code_root_dir/dev/wow/wow_addons/classic/WTF/Account/*(N/:t))
+    accounts=(${accounts:#SavedVariables})
+    _wanted accounts expl 'account' compadd -- $accounts
 }
 
 _wow_wtf_servers() {
@@ -100,6 +133,7 @@ custom_completion_script _mangos_server my_scripts/mangos.sh
 custom_completion_script _wow_sh my_scripts/wow.sh
 custom_completion_script _mangos_update my_scripts/2025/mangos_update.sh
 custom_completion_script _wow_wtf_fix my_scripts/2025/wow_wtf_fix.sh
+custom_completion_script _wow_wtf_update my_scripts/2025/wow_wtf_update.sh
 custom_completion_script _wow_wtf_sync my_scripts/2025/wow_wtf_sync.sh
 custom_completion_script _playermap my_scripts/playermap.sh
 custom_completion_script _mpq_server my_scripts/mpq_server.sh

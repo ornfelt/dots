@@ -1,0 +1,275 @@
+# The scripts in {my_notes_path}/scripts/bg around pc_remote.py (the listener that takes commands from
+# the phone or another PC) and wezterm's background worker; pc_datasync.py has its own file. The
+# actions, keys and tasks are read from the sources and the task table, never from a running listener,
+# and no helper reads a token or topic.
+#
+#   pc_remote_send.py <Tab>                 the actions and queries
+#   pc_remote_send.py notes_pull -t <Tab>   the PCs of pc_labels.txt
+#   pc_tasks.py claim <Tab>                 the forks and ports, as task keys
+
+_pc_remote_file=scripts/bg/pc_remote.py
+
+# ACTION_X = 'name', and the titles of the ACTIONS table: ACTION_X: Action( <name>, 'Title', ...
+_pc_remote_actions_read() {
+    local line constant match mbegin mend
+    local -A names titles
+    reply=()
+    for line in ${(M)${(f)"$(<$1)"}:#(ACTION_[A-Z_]## = *|    ACTION_[A-Z_]##: Action\(*|        \'*\',)}; do
+        if [[ $line =~ "^(ACTION_[A-Z_]+) = '([a-z_]+)'" ]]; then
+            names[$match[1]]=$match[2]
+        elif [[ $line =~ '^    (ACTION_[A-Z_]+): Action' ]]; then
+            constant=$match[1]
+        elif [[ -n $constant ]]; then
+            titles[$constant]=${${line## #\'}%\',}
+            constant=
+        fi
+    done
+    for constant in ${(ko)names}; do
+        reply+=("$names[$constant]:${titles[$constant]:-action}")
+    done
+}
+
+_pc_remote_actions() {
+    local -a reply actions
+    local file=$my_notes_path/$_pc_remote_file
+    [[ -r $file ]] && custom_completion_cached "pc_remote actions" $file -- _pc_remote_actions_read $file
+    actions=($reply)
+    _describe -t actions 'action' actions
+}
+
+_pc_remote_keys() {
+    _py_values key KEYS $my_notes_path/$_pc_remote_file
+}
+
+_pc_remote() {
+    _arguments \
+        '(-r --run 1)'{-r+,--run=}'[run one action and exit, as the positional]:action:_pc_remote_actions' \
+        '(-n --dry-run)'{-n,--dry-run}'[print the keystrokes instead of sending them]' \
+        '(-d --debug)'{-d,--debug}'[print the equivalent command only]' \
+        '(-l --list)'{-l,--list}'[list the actions]' \
+        '(-s --status)'{-s,--status}'[what it would listen on, and whether it runs]' \
+        '--logs=-[print the end of the log]::lines:(50 100 500)' \
+        '--scrollback=-[print what the wezterm panes show]::lines:(50 200 1000)' \
+        '--newest-instance[--scrollback\: the newest wezterm only]' \
+        '(-t --text)'{-t+,--text=}'[paste this into the focused window]:text:' \
+        '--no-enter[--text\: no Enter after it]' \
+        '(-k --key)'{-k+,--key=}'[press this key]:key:_pc_remote_keys' \
+        '--screenshot=-[save a screenshot]::file:_files -g "*.(png|webp|jpeg|jpg)"' \
+        '--monitor=[--screenshot\: what is on it]:monitor:(all window 1 2 3)' \
+        '--format=[--screenshot\: the image format]:format:(png webp jpeg jpg)' \
+        '--quality=[--screenshot\: for webp and jpeg]:quality:(60 75 85 100)' \
+        '--peers[the tailnet machines, and which run pc_remote]' \
+        '(-v --verbose)'{-v,--verbose}'[print every keystroke and wait]' \
+        '--no-ntfy[do not subscribe to ntfy]' \
+        '--no-tailscale[no http listener]' \
+        '--bind=[the address of the http listener]:address:(127.0.0.1 0.0.0.0)' \
+        '--port=[the port of the http listener]:port:(8799)' \
+        '--server=[the ntfy server]:url:' \
+        '--topic=[the ntfy topic]:topic:' \
+        '--reply-topic=[the ntfy topic of the replies]:topic:' \
+        '--token=[the shared secret]:token:' \
+        $_py_help_spec \
+        '(-r --run)1:action:_pc_remote_actions'
+}
+
+_pc_remote_send_actions() {
+    local -a queries=(
+        'ping:is the listener there' 'key:press a key' 'text:paste a text, then Enter'
+        'status:what it listens on' 'logs:the end of its log' 'scrollback:what the panes show'
+        'actions:its list of actions' 'screenshot:save a screenshot of the PC' 'peers:the tailnet machines'
+    )
+    _pc_remote_actions
+    _describe -V -t queries 'query' queries
+}
+
+_pc_remote_send_value() {
+    if [[ $words[2] == key ]]; then
+        _pc_remote_keys
+    elif [[ $words[2] == text ]]; then
+        _message 'the text to paste'
+    else
+        _message 'no more arguments'
+    fi
+}
+
+_pc_remote_send() {
+    _arguments \
+        '(-a --action 1)'{-a+,--action=}'[the action, as the positional]:action:_pc_remote_send_actions' \
+        '(-t --target)'{-t+,--target=}'[which PC]:pc:_pc_datasync_pcs' \
+        '--no-enter[text\: no Enter after it]' \
+        '(-k --key)'{-k+,--key=}'[key\: its name]:key:_pc_remote_keys' \
+        '--monitor=[screenshot\: what is on it]:monitor:(all window 1 2 3)' \
+        '--format=[screenshot\: the image format]:format:(png webp jpeg)' \
+        '--quality=[screenshot\: for webp and jpeg]:quality:(60 75 85 100)' \
+        '(-o --output)'{-o+,--output=}'[screenshot\: the file to write]:file:_files' \
+        '--via=[the transport]:transport:((both\:"every configured one (the default)" tailscale\:tailscale ntfy\:ntfy))' \
+        '(-w --wait)'{-w,--wait}'[wait until the action finished]' \
+        '(-y --yes)'{-y,--yes}'[no question before a destructive action]' \
+        '(-n --lines)'{-n+,--lines=}'[logs\: how many lines]:lines:(50 100 500)' \
+        '--scrollback-lines=[scrollback\: lines per pane]:lines:(50 200 1000)' \
+        '--newest-instance[scrollback\: the newest wezterm only]' \
+        '--host=[the tailnet address or name of the PC]:host:' \
+        '--port=[the port of the listener]:port:(8799)' \
+        '--token=[the shared secret]:token:' \
+        '--server=[the ntfy server]:url:' \
+        '--topic=[the ntfy topic]:topic:' \
+        '--reply-topic=[the ntfy topic of the replies]:topic:' \
+        '--no-color[plain output]' \
+        '(-d --debug)'{-d,--debug}'[print the equivalent command only]' \
+        '--cmd-shell=[the shell of --debug]:shell:(bash powershell)' \
+        $_py_help_spec \
+        '(-a --action)1:action:_pc_remote_send_actions' \
+        '2:value:_pc_remote_send_value'
+}
+
+_restart_pc_remote() {
+    _arguments \
+        '(1)--script=[the listener, as the positional]:script:_files -g "*.py(-.)"' \
+        '--python=[the interpreter to start it with]:python:_command_names -e' \
+        '--no-kill[do not stop the running one]' \
+        '--no-start[stop it only]' \
+        '(-s --status)'{-s,--status}'[what is running, change nothing]' \
+        '(-d --debug)'{-d,--debug}'[print the equivalent command only]' \
+        '--wait=[how long to wait for /health (0 = skip)]:seconds:(0 5 10 30)' \
+        '--bind=[the address to ask]:address:(127.0.0.1)' \
+        '--port=[the port to ask]:port:(8799)' \
+        '--console[keep a console attached]' \
+        '--dry-run-listener[start it with --dry-run]' \
+        '--verbose-listener[start it with --verbose]' \
+        $_py_help_spec \
+        '(--script)1:listener:_files -g "*.py(-.)"'
+}
+
+_rotate_pc_remote_secrets() {
+    _arguments \
+        '--apply[store the values on this PC]' \
+        '--restart[restart the listener with them (needs --apply)]' \
+        '--push[push them to the phone (needs --apply)]' \
+        '--token=[this token instead of a new one]:token:' \
+        '--topic=[this topic instead of a new one]:topic:' \
+        '--only=[rotate this one only]:secret:(token topic)' \
+        '(- *)--show[print what is stored on this PC]' \
+        '--mask[do not print the new token in full]' \
+        '--env-file=[the env file to write]:file:_files' \
+        '--no-color[plain output]' \
+        $_py_help_spec
+}
+
+# "state" comes before "task" in every record of the table (its keys are sorted)
+_pc_tasks_read() {
+    local line state
+    local -U live=()
+    for line in ${(M)${(f)"$(<$1)"}:#*\"(state|task)\": *}; do
+        line=${${line#*: \"}%%\"*}
+        if [[ $line != *:* ]]; then
+            state=$line
+        elif [[ $state == (working|paused|needs_answer) ]]; then
+            live+=("${line//:/\\:}:$state")
+        fi
+    done
+    reply=($live)
+}
+
+# The tasks somebody holds now
+_pc_tasks_live() {
+    local -a reply tasks
+    local file=${PC_TASKS_FILE:-$HOME/.wezterm/pc-remote-tasks.json}
+    [[ -r $file ]] && custom_completion_cached "pc_tasks $file" $file -- _pc_tasks_read $file
+    tasks=($reply)
+    _describe -t live 'claimed task' tasks
+}
+
+# Those, then every fork and port the status scripts know
+_pc_tasks_all() {
+    local -a reply forks ports
+    local dir=$my_notes_path/scripts/git_stats
+    _pc_tasks_live
+    _py_table FORKS $dir/git_fork_status.py
+    forks=('fork\:'$^reply)
+    _py_table PORTS $dir/git_port_status.py
+    ports=('port\:'$^reply)
+    _describe -t forks 'fork' forks
+    _describe -t ports 'port' ports
+}
+
+_pc_tasks() {
+    local -a common=('--offline[the local table only, nothing published]' $_show_cmd_specs $_py_help_spec)
+    if (( CURRENT == 2 )); then
+        local -a commands=(
+            'list:every claim every PC knows about' "mine:this PC's live claims" 'check:is a task free'
+            'claim:claim a task, or resume it' "renew:keep this PC's claim alive"
+            'state:working, paused or needs_answer' 'release:end a claim'
+        )
+        _describe -V -t commands 'command' commands
+        _arguments $_py_help_spec
+        return
+    fi
+    local command=$words[2]
+    shift words
+    (( CURRENT-- ))
+    case $command in
+        list) _arguments '--live[live and expired claims only]' '--json[json output]' $common ;;
+        mine) _arguments '--json[json output]' $common ;;
+        check) _arguments $common '1:task:_pc_tasks_all' ;;
+        claim)
+            _arguments \
+                '--title=[what it is, for people]:title:' \
+                "--kind=[the kind (default\: the key's prefix)]:kind:(fork port sync other)" \
+                '--note=[where it is at]:note:' \
+                '--takeover[take over a claim that waits for an answer]' \
+                '--settle=[seconds before everyone is read again]:seconds:(0 8 20)' \
+                $common '1:task:_pc_tasks_all'
+            ;;
+        renew) _arguments '--note=[where it is at]:note:' $common '1:task:_pc_tasks_live' ;;
+        state)
+            _arguments '--note=[where it is at]:note:' $common '1:task:_pc_tasks_live' \
+                '2:state:(working paused needs_answer)'
+            ;;
+        release)
+            _arguments \
+                '--state=[how it ended (default released)]:state:(done released failed)' \
+                '--note=[where it is at]:note:' \
+                "--force[another PC's claim]" \
+                $common '1:task:_pc_tasks_live'
+            ;;
+    esac
+}
+
+_restart_wez_bg() {
+    _arguments \
+        '(-p --script --path 1)'{-p+,--script=,--path=}'[the worker, as the positional]:script:_files -g "*.py(-.)"' \
+        '(-s --status)'{-s,--status}'[what is running, change nothing]' \
+        '--no-kill[do not stop the running one]' \
+        '--no-start[stop it only]' \
+        '(-w --wait)'{-w+,--wait=}'[how long to wait for the new one (0 = skip)]:seconds:(0 5 10 30)' \
+        '--python=[the interpreter to start it with]:python:_command_names -e' \
+        '(-n --debug --dry-run)'{-n,--debug,--dry-run}'[print the equivalent command only]' \
+        '(-q --quiet)'{-q,--quiet}'[no output, only the exit code]' \
+        $_py_help_spec \
+        '(-p --script --path)1:worker:_files -g "*.py(-.)"'
+}
+
+_wez_bg_tasks() {
+    _arguments \
+        '(-i --interval)'{-i+,--interval=}'[between ticks]:seconds:(5 10 30 60)' \
+        '(-1 --once)'{-1,--once}'[one tick, then exit]' \
+        '(-s --status)'{-s,--status}'[print the state file]' \
+        '(-n --debug --dry-run)'{-n,--debug,--dry-run}'[print the equivalent command only]' \
+        '(-v --verbose)'{-v,--verbose}'[print without a terminal too]' \
+        '--no-keyboard[without the keychron / ahk job]' \
+        '--no-nvim[without the nvim config job]' \
+        '--no-claude[without the Claude Code hook job]' \
+        '--no-pc-remote[without the pc_remote job]' \
+        '--no-claude-usage[without the Claude Code usage job]' \
+        '(-u --claude-usage-test)'{-u,--claude-usage-test}'[fetch the Claude Code usage once and print it]' \
+        '(-t --claude-test)'{-t,--claude-test}'[push one test hook to the phone]' \
+        $_py_help_spec
+}
+
+custom_completion_script _pc_remote scripts/bg/pc_remote.py
+custom_completion_script _pc_remote_send scripts/bg/pc_remote_send.py
+custom_completion_script _restart_pc_remote scripts/bg/restart_pc_remote.py
+custom_completion_script _rotate_pc_remote_secrets scripts/bg/rotate_pc_remote_secrets.py
+custom_completion_script _pc_tasks scripts/bg/pc_tasks.py
+custom_completion_script _restart_wez_bg scripts/bg/restart_wez_bg.py
+custom_completion_script _wez_bg_tasks scripts/bg/wez_bg_tasks.py

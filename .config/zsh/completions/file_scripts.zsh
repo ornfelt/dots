@@ -1,6 +1,7 @@
 # Scripts on files and dirs: dump_files.sh (.dump_files), clean.sh (.clean), proj_summarize.sh
 # (.proj_summarize), git_ignore.sh (.git_ignore), lsh.sh (.lsh), the space_*.sh, and find_files.sh
-# (.find_files) and dir_sizes.sh (.dir_sizes) in {my_notes_path}/scripts/files.
+# (.find_files) and dir_sizes.sh (.dir_sizes) in {my_notes_path}/scripts/files. Without an alias:
+# compress.sh, extract.sh, copy_path.sh, diff_recordings.sh, gen_merm.sh and gen_plant.sh.
 #
 #   clean.sh <Tab>                  the languages
 #   dump_files.sh . --extensions <Tab>
@@ -135,6 +136,69 @@ _dir_sizes() {
         '2:unit:(auto bytes kb mb gb tb)'
 }
 
+_compress_path() {
+    local -a formats=(
+        'zip:ZIP (the default)' 'tar:TAR, not compressed' 'tar.gz:TAR + gzip (tgz)'
+        'tar.bz2:TAR + bzip2 (tbz2)' 'tar.xz:TAR + xz (txz)' 'tar.zst:TAR + zstd (tzst)'
+        'tar.lz:TAR + lzip (tlz)' 'tar.lzma:TAR + LZMA' '7z:7-Zip' 'rar:RAR'
+    )
+    local -a single=('gz:gzip' 'bz2:bzip2' 'xz:xz' 'zst:zstd' 'lz:lzip' 'lzma:LZMA')
+    if (( CURRENT == 2 )); then
+        _files
+    elif (( CURRENT == 3 )); then
+        _describe -V -t formats 'format' formats
+        # these take a file, not a dir
+        [[ -d ${${(Q)words[2]}/#\~/$HOME} ]] || _describe -V -t single 'format for one file' single
+    fi
+}
+
+_extract_archive() {
+    _arguments '1:archive:_files -g "*.(#i)(tar|tar.*|tgz|tbz|tbz2|txz|tzst|tlz|zip|cbz|7z|rar|cbr|gz|bz2|xz|zst|lz|lzma)(-.)"'
+}
+
+# A path, or one with a placeholder that the script replaces: {my_notes_path}/<Tab>
+_copy_path_arg() {
+    local name
+    for name in my_notes_path code_root_dir; do
+        if compset -P "(\\\\|){$name(\\\\|)}/"; then
+            _files -W ${(P)name}
+            return
+        fi
+    done
+    _files
+    _wanted placeholders expl 'placeholder' compadd -S / -- '{my_notes_path}' '{code_root_dir}'
+}
+
+_copy_path() {
+    _arguments \
+        '1:path, or several comma separated:_copy_path_arg' \
+        '2:any argument:((1\:"keep the path as typed, no placeholders"))'
+}
+
+# The flags count only after both dirs
+_diff_recordings() {
+    if (( CURRENT > 3 )); then
+        _arguments '--no-duration[compare the sizes only]' '--verbose[more details]' '1: :' '2: :'
+    else
+        _arguments '1:first dir:_files -/' '2:second dir:_files -/'
+    fi
+}
+
+# _diagram_input <glob> <description of all>
+_diagram_input() {
+    local -a all=("all:$2")
+    _describe -t all 'all files' all
+    _files -g $1
+}
+
+_gen_mermaid() {
+    _arguments '1:input: _diagram_input "*.(md|mermaid)(-.)" "every .md and .mermaid file here"'
+}
+
+_gen_plantuml() {
+    _arguments '1:input: _diagram_input "*.(txt|puml)(-.)" "every .txt and .puml file here"'
+}
+
 custom_completion_script _dump_files my_scripts/2025/dump_files.sh
 custom_completion_script _clean my_scripts/2025/clean.sh
 custom_completion_script _proj_summarize my_scripts/2025/proj_summarize.sh
@@ -143,5 +207,11 @@ custom_completion_script _lsh my_scripts/2025/lsh.sh
 custom_completion_script _space_disks my_scripts/2025/space_disks.sh
 custom_completion_script _space_dirs my_scripts/2025/space_repos.sh my_scripts/2025/space_home.sh \
     my_scripts/2025/space_all.sh
+custom_completion_script _compress_path my_scripts/2025/compress.sh
+custom_completion_script _extract_archive my_scripts/2025/extract.sh
+custom_completion_script _copy_path my_scripts/copy_path.sh
+custom_completion_script _diff_recordings my_scripts/2025/diff_recordings.sh
+custom_completion_script _gen_mermaid my_scripts/gen_merm.sh
+custom_completion_script _gen_plantuml my_scripts/gen_plant.sh
 custom_completion_script _find_files scripts/files/find_files.sh
 custom_completion_script _dir_sizes scripts/files/dir_sizes.sh

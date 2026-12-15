@@ -1,0 +1,173 @@
+# Single tools of {my_notes_path}/scripts: compare_bookmarks.py, merge_passwords.py,
+# files/generate_files_json.py and validate_files_json.py, files/git_patching.py,
+# files/generate_patches.sh, files/git_scripts/git_revert_author.py,
+# process_restarter/process_restarter.py and screen_color_monitor.py,
+# replace/py/generate_test_fixtures.py, vim/md_commit_check.py and md_commit_stamp.py, replace*.sh,
+# setup/setup*.sh.
+#
+#   git_revert_author.py -a <Tab>          the authors of the repo
+#   process_restarter.py -p <Tab>          the running processes
+
+_compare_bookmarks() {
+    _arguments \
+        '*--path=[a file or dir to compare, as the positionals]:path:_files' \
+        '(-b --base)'{-b+,--base=}'[the base (default the bookmarks in my_notes)]:html file:_files -g "*.html(-.)"' \
+        '(-o --out)'{-o+,--out=}'[write the base with the missing urls here]:file:_files -g "*.html(-.)"' \
+        '--no-recursive[not the subdirs]' \
+        '--case-sensitive[compare urls and folders exactly]' \
+        '--exact-urls[a trailing / makes another url]' \
+        '(-v --verbose)'{-v,--verbose}'[list changed titles too]' \
+        $_py_help_spec '*:bookmarks file or dir:_files'
+}
+
+_merge_passwords() {
+    _arguments \
+        '*--path=[a file or dir to read, as the positionals]:path:_files' \
+        '--no-extra[not the files named in the script]' \
+        '--no-recursive[not the subdirs]' \
+        '(-f --format)'{-f+,--format=}'[the browser the output is for]:format:(chrome edge firefox)' \
+        '(-o --out)'{-o+,--out=}'[the output file]:csv file:_files -g "*.csv(-.)"' \
+        '(-n --dry-run)'{-n,--dry-run}'[report only]' \
+        '--case-sensitive[compare the user names exactly]' \
+        '--show-passwords[print the passwords of a conflict]' \
+        '(-v --verbose)'{-v,--verbose}'[print what happens to every row]' \
+        $_py_help_spec '*:csv file or dir:_files'
+}
+
+_generate_files_json() {
+    _arguments \
+        '(-s --source 1)'{-s+,--source=}'[the files.txt, as the positional]:files.txt:_files -g "*.txt(-.)"' \
+        '(-o --output)'{-o+,--output=}'[the files.json to write]:files.json:_files -g "*.json(-.)"' \
+        '(-n --dry-run)'{-n,--dry-run}'[print the json only]' \
+        '(-f --force)'{-f,--force}'[overwrite without asking]' \
+        '--reset-dates[today for every entry]' \
+        '--skip-missing[drop files that are not on this pc]' \
+        '(-v --verbose)'{-v,--verbose}'[print every rewritten line]' \
+        '--no-color[no colors]' \
+        $_py_help_spec '(-s --source)1:files.txt:_files -g "*.txt(-.)"'
+}
+
+_validate_files_json() {
+    _arguments \
+        '(-p --path 1)'{-p+,--path=}'[the files.json, as the positional]:files.json:_files -g "*.json(-.)"' \
+        '--no-existence-check[no warnings about files that are not on this pc]' \
+        '--strict[a warning is an error]' \
+        '(-q --quiet)'{-q,--quiet}'[the summary only]' \
+        '(-d --debug)'{-d,--debug}'[print what every entry expands to]' \
+        '--no-color[no colors]' \
+        $_py_help_spec '(-p --path)1:files.json:_files -g "*.json(-.)"'
+}
+
+_git_patching() {
+    _arguments '1:verbose:((1\:"print more"))'
+}
+
+_generate_patches() {
+    _arguments '1:repo:_files -/'
+}
+
+_git_revert_authors() {
+    local REPLY
+    local -a _repo_dir_options=(-r --repo)
+    _repo_dir || return 1
+    _wanted authors expl 'author' compadd -- ${(fu)"$(git -C $REPLY log -n 3000 --format=%an 2>/dev/null)"}
+}
+
+_git_revert_refs() {
+    local -a _repo_dir_options=(-r --repo)
+    _repo_refs heads remotes
+}
+
+_git_revert_author() {
+    _arguments \
+        '(-r --repo 1)'{-r+,--repo=}'[the repo, as the positional]:repo:_files -/' \
+        '(-a --author)'{-a+,--author=}'[whose commits]:author:_git_revert_authors' \
+        '(-s --since)'{-s+,--since=}'[how far back]:date:("1 week ago" "1 month ago" "3 months ago")' \
+        '(-u --until)'{-u+,--until=}'[up to]:date:(yesterday "1 week ago")' \
+        '--rev=[the branch to look at (default HEAD)]:ref:_git_revert_refs' \
+        '--include-merges[merge commits too]' \
+        '--oldest-first[revert the oldest first]' \
+        '(-l --list-only)'{-l,--list-only}'[list the commits only]' \
+        '(-b --branch)'{-b+,--branch=}'[make and use this branch first]:new branch:' \
+        '--squash[one commit for all reverts]' \
+        '(-m --message)'{-m+,--message=}'[the message of --squash]:message:' \
+        '--no-check-overlap[do not look for later commits on the same files]' \
+        '--allow-dirty[go on with a dirty tree]' \
+        '(-y --yes)'{-y,--yes}'[no confirmation]' \
+        '(-d --debug)'{-d,--debug}'[print the git commands only]' \
+        $_py_help_spec '(-r --repo)1:repo:_files -/'
+}
+
+_process_restarter() {
+    _arguments \
+        '--list[list the running processes]' \
+        '(-f --filter)'{-f+,--filter=}'[with --list\: names with this in them]:text:' \
+        '(-p --process)'{-p+,--process=}'[the process (default firefox)]:process:_proc_stats_names' \
+        '(-l --launch-cmd)'{-l+,--launch-cmd=}'[the command that starts it again]:command:_command_names -e' \
+        '(-i --interval)'{-i+,--interval=}'[between two restarts]:seconds:(1800 3600 7200)' \
+        '(-d --restart-delay)'{-d+,--restart-delay=}'[between the kill and the start]:seconds:(5 10 15)' \
+        '--no-immediate[wait one interval first]' \
+        $_py_help_spec
+}
+
+_screen_color_monitor() {
+    _arguments \
+        '--color=[the color to look for]:R,G,B or #RRGGBB:(255,255,255 0,0,0 "#FFFFFF" "#000000")' \
+        '--tolerance=[per channel]:0-255:(5 10 30)' \
+        '--threshold=[this share of the pixels must match]:percent:(80 90 99)' \
+        '--interval=[between two checks]:seconds:(60 300)' \
+        '--monitor=[which monitor]:index:((0\:"all of them" 1\:"the first (the default)" 2\:"the second"))' \
+        '--sample-step=[look at every Nth pixel]:step:(1 4 8)' \
+        '--command=[run this when it matches]:command:' \
+        '--oneshot[check once, exit code 0 when it matches]' \
+        $_py_help_spec
+}
+
+_generate_test_fixtures() {
+    _arguments '--seed=[the seed of the filler words]:seed:(42)' \
+        '(-y --yes)'{-y,--yes}'[overwrite without asking]' $_py_help_spec
+}
+
+# --<name> and --no-<name> per switch: <name>:<what it does>
+_md_commit_scripts() {
+    local entry name
+    local -a specs=() switches=(
+        'short-commit:the short commit id' 'verbose:a line for every file'
+        'color:colored output (on by default)' 'debug:print what would be written only'
+    )
+    [[ ${words[1]:t} == md_commit_check.py ]] && switches+=(
+        'only-outdated:only the outdated and missing notes' 'force-update:stamp the outdated notes again'
+        'create-missing:create the missing notes (on by default)'
+    )
+    for entry in $switches; do
+        name=${entry%%:*}
+        specs+=("(--no-$name)--${name}[${entry#*:}]" "(--$name)--no-${name}[off\: ${entry#*:}]")
+    done
+    _arguments $specs \
+        '(1)--nvim-dir=[the nvim config, as the positional]:dir:_files -/' \
+        '--notes-dir=[the dir of the notes]:dir:_files -/' \
+        $_py_help_spec '(--nvim-dir)1:nvim config dir:_files -/'
+}
+
+_replace_scripts() {
+    _arguments '1:old text:' '2:new text:'
+}
+
+_notes_setup() {
+    _arguments '1:mode:((clean\:"put the placeholders back"))'
+}
+
+custom_completion_script _compare_bookmarks scripts/compare_bookmarks.py
+custom_completion_script _merge_passwords scripts/merge_passwords.py
+custom_completion_script _generate_files_json files/generate_files_json.py
+custom_completion_script _validate_files_json files/validate_files_json.py
+custom_completion_script _git_patching files/git_patching.py
+custom_completion_script _generate_patches files/generate_patches.sh
+custom_completion_script _git_revert_author git_scripts/git_revert_author.py
+custom_completion_script _process_restarter process_restarter/process_restarter.py
+custom_completion_script _screen_color_monitor process_restarter/screen_color_monitor.py
+custom_completion_script _generate_test_fixtures replace/py/generate_test_fixtures.py
+custom_completion_script _md_commit_scripts vim/md_commit_check.py vim/md_commit_stamp.py
+custom_completion_script _replace_scripts scripts/replace.sh scripts/replace_all_files.sh \
+    scripts/replace_simple.sh
+custom_completion_script _notes_setup setup/setup{,_grep,_perl,_perl_faster,_sed,_sed_faster}.sh
