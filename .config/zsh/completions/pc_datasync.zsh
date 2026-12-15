@@ -362,6 +362,7 @@ _pc_datasync() {
                 '--by-dir[counts per top-level dir]' \
                 '--all[every file, and whole content diffs]' \
                 '(-U --context)'{-U+,--context=}'[--content: lines of context]:lines:((3\:"3 (the default)" 10\:10 0\:none))' \
+                '--json[the comparisons as json, -n files per kind (what /datasync/diff answers the app)]' \
                 '1:item or location:_pc_datasync_item_or_location ref@' \
                 '2:location:_pc_datasync_locations ref@' \
                 '3:location:_pc_datasync_locations ref@' && ret=0
@@ -425,6 +426,11 @@ _pc_datasync() {
             ;;
         peers)
             _arguments $common && ret=0
+            ;;
+        status)
+            _arguments $common $item_opt \
+                '--json[the status as json (what /datasync/status answers the app)]' \
+                '*:item:_pc_datasync_items' && ret=0
             ;;
         *)
             # status, items, or an item first (status is the default)
