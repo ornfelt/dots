@@ -40,7 +40,8 @@
 # overwrite it fails and is reported). Not asked when stdin isn't a terminal.
 # Branches in BEHIND_IGNORED (gfx-dll-backend and trimmed-bevy in benilla,
 # benilla-gfx and benilla-trimmed, plus main in the latter two) aren't reported
-# as behind their remote unless they are checked out.
+# as behind their remote unless they are checked out. The same goes for net9-port
+# in BloogBot and main in BloogBot_net9 (one branch per clone).
 # Branches matching PR_BRANCHES (fix-* in classic-db and tbc-db: pull requests
 # to cmangos, pushed to my fork and tracking upstream/master) aren't reported as
 # behind or ahead of their upstream unless they are checked out; commits of
@@ -127,6 +128,7 @@ WOW_REPOS=(
     "$code_root_dir/dev/wow/wowser"
     "$code_root_dir/dev/cs/WowBot"
     "$code_root_dir/dev/cs/BloogBot"
+    "$code_root_dir/dev/cs/BloogBot_net9"
     "$code_root_dir/dev/cs/AmeisenBotX"
     "$code_root_dir/dev/go/wotlk-sim"
     "$code_root_dir/dev/wow/azerothcore_lua_scripts"
@@ -143,6 +145,8 @@ declare -A BEHIND_IGNORED=(
     ["$code_root_dir/dev/wow/benilla"]="$BENILLA_SIDE_BRANCHES"
     ["$code_root_dir/dev/wow/benilla-gfx"]="$BENILLA_COPY_SIDE_BRANCHES"
     ["$code_root_dir/dev/wow/benilla-trimmed"]="$BENILLA_COPY_SIDE_BRANCHES"
+    ["$code_root_dir/dev/cs/BloogBot"]="net9-port"
+    ["$code_root_dir/dev/cs/BloogBot_net9"]="main"
 )
 # Pull request branches (glob patterns): pushed to my fork, they track the upstream they're meant for and stay
 # ahead of / behind it until merged; not reported against it unless checked out
