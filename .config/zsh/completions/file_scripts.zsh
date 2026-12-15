@@ -1,0 +1,147 @@
+# Scripts on files and dirs: dump_files.sh (.dump_files), clean.sh (.clean), proj_summarize.sh
+# (.proj_summarize), git_ignore.sh (.git_ignore), lsh.sh (.lsh), the space_*.sh, and find_files.sh
+# (.find_files) and dir_sizes.sh (.dir_sizes) in {my_notes_path}/scripts/files.
+#
+#   clean.sh <Tab>                  the languages
+#   dump_files.sh . --extensions <Tab>
+
+_code_languages() {
+    local -a languages=(
+        'c:C' 'cs:C# (csharp)' 'cpp:C++ (c++)' 'go:Go (golang)' 'java:Java' 'js:JavaScript'
+        'ts:TypeScript' 'py:Python' 'rust:Rust (rs)'
+    )
+    _describe -V -t languages 'language' languages
+}
+
+_dump_files() {
+    local booleans='((true\:yes false\:"no (the default)"))'
+    local extensions='(.c .cpp .cs .go .h .hpp .java .js .lua .md .ps1 .py .rs .sh .ts .zsh)'
+    _arguments \
+        "--input-dir[the dir to dump, as the first arg]:dir:_files -/" \
+        "--output-file[the output file, as the second arg]:output:_files" \
+        "--recursive[sub dirs too, as the third arg]:recursive:$booleans" \
+        "(--full-paths --use-full-paths)"{--full-paths,--use-full-paths}"[full paths in the headers]:full paths:$booleans" \
+        "--extensions[only these extensions (quoted\: \".c .h\")]:extensions:$extensions" \
+        "--exclude-dirs[not these dirs (quoted)]:dirs:(bin obj build node_modules target)" \
+        '--include-patterns[only file names like these (quoted)]:patterns:' \
+        '--exclude-patterns[not file names like these (quoted)]:patterns:(\*.g.cs \*.Designer.cs)' \
+        '--metadata-header[a header about the dump]' \
+        '(--debug-command --show-cmd)'{--debug-command,--show-cmd}'[print the command only]' \
+        '(- *)'{-h,--help}'[print the help]' \
+        '1:input dir:_files -/' \
+        '2:output file (default dumped_files.txt):_files' \
+        "3:recursive:$booleans" \
+        "4:full paths:$booleans" \
+        "5:extensions:$extensions" \
+        '6:dirs to skip:(bin obj build node_modules target)'
+}
+
+_clean() {
+    _arguments \
+        '(-g --git-root)'{-p,--path}'[clean this dir]:dir:_files -/' \
+        '(-n --no-recurse)'{-n,--no-recurse}'[not the sub dirs]' \
+        '(-p --path)'{-g,--git-root}'[clean the root of the git repo]' \
+        '(- *)'{-h,--help}'[print the help]' \
+        '1:language:_code_languages'
+}
+
+# The args after the language go to that language's own script: a dir, and for some a filter / --deps
+_proj_summarize() {
+    local -a specs=()
+    case ${(L)words[2]} in
+        cpp|c++|java|js|javascript) specs=('(-f --filter)'{-f,--filter}'[only names with this text]:filter:') ;;
+        go|golang) specs=('(-d --deps)'{-d,--deps}'[the dependencies too]') ;;
+    esac
+    _arguments $specs '1:language:_code_languages' '2:dir (default .):_files -/'
+}
+
+_git_ignore() {
+    _arguments '1:language:_code_languages'
+}
+
+_lsh() {
+    local -a modes=(
+        'detail:ls -lh (the default)' 'dir:the dir itself (-d)' 'all:hidden files too (-A)'
+        'size:the largest first (-S)' 'time:the newest first (-t)' 'type:with type marks (-F)'
+        'inode:the inode numbers (-i)' 'perm:the permissions of the target (-d)'
+        'recur:the sub dirs too (-R)' 'raw:your own ls flags after --'
+    )
+    local -i at=${words[(I)--]}
+    if (( at && at < CURRENT )); then
+        words=(ls "${(@)words[at+1,-1]}")
+        (( CURRENT -= at - 1 ))
+        _normal
+        return
+    fi
+    if [[ $PREFIX == -* ]]; then
+        _arguments '--debug[print the ls command only]' '(- *)--help[print the help]' '*:path:_files'
+        return
+    fi
+    (( CURRENT == 2 )) && _describe -V -t modes 'mode' modes
+    _files
+}
+
+_space_disks() {
+    _arguments '(-c --show-cmd)'{-c,--show-cmd}'[print the commands only]' '(- *)'{-h,--help}'[print the help]'
+}
+
+_space_dirs() {
+    local -a root=() target=('*:dir:_files -/')
+    [[ ${words[1]:t} != space_repos.sh ]] && root=('(-r --root)'{-r,--root}'[the root dir / too]')
+    [[ ${words[1]:t} == space_repos.sh ]] && target=('*:category or dir: _git_check_targets')
+    _arguments $root \
+        '(-n --top)'{-n,--top}'[how many dirs]:count:(10 20 50 100)' \
+        '(-a --nested)'{-a,--nested}'[dirs inside listed dirs too]' \
+        '(-c --show-cmd)'{-c,--show-cmd}'[print the commands only]' \
+        '*'{-p,--path}'[a dir, as the positional]:dir:_files -/' \
+        '(- *)'{-h,--help}'[print the help]' \
+        $target
+}
+
+_find_files() {
+    _arguments \
+        '(-f --full-path)'{-f,--full-path}'[absolute paths]' \
+        '(-n --no-recurse)'{-n,--no-recurse}'[this dir only]' \
+        '(-c --contains)'{-c,--contains}'[match anywhere in the name]' \
+        '(-s --case-sensitive)'{-s,--case-sensitive}'[case sensitive]' \
+        '(-r --regex)'{-r,--regex}'[a regex on the relative path]' \
+        '(-xd --exclude-dir)'{-xd,--exclude-dir}'[not these dirs, comma separated]:dirs:_sequence compadd - .git bin build node_modules obj target' \
+        '(-xf --exclude-file)'{-xf,--exclude-file}'[not these files, comma separated]:files:_sequence _files' \
+        '(-xe --exclude-ext)'{-xe,--exclude-ext}'[not these extensions, comma separated]:extensions:_sequence compadd - .dll .pdb .g.cs .Designer.cs' \
+        '(-t --item-type)'{-t,--item-type}'[what to find]:type:((file\:"files (the default)" dir\:dirs all\:both))' \
+        '(-o --out-file)'{-o,--out-file}'[write the list to a file]:output:_files' \
+        '(-p --print-cmd)'{-p,--print-cmd}'[print the find command only]' \
+        '(- *)'{-h,--help}'[print the help]' \
+        '1:extension or pattern, comma separated:_sequence compadd - .c .cpp .cs .go .h .java .js .json .lua .md .ps1 .py .rs .sh .ts .txt .zsh' \
+        '2:dir:_files -/'
+}
+
+_dir_sizes() {
+    _arguments \
+        '(-g --pattern)'{-g,--pattern}'[only names with this text]:pattern:' \
+        '(-t --top)'{-t,--top}'[how many (0 = all, default 15)]:count:(0 10 15 30 50)' \
+        '(-b --sort-by)'{-b,--sort-by}'[the sort column]:column:(size files dirs name)' \
+        '(-a --ascending)'{-a,--ascending}'[the smallest first]' \
+        '(-F --files-only -D --dirs-only)'{-F,--files-only}'[files only]' \
+        '(-F --files-only -D --dirs-only)'{-D,--dirs-only}'[dirs only]' \
+        '(-r --recursive)'{-r,--recursive}'[sub dirs too]' \
+        '(-f --full-path)'{-f,--full-path}'[absolute paths]' \
+        '(-s --case-sensitive)'{-s,--case-sensitive}'[the pattern is case sensitive]' \
+        '(-o --out-file)'{-o,--out-file}'[write the list to a file]:output:_files' \
+        '(-C --conversions)'{-C,--conversions}'[print the size unit formulas]' \
+        '(-p --print-cmd)'{-p,--print-cmd}'[print the command only]' \
+        '(- *)'{-h,--help}'[print the help]' \
+        '1:dir:_files -/' \
+        '2:unit:(auto bytes kb mb gb tb)'
+}
+
+custom_completion_script _dump_files my_scripts/2025/dump_files.sh
+custom_completion_script _clean my_scripts/2025/clean.sh
+custom_completion_script _proj_summarize my_scripts/2025/proj_summarize.sh
+custom_completion_script _git_ignore my_scripts/git_ignore.sh
+custom_completion_script _lsh my_scripts/2025/lsh.sh
+custom_completion_script _space_disks my_scripts/2025/space_disks.sh
+custom_completion_script _space_dirs my_scripts/2025/space_repos.sh my_scripts/2025/space_home.sh \
+    my_scripts/2025/space_all.sh
+custom_completion_script _find_files scripts/files/find_files.sh
+custom_completion_script _dir_sizes scripts/files/dir_sizes.sh

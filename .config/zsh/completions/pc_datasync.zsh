@@ -334,7 +334,8 @@ _pc_datasync() {
         '(-q --quiet)'{-q,--quiet}'[no progress line while scanning]'
     )
     local item_opt='*--item=[an item (as the positional)]:item:_pc_datasync_items'
-    _arguments -C $common $item_opt '1: :_pc_datasync_first' '*:: :->args' && ret=0
+    _arguments -C $common $item_opt '(- *)--version[print the version]' \
+        '1: :_pc_datasync_first' '*:: :->args' && ret=0
     [[ $state == args ]] || return ret
     curcontext=${curcontext%:*:*}:pc_datasync-$words[1]:
     case $words[1] in
