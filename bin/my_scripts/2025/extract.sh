@@ -121,7 +121,7 @@ get_archive_info() {
         *.lzma)
             echo "unlzma:xz:xz-utils"
             ;;
-        *.Z)
+        *.z)
             echo "uncompress:ncompress:ncompress"
             ;;
         *)
@@ -162,7 +162,7 @@ get_extract_dir_name() {
         *.zst)      echo "${basename%.zst}" ;;
         *.lz)       echo "${basename%.lz}" ;;
         *.lzma)     echo "${basename%.lzma}" ;;
-        *.Z)        echo "${basename%.Z}" ;;
+        *.z)        echo "${basename%.[Zz]}" ;;
         *)          echo "$basename" ;;
     esac
 }
@@ -239,8 +239,8 @@ extract_archive() {
         *.lzma)
             unlzma -c "$file" > "$dest_dir/$(basename "${file%.lzma}")"
             ;;
-        *.Z)
-            uncompress -c "$file" > "$dest_dir/$(basename "${file%.Z}")"
+        *.z)
+            uncompress -c "$file" > "$dest_dir/$(basename "${file%.[Zz]}")"
             ;;
         *)
             print_error "Unknown archive format"

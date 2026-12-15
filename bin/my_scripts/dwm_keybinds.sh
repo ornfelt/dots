@@ -14,10 +14,8 @@ helpmenu() {
     echo "  key      - to see if a key is available to map, if not will display the maps you already have."
 }
 
-# Get helper script
-# shellcheck disable=SC1090,SC1091
-if [ -f "$SHELPER" ]; then . "$SHELPER"; else
-    printf '%s: error: %s\n' "${0##*/}" "Cannot source helper script!"; exit 1; fi
+# Print an error and exit
+s_err() { printf '%s: error: %s\n' "${0##*/}" "$1" >&2; exit 1; }
 
 CLEAN="cleanup"
 getkeys() { grep -oP '^\s*\{\s*[a-zA-Z0].*\}\,' "$1" | grep -v 'NULL\|Clk\| KEY,' > "$2" ; }

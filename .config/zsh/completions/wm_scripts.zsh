@@ -1,7 +1,7 @@
 # The scripts behind the window managers' keys and bars, for running them by hand: brightness.sh,
 # picom_trans.sh, show_keys.sh, lock_random.sh, autoplay_pause.sh, sysfetch.sh, qr_clip.sh,
-# fzf_open.sh, spotify.sh, wm_mem.sh and its wm_mem_plot.py, emojiget.py, alternating_layouts.py and
-# copy_command.py.
+# fzf_open.sh, spotify.sh, wm_mem.sh and its wm_mem_plot.py, emojiget.py, alternating_layouts.py,
+# copy_command.py and dwm_keybinds.sh.
 #
 #   picom_trans.sh <Tab>            the steps, --all, --reset
 #   wm_mem.sh -w <Tab>              the window managers it knows
@@ -141,6 +141,19 @@ _copy_command() {
     (( CURRENT == 2 )) && _wanted commands expl 'command' compadd -- $reply
 }
 
+_dwm_keybinds() {
+    local -a modes=(
+        'status:how many binds there are, per modifier and key'
+        'markdown:write the binds to result.md here' 'key:the binds of one key'
+    )
+    case $CURRENT:$words[3] in
+        2:*) _files -g '*.h(-.)'; _wanted help expl 'help' compadd -- help ;;
+        3:*) [[ $words[2] == *.h ]] && _describe -t modes 'mode' modes ;;
+        4:(markdown|md)) _wanted sort expl 'sorted' compadd -- sort ;;
+        4:(key|k)) _message 'key, as in XK_<key>' ;;
+    esac
+}
+
 custom_completion_script _screen_brightness my_scripts/brightness.sh
 custom_completion_script _picom_trans my_scripts/picom_trans.sh
 custom_completion_script _show_keys my_scripts/show_keys.sh
@@ -155,3 +168,4 @@ custom_completion_script _wm_mem_plot my_scripts/wm_mem_plot.py
 custom_completion_script _emojiget my_scripts/emojipick/emojiget.py
 custom_completion_script _alternating_layouts my_scripts/i3-alternating-layout/alternating_layouts.py
 custom_completion_script _copy_command my_scripts/copy_command.py
+custom_completion_script _dwm_keybinds my_scripts/dwm_keybinds.sh dwm_keybinds/dwm_keybinds.sh

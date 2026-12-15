@@ -153,7 +153,7 @@ _compress_path() {
 }
 
 _extract_archive() {
-    _arguments '1:archive:_files -g "*.(#i)(tar|tar.*|tgz|tbz|tbz2|txz|tzst|tlz|zip|cbz|7z|rar|cbr|gz|bz2|xz|zst|lz|lzma)(-.)"'
+    _arguments '1:archive:_files -g "*.(#i)(tar|tar.*|tgz|tbz|tbz2|txz|tzst|tlz|zip|cbz|7z|rar|cbr|gz|bz2|xz|zst|lz|lzma|z)(-.)"'
 }
 
 # A path, or one with a placeholder that the script replaces: {my_notes_path}/<Tab>
@@ -175,13 +175,12 @@ _copy_path() {
         '2:any argument:((1\:"keep the path as typed, no placeholders"))'
 }
 
-# The flags count only after both dirs
 _diff_recordings() {
-    if (( CURRENT > 3 )); then
-        _arguments '--no-duration[compare the sizes only]' '--verbose[more details]' '1: :' '2: :'
-    else
-        _arguments '1:first dir:_files -/' '2:second dir:_files -/'
-    fi
+    _arguments \
+        '--no-duration[compare the sizes only]' \
+        '--verbose[more details]' \
+        '1:first dir:_files -/' \
+        '2:second dir:_files -/'
 }
 
 # _diagram_input <glob> <description of all>

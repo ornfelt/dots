@@ -12,21 +12,23 @@ set -euo pipefail
 #./diff_recordings.sh /path/a /path/b --no-duration
 #./diff_recordings.sh /path/a /path/b --verbose
 
-DIR1="${1:-/media2/recordings}"
-DIR2="${2:-/media/recordings}"
-
 USE_DURATION=true
 VERBOSE=false
 
-# Parse flags after positional args
-shift 2 2>/dev/null || true
+# Flags and up to two dirs, in any order
+dirs=()
 for arg in "$@"; do
     case "$arg" in
         --no-duration) USE_DURATION=false ;;
         --verbose)     VERBOSE=true ;;
-        *) echo "Unknown flag: $arg"; exit 1 ;;
+        -*) echo "Unknown flag: $arg"; exit 1 ;;
+        *) dirs+=("$arg") ;;
     esac
 done
+if (( ${#dirs[@]} > 2 )); then echo "Too many dirs: ${dirs[*]}"; exit 1; fi
+
+DIR1="${dirs[0]:-/media2/recordings}"
+DIR2="${dirs[1]:-/media/recordings}"
 
 # ── Colours ──────────────────────────────────────────────────────────────────
 RESET='\033[0m'

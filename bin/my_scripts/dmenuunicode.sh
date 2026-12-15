@@ -7,7 +7,7 @@
 menu_need
 
 # Get user selection via the menu from emoji file.
-chosen=$(cut -d ';' -f1 emojipick/chars/* | menu "Emoji" 30 | sed "s/ .*//")
+chosen=$(cut -d ';' -f1 "$HOME/.local/bin/my_scripts/emojipick/chars/"* | menu "Emoji" 30 | sed "s/ .*//")
 
 # Exit if none chosen.
 [ -z "$chosen" ] && exit

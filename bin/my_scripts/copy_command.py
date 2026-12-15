@@ -3,7 +3,7 @@ import pyperclip
 
 # Define a dictionary to map incoming arguments to corresponding commands
 commands = {
-    "ps ajxf | awk": 'pas ajxf...',
+    "ps ajxf | awk": r"""ps ajxf | awk '{ if($2 == $4) { if ($1 == 1) { print "\033[35m" $0"\033[0m"}  else print "\033[1;32m" $0"\033[0m" } else print $0 }'""",
     "for i in */.git": 'for i in */.git; do cd $(dirname $i); git pull; cd ..; done',
     "for code in {0..255}": 'for code in {0..255}; do echo -e "\e[38;05;${code}m $code: Test"; done',
     "cat ~/.bash_history | tr ...": 'cat ~/.bash_history | tr "\|\;" "\n" | sed -e "s/^ //g" | cut -d " " -f 1 | sort | uniq -c | sort -n | tail -n 10',
