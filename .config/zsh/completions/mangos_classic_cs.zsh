@@ -6,6 +6,7 @@
 #   ad                 ./artifacts/bin/ad/release/ad -i <Tab>
 #   vmap_extractor     ./artifacts/bin/vmap_extractor/release/vmap_extractor -d <Tab>
 #   vmap_assembler     ./artifacts/bin/vmap_assembler/release/vmap_assembler <Tab>
+#   MoveMapGen         ./artifacts/bin/MoveMapGen/release/MoveMapGen --workdir <Tab>
 #   dotnet build       dotnet build mangos-classic-cs.slnx -p:BUILD_PLAYERBOTS<Tab>
 #
 # The C++ servers and their other ports have exes of the same names with other args, so all of it
@@ -57,6 +58,39 @@ _mangos_classic_cs_vmap_assembler() {
         '2:vmap dest dir:_files -/'
 }
 
+# The maps of a 1.12 client worth a Tab (several may be given)
+_mangos_classic_cs_maps() {
+    local -a values=(
+        '0:Eastern Kingdoms' '1:Kalimdor' '30:Alterac Valley' '489:Warsong Gulch' '529:Arathi Basin'
+        '33:Shadowfang Keep' '34:The Stockade' '36:The Deadmines' '43:Wailing Caverns'
+        '47:Razorfen Kraul' '48:Blackfathom Deeps' '70:Uldaman' '90:Gnomeregan'
+        '109:The Sunken Temple' '129:Razorfen Downs' '189:Scarlet Monastery' "209:Zul'Farrak"
+        '229:Blackrock Spire' '230:Blackrock Depths' '289:Scholomance' '329:Stratholme'
+        '349:Maraudon' '389:Ragefire Chasm' '429:Dire Maul' "249:Onyxia's Lair" "309:Zul'Gurub"
+        '409:Molten Core' '469:Blackwing Lair' "509:Ruins of Ahn'Qiraj" "531:Temple of Ahn'Qiraj"
+        '533:Naxxramas' '369:Deeprun Tram'
+    )
+    _describe -t maps 'map id' values
+}
+
+_mangos_classic_cs_movemapgen() {
+    _arguments \
+        '*:map id (default every map):_mangos_classic_cs_maps' \
+        '--tile[build only this tile of the one map given, x,y from 0,0 to 63,63]:x,y:' \
+        '--skipLiquid[leave the liquids out]' \
+        '--skipContinents[skip the maps 0 and 1]' \
+        '--skipJunkMaps[skip the unused and test maps]' \
+        '--skipBattlegrounds[skip the battlegrounds]' \
+        '--debug[write debug files for RecastDemo into meshes]' \
+        '--silent[no questions and no closing message]' \
+        '--offMeshInput[the off mesh connections file (default offmesh.txt)]:file:_files' \
+        '--configInputPath[the json configuration file (default config.json)]:file:_files -g "*.json"' \
+        '--buildGameObjects[build the transport models too]' \
+        '--threads[the number of tiles built at once (default every core)]:threads:(1 2 4 8 16)' \
+        '--workdir[the dir of maps, vmaps and mmaps (default the cwd)]:dir:_files -/' \
+        '(- *)'{-\?,-h}'[print the usage]'
+}
+
 # exe / project name -> its function
 typeset -gA _mangos_classic_cs_apps=(
     mangosd _mangos_classic_cs_mangosd
@@ -64,6 +98,7 @@ typeset -gA _mangos_classic_cs_apps=(
     ad _mangos_classic_cs_ad
     vmap_extractor _mangos_classic_cs_vmap_extractor
     vmap_assembler _mangos_classic_cs_vmap_assembler
+    MoveMapGen _mangos_classic_cs_movemapgen
 )
 
 # An exe: its own function inside the project, the plain completion elsewhere
