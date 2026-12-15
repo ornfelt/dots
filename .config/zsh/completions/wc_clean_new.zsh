@@ -60,7 +60,7 @@ _wc_clean_new_py_launch() {
 # takes it only as a value of the rest args
 _wc_clean_new_java_launch() {
     local REPLY
-    custom_completion_root -m $_wc_clean_new_projects/wc_clean_new_java pom.xml src/main/java/wow_data_reader || return 1
+    custom_completion_root -m $_wc_clean_new_projects/wc_clean_new_java pom.xml src/main/java/wow_data_reader/WowApp.java || return 1
     _runner_script $REPLY _wc_clean_new_app \
         '*:keyword:((silent\:"reduce logging"))' \
         '*--jar-dir[an extra dir to scan for jars (repeatable)]:dir:_files -/' \

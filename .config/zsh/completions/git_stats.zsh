@@ -174,7 +174,9 @@ _ado_stats() {
 
 _ado_untracked() {
     _chart_stats_list && return
-    _arguments $_ado_source_options '--all[the items with time reported too]' $_py_help_spec \
+    _arguments $_ado_source_options '--all[the items with time reported too]' \
+        '--oldest-first[the order time reporting fills them in]' \
+        '--json[print the items as JSON]' $_py_help_spec \
         '1:help:((help\:"print the full help"))'
 }
 

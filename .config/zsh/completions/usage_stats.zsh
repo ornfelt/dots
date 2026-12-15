@@ -112,7 +112,7 @@ _ado_board() {
         '(--refresh-config)--offline[only the cache]' \
         '--data-dir=[the cache dir]:dir:_files -/' \
         '--highlight-seconds=[live\: changed cards stay highlighted]:seconds:(60 300)' \
-        '--density=[the cards]:density:(auto full normal compact)' \
+        '--density=[the cards]:density:((auto\:"the richest that fits" ids\:"only the ids, many per line" compact\:"one line per card" normal\:"title, assignee and tags" full\:"fields and parent too" large\:"longer titles, wider cards" huge\:"whole titles, the widest cards"))' \
         '--split=[Doing and Done side by side]:split:(auto on off)' \
         '--scroll[every card]' '--no-shrink[empty columns at full width]' \
         '--no-fill[no styling rule colors]' '--mine[only my items]' \

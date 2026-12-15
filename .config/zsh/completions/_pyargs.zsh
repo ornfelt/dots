@@ -92,3 +92,185 @@ _list_option() {
     (( at > 1 && ${@[(Ie)$words[at]]} )) || return 1
     REPLY=$words[at]
 }
+
+#   _py_argparse [-f <source>]... [<option or positional>=<action>]...
+#                                  completes the args of the python script words[1] from its own
+#                                  add_argument calls (-f: from those of other files, for a script
+#                                  whose parser is in the modules it imports): the source is parsed (python's ast), never run,
+#                                  and kept until the file changes, so new options need no edit here.
+#                                  Values: choices (a list, or a list / dict / tuple at the top of the
+#                                  script), files or dirs by the name and the help of the option. An
+#                                  _arguments action given here wins:
+#                                      _py_argparse '--device=_gfx_devices jkg' 'shader=(a b)'
+#                                  Not for subparsers
+
+# reply = a line per argument: o (option) / p (positional), its names, its value (- none, 1 one,
+# + several), repeatable (*), the value's name, the action, the help; separated by \x1f
+_py_argparse_read() {
+    reply=("${(@f)$(python3 -I -S - "$1" 2>/dev/null <<'PY'
+import ast, re, sys
+
+tree = ast.parse(open(sys.argv[1], encoding="utf-8").read())
+top = {}
+for node in tree.body:
+    targets = node.targets if isinstance(node, ast.Assign) else [getattr(node, "target", None)]
+    for target in targets:
+        if isinstance(target, ast.Name) and getattr(node, "value", None) is not None:
+            top[target.id] = node.value
+
+
+def words(node, depth=0):
+    """The strings (or numbers) of a list, tuple, set, dict's keys, or a name of one of those."""
+    if depth > 4 or node is None:
+        return []
+    if isinstance(node, ast.Constant):
+        return [] if node.value is None else [str(node.value)]
+    if isinstance(node, ast.Name):
+        return words(top.get(node.id), depth + 1)
+    if isinstance(node, ast.Dict):
+        return [w for key in node.keys for w in words(key, depth + 1)]
+    if isinstance(node, (ast.List, ast.Tuple, ast.Set)):
+        return [w for item in node.elts for w in words(item, depth + 1)]
+    if isinstance(node, ast.BinOp) and isinstance(node.op, ast.Add):
+        return words(node.left, depth + 1) + words(node.right, depth + 1)
+    if isinstance(node, ast.Call) and node.args and getattr(node.func, "id", "") in ("sorted", "list", "tuple", "set"):
+        return words(node.args[0], depth + 1)
+    return []
+
+
+def text(node, depth=0):
+    """A help text: f-strings and % / .format() texts with the constants filled in."""
+    if isinstance(node, ast.Constant):
+        return str(node.value)
+    if isinstance(node, ast.Name) and depth < 4 and node.id in top:
+        return text(top[node.id], depth + 1)
+    if isinstance(node, ast.JoinedStr):
+        return "".join(text(v.value if isinstance(v, ast.FormattedValue) else v, depth + 1) for v in node.values)
+    if isinstance(node, ast.BinOp) and isinstance(node.op, ast.Add):
+        return text(node.left, depth + 1) + text(node.right, depth + 1)
+    if isinstance(node, ast.BinOp) and isinstance(node.op, ast.Mod):
+        values = node.right.elts if isinstance(node.right, ast.Tuple) else [node.right]
+        filled = text(node.left, depth + 1)
+        for value in values:
+            filled = re.sub(r"%[-0-9.]*[sdgfr]", lambda _: text(value, depth + 1), filled, count=1)
+        return filled
+    return "..."
+
+
+DIRS = re.compile(r"(^|[-_ ])(dirs?|directory|folder|root)s?$", re.I)
+FILES = re.compile(r"(^|[-_ ])(files?|paths?|out|output|log|logs|exe|csv|json|script|image|png|prover|list)$", re.I)
+seen = set()
+calls = [n for n in ast.walk(tree) if isinstance(n, ast.Call) and getattr(n.func, "attr", "") == "add_argument"]
+for call in sorted(calls, key=lambda n: (n.lineno, n.col_offset)):
+    names = [a.value for a in call.args if isinstance(a, ast.Constant) and isinstance(a.value, str)]
+    if not names or names[0] in seen:
+        continue
+    seen.update(names)
+    kw = {k.arg: k.value for k in call.keywords}
+    about = " ".join(text(kw["help"]).split()) if "help" in kw else ""
+    if about == "==SUPPRESS==" or getattr(kw.get("help"), "attr", "") == "SUPPRESS":
+        continue
+    action = text(kw["action"]) if isinstance(kw.get("action"), ast.Constant) else getattr(kw.get("action"), "attr", "")
+    nargs = text(kw["nargs"]) if "nargs" in kw else ""
+    option = names[0].startswith("-")
+    if action == "BooleanOptionalAction":
+        names += ["--no-" + n[2:] for n in names if n.startswith("--")]
+    value = "1"
+    if action in ("store_true", "store_false", "store_const", "append_const", "count", "version", "help", "BooleanOptionalAction"):
+        value = "-"
+    elif nargs in ("+", "*") or nargs.isdigit() and int(nargs) > 1:
+        value = "+"
+    label = text(kw["metavar"]) if isinstance(kw.get("metavar"), ast.Constant) else names[-1].lstrip("-")
+    label = re.sub(r"(_pos|_positional)$", "", label).lower() or "value"
+    numeric = getattr(kw.get("type"), "id", "") in ("int", "float")
+    act = ""
+    choices = words(kw["choices"]) if "choices" in kw else []
+    if choices:
+        act = "(" + " ".join(re.sub(r"([\s()\\:'\"])", r"\\\1", c) for c in choices) + ")"
+    elif value != "-" and not numeric:
+        about_start = about[:60].lower()
+        if any(DIRS.search(n) for n in names + [label]) or re.match(r"(the |a |an )?(\w+ )?(dir|directory|folder)\b", about_start):
+            act = "_files -/"
+        elif any(FILES.search(n) for n in names + [label]) or re.search(r"\b(file|executable|exe|image|log|path)\b", about_start):
+            act = "_files"
+    repeat = "*" if action in ("append", "count") else ""
+    print("\x1f".join(["o" if option else "p", " ".join(names), value, repeat, label, act, about[:110]]))
+PY
+)}")
+}
+
+# An _arguments action, run by hand for an option with several values
+_py_argparse_values() {
+    if [[ $2 == \(*\) ]]; then
+        _wanted values expl $1 compadd -- ${=${2#\(}%\)}
+    elif [[ -n $2 ]]; then
+        ${=2}
+    else
+        _message -e values $1
+    fi
+}
+
+_py_argparse() {
+    local -a reply fields names specs=() lists=()
+    local -A actions=() list_actions=() list_labels=()
+    local -a sources=() lines=()
+    local line override name action help value source REPLY
+    local -i positional=0
+    while [[ $1 == -f ]]; do
+        sources+=($2)
+        shift 2
+    done
+    (( $#sources )) || sources=($words[1])
+    for override in "$@"; do
+        actions[${override%%=*}]=${override#*=}
+    done
+    for source in $sources; do
+        [[ -r $source ]] || { _default; return }
+        custom_completion_cached "py argparse $source" $source -- _py_argparse_read $source
+        lines+=($reply)
+    done
+    for line in $lines; do
+        fields=("${(@ps:\x1f:)line}")
+        names=(${=fields[2]})
+        action=$fields[6]
+        for name in $names; do
+            [[ -n ${actions[$name]} ]] && action=${actions[$name]}
+        done
+        help=${${${fields[7]//\\/}//\[/(}//\]/)}
+        # a function with args needs a space before it, so _arguments passes it nothing else (_files
+        # takes what it passes)
+        [[ $action == _*\ * && $action != _files* ]] && value=" $action" || value=$action
+        if [[ $fields[1] == p ]]; then
+            if [[ $fields[3] == + ]]; then
+                specs+=("*:${fields[5]//:/\\:}:$value")
+            else
+                (( ++positional ))
+                specs+=("$positional:${fields[5]//:/\\:}:$value")
+            fi
+            continue
+        fi
+        if [[ $fields[3] == + ]]; then
+            lists+=($names)
+            for name in $names; do
+                list_actions[$name]=$action
+                list_labels[$name]=$fields[5]
+            done
+        fi
+        local exclude="($names)"
+        [[ $fields[4] == '*' ]] && exclude='*'
+        for name in $names; do
+            if [[ $fields[3] == - ]]; then
+                specs+=("${exclude}${name}[${help:-option}]")
+            elif [[ $name == --* ]]; then
+                specs+=("${exclude}${name}=[${help:-$fields[5]}]:${fields[5]//:/\\:}:$value")
+            else
+                specs+=("${exclude}${name}+[${help:-$fields[5]}]:${fields[5]//:/\\:}:$value")
+            fi
+        done
+    done
+    if (( $#lists )) && _list_option $lists; then
+        _py_argparse_values "${list_labels[$REPLY]}" "${list_actions[$REPLY]}"
+        return
+    fi
+    _arguments -s $specs $_py_help_spec
+}
