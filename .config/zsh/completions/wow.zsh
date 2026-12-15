@@ -1,5 +1,6 @@
 # wow ({code_root_dir}/dev/wow/my_wow/c/wow), the revamped client: its exe is client, so it
-# completes only inside a wow tree (the typed exe or the cwd under it), else as _default.
+# completes only inside a wow tree (the typed exe or the cwd under it), and with fewer options in
+# the older trees next to it (wow_client_new, wow_client, wc_*), else as _default.
 # The options mirror client/app/args.c (client -h); plain getopt, short options only.
 #
 #   ./build/bin/client -x <Tab>   the devices gfx builds on this OS (_gfx.zsh)
@@ -56,9 +57,33 @@ _wow_transports() {
     _describe -t transports 'wc_server transport' values
 }
 
+# the clients before it, client/wow.c's getopt string: "hm:p:x:w:l:s:", with H: in wow_client and
+# wow_client_new (its game server builds: G:T: too), "hx:w:" in wc_simple
+_wow_old_client() {
+    local REPLY match mbegin mend
+    _script_completion_path $words[1]
+    [[ $REPLY =~ '/my_wow/c/((wc|wow_client)[a-z0-9_]*)/' ]] || { _default "$@"; return }
+    local tree=$match[1]
+    local -a reply specs=()
+    gfx_completion_specs -s device window
+    specs=($reply '-h[show the help]')
+    [[ $tree == wc_simple ]] || specs+=(
+        '-m+[the map id to spawn in]:map id:_wow_map_ids'
+        '-p+[the game path]:game dir:_files -/'
+        '-l+[the locale]:locale:_wow_locales'
+        '-s+[the boot screen]:screen:(FrameXML GlueXML)'
+    )
+    [[ $tree == wow_client* ]] && specs+=('-H+[the realm server and its port]:realm server:_wow_realm_hosts')
+    [[ $tree == wow_client_new ]] && specs+=(
+        '-G+[game server builds - the wc_server address (a host, its port optional)]:host:(127.0.0.1)'
+        '-T+[game server builds - the wc_server transport]:transport:_wow_transports'
+    )
+    _arguments -s -S $specs
+}
+
 _wow_client() {
     local REPLY
-    custom_completion_root -m $_wow_project $_wow_markers || { _default "$@"; return }
+    custom_completion_root -m $_wow_project $_wow_markers || { _wow_old_client "$@"; return }
     local -a reply
     gfx_completion_specs -s device window
     _arguments -s -S $reply \

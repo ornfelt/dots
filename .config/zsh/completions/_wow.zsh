@@ -25,6 +25,31 @@ _wow_map_ids() {
     _describe -t maps 'map id' values
 }
 
+# the expansions, by the names that the scripts and apps take
+_wow_expansions() {
+    local -a expansions=('classic:1.12.1 (vanilla)' 'tbc:2.4.3' 'wotlk:3.3.5a')
+    _describe -V -t expansions 'expansion' expansions
+}
+
+# the servers, by the names of wow_char_setup, wow_autoplay and wow_transmog (--server)
+_wow_servers() {
+    local -a servers=(
+        'vmangos:classic' 'mangoszero:classic' 'mangos-classic:classic' 'mangos-tbc:tbc'
+        'azerothcore:wotlk' 'trinitycore:wotlk'
+    )
+    _describe -V -t servers 'server' servers
+}
+
+# the gameplay modes of my_wow's viewers and wc_server (any case)
+_wow_gameplay_modes() {
+    local -a modes=(
+        'freeroam:walk around' 'wander:creatures that wander' 'freeforall:everyone against everyone'
+        'deathmatch:teams' 'spellmap:the spell models' 'creaturemap:the creature models'
+        'dungeon:a dungeon' 'realworld:the world as the server has it'
+    )
+    _describe -V -t modes 'gameplay mode' modes
+}
+
 # a data file's name / title is near its top: no more lines than these are read for a field
 typeset -gi _wow_json_head_lines=80
 

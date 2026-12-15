@@ -5,11 +5,6 @@
 #   mangos.sh <Tab>                 the vanilla and tbc servers
 #   wow_wtf_sync.sh classic --from <Tab>
 
-_wow_expansions() {
-    local -a expansions=('classic:1.12.1 (vanilla)' 'tbc:2.4.3' 'wotlk:3.3.5a')
-    _describe -V -t expansions 'expansion' expansions
-}
-
 _mangos_server() {
     _arguments '1:server:((vmangos\:"the default (v, vm)" cmangos\:"mangos-classic (c, cm, classic)" cmangos-tbc\:"mangos-tbc (t, tbc)" mangoszero\:"(z, zero, mz)"))'
 }
