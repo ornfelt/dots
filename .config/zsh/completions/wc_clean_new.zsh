@@ -56,12 +56,13 @@ _wc_clean_new_py_launch() {
     _runner_python $REPLY _wc_clean_new_app main.py
 }
 
-# build.sh's own options (wc_clean_new_java)
+# build.sh's own options (wc_clean_new_java); silent is a bare word, not an option: _arguments
+# takes it only as a value of the rest args
 _wc_clean_new_java_launch() {
     local REPLY
     custom_completion_root -m $_wc_clean_new_projects/wc_clean_new_java pom.xml src/main/java/wow_data_reader || return 1
     _runner_script $REPLY _wc_clean_new_app \
-        '(silent)silent[reduce logging]' \
+        '*:keyword:((silent\:"reduce logging"))' \
         '*--jar-dir[an extra dir to scan for jars (repeatable)]:dir:_files -/' \
         '--source-dir[the Java source root (default src/main/java)]:dir:_files -/' \
         '--output-dir[the compiled classes dir (default bin)]:dir:_files -/' \

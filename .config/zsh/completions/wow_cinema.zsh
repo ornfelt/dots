@@ -32,6 +32,8 @@ _wow_cinema_movies() {
     fi
     local root=$REPLY
     local key="wow_cinema|$root"
+    # the films / tests keys from an expansion: a bare | in an assignment's subscript is a pipe
+    local films_key="$key|films" tests_key="$key|tests"
     local -a names=( $root/movies/*/movie.json(N:h:t) ) films=() tests=()
     local name title line ret=1
     local -i n
@@ -52,11 +54,11 @@ _wow_cinema_movies() {
             fi
         done
         _custom_completion_cache[$key]=${(j: :)names}
-        _custom_completion_cache[$key|films]=${(pj:\n:)films}
-        _custom_completion_cache[$key|tests]=${(pj:\n:)tests}
+        _custom_completion_cache[$films_key]=${(pj:\n:)films}
+        _custom_completion_cache[$tests_key]=${(pj:\n:)tests}
     fi
-    films=( ${(f)_custom_completion_cache[$key|films]} )
-    tests=( ${(f)_custom_completion_cache[$key|tests]} )
+    films=( ${(f)_custom_completion_cache[$films_key]} )
+    tests=( ${(f)_custom_completion_cache[$tests_key]} )
     _describe -t movies 'movie' films && ret=0
     _describe -t test-scenes 'test scene' tests && ret=0
     return ret
@@ -135,13 +137,10 @@ _wow_cinema() {
         '--trace=[the cast of every played frame into a text file]:trace file:_files' \
         '(-q --quality)'{-q+,--quality=}'[low, medium, high (default), ultra]:quality:_wow_cinema_quality' \
         '--post=[the post passes - all (default), none, +name / -name, comma separated]:post passes:_wow_cinema_post' \
-
         '--gx-opt=[the render options of wow on / off - +name / -name, comma separated]:render options:_wow_cinema_gx_opt' \
-
         '(-p --path)'{-p+,--path=}'[the TBC game install (default WOW_DATA, else per OS)]:game dir:_files -/' \
         '(-f --fps)'{-f+,--fps=}'[a fixed step rate, one step a frame (default the rate of the display)]:fps:_wow_cinema_fps' \
         '(-R --realtime)'{-R,--realtime}'[real elapsed time instead of the fixed step (a preview)]' \
-
         '(-C --capture)'{-C+,--capture=}'[step to each screen time and save a PNG]:capture times:_wow_cinema_capture' \
         '--out=[the capture dir (default captures/<movie id>)]:capture dir:_files -/' \
         '(-b --benchmark)'{-b,--benchmark}'[play once, print the min, avg and 1-percent-low fps per shot]' \

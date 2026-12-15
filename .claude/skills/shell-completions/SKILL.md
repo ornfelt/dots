@@ -134,6 +134,21 @@ must fall back), an alias, and one line of each existing file (nothing broke). A
 reads files should take well under ~100 ms once cached.
 
 **zsh**: where zsh is installed, run `zsh -n` on each file and try it in an interactive shell:
-`source ~/.config/zsh/completions/_lib.zsh`, then Tab through the same lines. With no zsh (the
-Windows PCs), check that quotes and brackets balance, and say in the report that the zsh side
-is untested.
+`source ~/.config/zsh/completions/_lib.zsh`, then Tab through the same lines. An agent drives
+that shell through its own tmux server: `tmux -S <scratch sock> new-session -d 'zsh -i'`,
+`send-keys -l` the line, `send-keys Tab`, `capture-pane -p` (`-e` tells autosuggestions' ghost
+text, colour 90, from the buffer).
+
+`zsh -n` passes these, and each one breaks the completion at Tab time. Check every file for
+them:
+
+- A `\`-continued `_arguments` call holds no blank line, comment line or space after a `\`:
+  the call ends there, and the specs below it run as commands.
+- An assignment's subscript holds no bare `|` (a pipe: `cache[$key|films]=`) or `$var:x` (a
+  modifier: `$key:tests` is `$key:t` + `ests`). Build the key in a variable first:
+  `cache[$films_key]=`.
+- Every `_arguments` option spec starts with `-` or `+`. A bare-word keyword (build.sh's
+  `silent`) goes in a rest-args spec: `'*:keyword:((silent\:"reduce logging"))'`.
+
+With no zsh (the Windows PCs), check that quotes and brackets balance and the three points
+above, and say in the report that the zsh side is untested.
