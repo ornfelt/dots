@@ -24,13 +24,24 @@
 # and helpers for its value functions:
 #
 #   custom_completion_root [-m] <dir under $code_root_dir> <marker>...
-#       REPLY = the project root: walking up from the typed exe's dir, then the cwd, to a dir
+#       REPLY = the project root: walking up from the typed exe's dir, the words that are paths,
+#       then the cwd, to a dir
 #       holding every marker (any clone / build dir works, no exact path is checked), else
 #       $code_root_dir/<dir>; returns 1 when neither exists. -m: the markers only, no
 #       $code_root_dir fallback - for an exe with a common name (client, explorer), whose
 #       function falls back to _default outside its project:
 #           custom_completion_root -m $dir $markers || { _default "$@"; return }
 #   _custom_completion_cache   an assoc array for values worth keeping between Tabs
+#
+# Launchers - the commands that run an app without its exe (dotnet run, cargo run, go run,
+# python main.py, a build script; _runners.zsh has them):
+#
+#   custom_completion_launcher <function> <command>...
+#       <function> completes the line when it is its own (inside its project: the root found
+#       with custom_completion_root -m) and returns 0, else returns 1 without completing
+#       anything. A command can have several (dotnet for every C# project): the first that
+#       returns 0 wins, and with none (another verb, outside the projects, auto off) the
+#       command's own completion (_cargo, _python, ...) runs as before
 #
 # Shared parts for several completion files (as _gfx.zsh: gfx's devices, windows and options)
 # go in other _*.zsh files: they are sourced first, before the completion files.
@@ -46,6 +57,8 @@ fi
 typeset -gA _custom_completion_funcs
 typeset -gA _custom_completion_cache
 typeset -gi _custom_completion_forced=0
+typeset -gA _custom_completion_launchers
+typeset -gA _custom_completion_launcher_orig
 
 # custom_completion_register <function> <command>...
 custom_completion_register() {
@@ -69,6 +82,29 @@ _custom_completion_dispatch() {
     fi
 }
 
+# custom_completion_launcher <function> <command>...
+custom_completion_launcher() {
+    local fn=$1 cmd
+    shift
+    for cmd in "$@"; do
+        if [[ -z ${_custom_completion_launchers[$cmd]} ]]; then
+            _custom_completion_launcher_orig[$cmd]=${_comps[$cmd]:-_default}
+            compdef _custom_completion_launch $cmd
+        fi
+        _custom_completion_launchers[$cmd]+=" $fn"
+    done
+}
+
+_custom_completion_launch() {
+    local cmd=${words[1]:t} fn
+    if [[ $CUSTOM_COMPLETION_AUTO == true ]] || (( _custom_completion_forced )); then
+        for fn in ${=_custom_completion_launchers[$cmd]}; do
+            $fn "$@" && return 0
+        done
+    fi
+    ${_custom_completion_launcher_orig[$cmd]:-_default} "$@"
+}
+
 # custom_completion_root [-m] <dir under $code_root_dir> <marker>...: REPLY = the project root
 custom_completion_root() {
     local -i markers_only=0 found
@@ -80,6 +116,13 @@ custom_completion_root() {
     local -a starts=()
     shift
     [[ $exe == */* ]] && starts+=(${exe:a:h})
+    # the words that are paths: a launcher's script, --manifest-path, a typed dir
+    local word
+    for word in ${words[2,CURRENT-1]}; do
+        [[ $word == */* && $word != -* ]] || continue
+        word=${word/#\~/$HOME}
+        if [[ -d $word ]]; then starts+=(${word:a}); else starts+=(${word:a:h}); fi
+    done
     starts+=($PWD)
     if (( $# )); then
         for start in $starts; do

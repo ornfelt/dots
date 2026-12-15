@@ -1,0 +1,278 @@
+# Launchers: the commands that run an app without its exe, for custom_completion_launcher
+# (_lib.zsh). Each reads what it offers from the project it is given (its root), so they work for
+# any project of their kind:
+#
+#   _runner_dotnet <root> <app function>   dotnet run [-c ..] [-p:Prop=..] -- <app args>, dotnet
+#                                          build: -p: offers the properties the .csproj tests
+#                                          ('$(Name)' == 'true')
+#   _runner_cargo <root> <app function>    cargo run [--release] [--features ..] -- <app args>,
+#                                          cargo build: Cargo.toml's [features], comma separated
+#   _runner_go <root> <app function>       go run [-tags ..] . <app args>, go build: the tags of
+#                                          the //go:build lines
+#   _runner_python <root> <app function> <script>   python main.py <app args>
+#   _runner_script <root> <app function> <_arguments spec>...   a build script, the app after --
+#
+# Each returns 1 when the line is not its own (another verb: cargo test, dotnet new, ...). A
+# project's launcher function finds its root, then hands the line to its runner:
+#
+#   _foo_launch() {
+#       local REPLY
+#       custom_completion_root -m $_foo_project $_foo_markers || return 1
+#       _runner_cargo $REPLY _foo_app
+#   }
+#   custom_completion_launcher _foo_launch cargo
+
+# The app's args after the launcher's words[1, at]: words and CURRENT shifted so the app function
+# sees its own line, the exe inside the root (custom_completion_root finds it from there)
+_runner_app() {
+    local fn=$1 root=$2
+    local -i at=$3
+    words=("$root/app" "${(@)words[at+1,-1]}")
+    (( CURRENT -= at - 1 ))
+    $fn
+}
+
+# -- after the launcher's options
+_runner_separator() {
+    [[ $PREFIX == (|-|--) ]] || return
+    local -a separator=("--:then the app's own args")
+    _describe -t separators 'separator' separator
+}
+
+# A comma separated list: compset takes the earlier parts, the given names are left out
+_runner_comma_list() {
+    local tag=$1 descr=$2
+    shift 2
+    local -a values=("$@") given
+    compset -P '*,'
+    given=(${(s:,:)IPREFIX})
+    local name
+    for name in $given; do
+        values=(${values:#${name}:*})
+    done
+    _describe -t $tag $descr values -q -S ,
+}
+
+# --- dotnet --------------------------------------------------------------------------------------
+
+typeset -ga _runner_dotnet_skipped=(OS Configuration Platform TargetFramework RuntimeIdentifier)
+
+# -p:'s values: Name=true / Name=false for each '$(Name)' == 'true' / 'false' test of the .csproj
+# (read once per shell)
+_runner_dotnet_properties() {
+    local -a projects=($_runner_root/*.csproj(N))
+    (( $#projects )) || return 1
+    local key="dotnet-props:$projects[1]" text name
+    local pattern="'\\\$\\(([A-Za-z0-9_]+)\\)'[[:space:]]*[!=]=[[:space:]]*'(true|false)'"
+    if [[ -z ${_custom_completion_cache[$key]} ]]; then
+        local -a names=()
+        text=$(<$projects[1])
+        while [[ $text =~ $pattern ]]; do
+            name=$match[1]
+            text=${text[MEND+1,-1]}
+            (( ${_runner_dotnet_skipped[(Ie)$name]} || ${names[(Ie)$name]} )) || names+=($name)
+        done
+        _custom_completion_cache[$key]=${(j: :)names}
+    fi
+    local -a values=()
+    for name in ${=_custom_completion_cache[$key]}; do
+        values+=("$name=true:csproj property" "$name=false:csproj property")
+    done
+    _describe -t properties 'csproj property' values
+}
+
+_runner_dotnet() {
+    local _runner_root=$1 app=$2 verb=$words[2]
+    [[ $verb == (run|build) ]] && (( CURRENT > 2 )) || return 1
+    local -i split=${words[(i)--]}
+    if [[ $verb == run ]] && (( split < CURRENT )); then
+        _runner_app $app $_runner_root $split
+        return 0
+    fi
+    shift words
+    (( CURRENT-- ))
+    local -a specs=(
+        '(-c --configuration)'{-c,--configuration}'[the build configuration]:configuration:(Debug Release)'
+        '*-p\:-[a csproj property, -p Name=value]:property:_runner_dotnet_properties'
+        '(-f --framework)'{-f,--framework}'[the target framework]:framework:(net9.0 net10.0)'
+        '(-r --runtime)'{-r,--runtime}'[the runtime identifier]:runtime:(win-x64 linux-x64 win-arm64 linux-arm64)'
+        '--project[the project file or dir (default the cwd one)]:project:_files'
+        '--no-restore[no restore before building]'
+        '(-v --verbosity)'{-v,--verbosity}'[the MSBuild verbosity]:verbosity:(q m n d diag)'
+    )
+    [[ $verb == run ]] && specs+=('--no-build[no build before running]')
+    _arguments -S $specs
+    [[ $verb == run ]] && _runner_separator
+    return 0
+}
+
+# --- cargo ---------------------------------------------------------------------------------------
+
+# Cargo.toml's [features] (default left out): name:its comment line above
+_runner_cargo_features() {
+    local toml=$_runner_root/Cargo.toml line comment=
+    local -i in_features=0
+    local -a values=()
+    [[ -f $toml ]] || return 1
+    for line in "${(@f)$(<$toml)}"; do
+        if [[ $line =~ '^[[:space:]]*\[(.+)\][[:space:]]*$' ]]; then
+            [[ $match[1] == features ]] && in_features=1 || in_features=0
+            continue
+        fi
+        (( in_features )) || continue
+        if [[ $line =~ '^[[:space:]]*#[[:space:]]?(.*)$' ]]; then
+            comment=${match[1]//:/\\:}
+        elif [[ $line =~ '^[[:space:]]*([A-Za-z0-9_-]+)[[:space:]]*=' ]]; then
+            [[ $match[1] == default ]] || values+=("$match[1]:${comment:-feature}")
+            comment=
+        else
+            comment=
+        fi
+    done
+    _runner_comma_list features 'feature' $values
+}
+
+_runner_cargo_profiles() {
+    local -a values=('dev:the default (debug)' 'release:optimized')
+    local line
+    if [[ -f $_runner_root/Cargo.toml ]]; then
+        for line in "${(@f)$(<$_runner_root/Cargo.toml)}"; do
+            [[ $line =~ '^[[:space:]]*\[profile\.([A-Za-z0-9_-]+)\]' && $match[1] != (dev|release) ]] &&
+                values+=("$match[1]:Cargo.toml profile")
+        done
+    fi
+    _describe -t profiles 'profile' values
+}
+
+_runner_cargo() {
+    local _runner_root=$1 app=$2 verb=$words[2]
+    [[ $verb == (run|build|r|b) ]] && (( CURRENT > 2 )) || return 1
+    local -i split=${words[(i)--]}
+    if [[ $verb == (run|r) ]] && (( split < CURRENT )); then
+        _runner_app $app $_runner_root $split
+        return 0
+    fi
+    shift words
+    (( CURRENT-- ))
+    _arguments -S \
+        '(-r --release --profile)'{-r,--release}'[the release profile]' \
+        '(-r --release)--profile=[a build profile]:profile:_runner_cargo_profiles' \
+        '(-F --features --all-features)'{-F+,--features=}'[Cargo.toml features, comma separated]:features:_runner_cargo_features' \
+        '--no-default-features[without the default features]' \
+        '(-F --features)--all-features[every feature]' \
+        '--bin=[the binary target]:bin:' \
+        '--example=[an example target]:example:' \
+        '--target=[the target triple]:triple:(x86_64-unknown-linux-gnu x86_64-pc-windows-msvc)' \
+        '(-j --jobs)'{-j+,--jobs=}'[parallel jobs]:jobs:(1 4 8)' \
+        '--manifest-path=[the Cargo.toml (default the cwd one)]:manifest:_files -g "*.toml"' \
+        '(-q --quiet)'{-q,--quiet}'[no cargo output]' \
+        '*'{-v,--verbose}'[more cargo output]' \
+        '--locked[Cargo.lock as it is]' \
+        '--offline[no network]'
+    [[ $verb == (run|r) ]] && _runner_separator
+    return 0
+}
+
+# --- go ------------------------------------------------------------------------------------------
+
+# the GOOS / GOARCH / toolchain names of //go:build lines, not tags a build passes
+typeset -ga _runner_go_implicit_tags=(windows linux darwin freebsd unix amd64 arm64 386 arm cgo ignore gc gccgo)
+
+# The tags of the root's //go:build lines (and its subdirs' one level down) (read once per shell)
+_runner_go_tags() {
+    local key="go-tags:$_runner_root" line tag
+    if [[ -z ${_custom_completion_cache[$key]} ]]; then
+        local -a files=($_runner_root/*.go(N) $_runner_root/*/*.go(N)) tags=()
+        (( $#files )) || return 1
+        for line in ${(f)"$(head -q -n 5 $files 2>/dev/null)"}; do
+            [[ $line == //go:build* ]] || continue
+            for tag in ${(s: :)${line#//go:build}//[^A-Za-z0-9_.]/ }; do
+                (( ${_runner_go_implicit_tags[(Ie)$tag]} || ${tags[(Ie)$tag]} )) || tags+=($tag)
+            done
+        done
+        _custom_completion_cache[$key]=${(j: :)${(o)tags}}
+    fi
+    _runner_comma_list tags 'build tag' ${=_custom_completion_cache[$key]}
+}
+
+typeset -ga _runner_go_arg_options=(-tags -ldflags -gcflags -mod -o)
+
+_runner_go() {
+    local _runner_root=$1 app=$2 verb=$words[2]
+    [[ $verb == (run|build) ]] && (( CURRENT > 2 )) || return 1
+    # go run's package is its first bare word: the app's args follow it
+    local -i i split=0
+    for (( i = 3; i < CURRENT; i++ )); do
+        if (( ${_runner_go_arg_options[(Ie)$words[i]]} )); then
+            (( i++ ))
+        elif [[ $words[i] != -* ]]; then
+            split=$i
+            break
+        fi
+    done
+    if [[ $verb == run ]] && (( split )); then
+        _runner_app $app $_runner_root $split
+        return 0
+    fi
+    shift words
+    (( CURRENT-- ))
+    local -a specs=(
+        '-tags[build tags, comma separated]:tags:_runner_go_tags'
+        '-race[the race detector]'
+        '-v[print the packages built]'
+        '-a[rebuild everything]'
+        '-trimpath[no file system paths in the binary]'
+        '-ldflags[the linker flags]:flags:("-s -w")'
+        '-gcflags[the compiler flags]:flags:("all=-N -l")'
+        '-mod[the module download mode]:mod:(readonly vendor mod)'
+        '1:package:((.\:"the package in the cwd"))'
+    )
+    [[ $verb == build ]] && specs+=('-o[the output file]:output:_files')
+    _arguments $specs
+    return 0
+}
+
+# --- python --------------------------------------------------------------------------------------
+
+_runner_python() {
+    local _runner_root=$1 app=$2 script=$3
+    # the script is the first bare word: the app's args follow it
+    local -i i split=0
+    for (( i = 2; i < CURRENT; i++ )); do
+        if [[ $words[i] == -X ]]; then
+            (( i++ ))
+        elif [[ $words[i] != -* ]]; then
+            split=$i
+            break
+        fi
+    done
+    if (( split )); then
+        _runner_app $app $_runner_root $split
+        return 0
+    fi
+    local relative=$_runner_root/$script
+    [[ $relative == $PWD/* ]] && relative=${relative#$PWD/}
+    _arguments \
+        '-u[unbuffered output]' \
+        '-O[no asserts]' \
+        '-B[no .pyc files]' \
+        '*-X+[an implementation option]:option:(dev utf8 importtime)' \
+        "1:script:((${relative//:/\\:}\\:\"the app's script\"))"
+    return 0
+}
+
+# --- a build script ------------------------------------------------------------------------------
+
+# _runner_script <root> <app function> <_arguments spec>...: the script's options, the app after --
+_runner_script() {
+    local _runner_root=$1 app=$2
+    shift 2
+    local -i split=${words[(i)--]}
+    if (( split < CURRENT )); then
+        _runner_app $app $_runner_root $split
+        return 0
+    fi
+    _arguments -S "$@"
+    _runner_separator
+    return 0
+}
