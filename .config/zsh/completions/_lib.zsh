@@ -23,11 +23,17 @@
 #
 # and helpers for its value functions:
 #
-#   custom_completion_root <dir under $code_root_dir> <marker>...
+#   custom_completion_root [-m] <dir under $code_root_dir> <marker>...
 #       REPLY = the project root: walking up from the typed exe's dir, then the cwd, to a dir
 #       holding every marker (any clone / build dir works, no exact path is checked), else
-#       $code_root_dir/<dir>; returns 1 when neither exists
+#       $code_root_dir/<dir>; returns 1 when neither exists. -m: the markers only, no
+#       $code_root_dir fallback - for an exe with a common name (client, explorer), whose
+#       function falls back to _default outside its project:
+#           custom_completion_root -m $dir $markers || { _default "$@"; return }
 #   _custom_completion_cache   an assoc array for values worth keeping between Tabs
+#
+# Shared parts for several completion files (as _gfx.zsh: gfx's devices, windows and options)
+# go in other _*.zsh files: they are sourced first, before the completion files.
 
 if (( ! $+functions[compdef] )); then
     print -u2 "completions: compdef is missing - source _lib.zsh after compinit"
@@ -63,10 +69,14 @@ _custom_completion_dispatch() {
     fi
 }
 
-# custom_completion_root <dir under $code_root_dir> <marker>...: REPLY = the project root
+# custom_completion_root [-m] <dir under $code_root_dir> <marker>...: REPLY = the project root
 custom_completion_root() {
+    local -i markers_only=0 found
+    if [[ $1 == -m ]]; then
+        markers_only=1
+        shift
+    fi
     local project=$1 exe=${words[1]/#\~/$HOME} start dir marker
-    local -i found
     local -a starts=()
     shift
     [[ $exe == */* ]] && starts+=(${exe:a:h})
@@ -88,7 +98,7 @@ custom_completion_root() {
             done
         done
     fi
-    if [[ -n $code_root_dir && -d ${code_root_dir%/}/$project ]]; then
+    if (( ! markers_only )) && [[ -n $code_root_dir && -d ${code_root_dir%/}/$project ]]; then
         REPLY=${code_root_dir%/}/$project
         return 0
     fi
@@ -106,8 +116,11 @@ zle -N _custom_completion_widget
 bindkey -M viins "$CUSTOM_COMPLETION_KEY" _custom_completion_widget
 bindkey -M emacs "$CUSTOM_COMPLETION_KEY" _custom_completion_widget
 
-# At the top level, not in a function: a typeset in a sourced file stays global
-for _custom_completion_file in ${${(%):-%x}:A:h}/[^_]*.zsh(N); do
+# The shared parts (_*.zsh but this file) first, then the completion files. At the top level, not
+# in a function: a typeset in a sourced file stays global
+_custom_completion_dir=${${(%):-%x}:A:h}
+for _custom_completion_file in $_custom_completion_dir/_*.zsh(N) $_custom_completion_dir/[^_]*.zsh(N); do
+    [[ ${_custom_completion_file:t} == _lib.zsh ]] && continue
     source $_custom_completion_file || print -u2 "completions: ${_custom_completion_file:t} failed to load"
 done
-unset _custom_completion_file
+unset _custom_completion_file _custom_completion_dir
