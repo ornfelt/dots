@@ -1,0 +1,113 @@
+# Custom tab completions: the shared part.
+#
+# .zshrc sets CUSTOM_COMPLETION_AUTO and CUSTOM_COMPLETION_KEY, then sources this file (after
+# compinit), which sources every other *.zsh in this dir (one file per project / exe, files
+# starting with _ are skipped). A new file of the same shape is picked up by the next shell,
+# nothing else to edit.
+#
+# CUSTOM_COMPLETION_AUTO=true : Tab completes the registered commands (and zsh-autosuggestions'
+#                               completion strategy shows their first match as ghost text)
+# CUSTOM_COMPLETION_AUTO=false: Tab completes files as if they had no completion; only the key
+#                               completes them
+# CUSTOM_COMPLETION_KEY (^[s, Alt+s): always completes the line with its custom completion,
+#                               whatever the auto setting says; on any other command it is a
+#                               plain complete-word
+# Both can be changed in a running shell too: CUSTOM_COMPLETION_AUTO=false
+#
+# A completion file:
+#
+#   _foo() { _arguments ... }                    the completion, a normal zsh completion
+#                                                function (_arguments, _describe, ...)
+#   custom_completion_register _foo foo foo.exe  the commands it is for; a typed path is matched
+#                                                on its tail, so foo covers ./foo, build/foo, ...
+#
+# and helpers for its value functions:
+#
+#   custom_completion_root <dir under $code_root_dir> <marker>...
+#       REPLY = the project root: walking up from the typed exe's dir, then the cwd, to a dir
+#       holding every marker (any clone / build dir works, no exact path is checked), else
+#       $code_root_dir/<dir>; returns 1 when neither exists
+#   _custom_completion_cache   an assoc array for values worth keeping between Tabs
+
+if (( ! $+functions[compdef] )); then
+    print -u2 "completions: compdef is missing - source _lib.zsh after compinit"
+    return 1
+fi
+
+: ${CUSTOM_COMPLETION_AUTO:=true}
+: ${CUSTOM_COMPLETION_KEY:='^[s'}
+
+typeset -gA _custom_completion_funcs
+typeset -gA _custom_completion_cache
+typeset -gi _custom_completion_forced=0
+
+# custom_completion_register <function> <command>...
+custom_completion_register() {
+    local fn=$1 cmd
+    shift
+    for cmd in "$@"; do
+        _custom_completion_funcs[$cmd]=$fn
+    done
+    compdef _custom_completion_dispatch "$@"
+}
+
+# Every registered command completes through here: its function when the auto completion is on
+# or the key was pressed, else the plain file completion
+_custom_completion_dispatch() {
+    local cmd=${words[1]:t}
+    local fn=${_custom_completion_funcs[$cmd]:-${_custom_completion_funcs[${cmd%.exe}]}}
+    if [[ -n $fn ]] && { [[ $CUSTOM_COMPLETION_AUTO == true ]] || (( _custom_completion_forced )) }; then
+        $fn "$@"
+    else
+        _default "$@"
+    fi
+}
+
+# custom_completion_root <dir under $code_root_dir> <marker>...: REPLY = the project root
+custom_completion_root() {
+    local project=$1 exe=${words[1]/#\~/$HOME} start dir marker
+    local -i found
+    local -a starts=()
+    shift
+    [[ $exe == */* ]] && starts+=(${exe:a:h})
+    starts+=($PWD)
+    if (( $# )); then
+        for start in $starts; do
+            dir=$start
+            while true; do
+                found=1
+                for marker in "$@"; do
+                    [[ -e $dir/$marker ]] || { found=0; break }
+                done
+                if (( found )); then
+                    REPLY=$dir
+                    return 0
+                fi
+                [[ -z $dir || $dir == / ]] && break
+                dir=${dir:h}
+            done
+        done
+    fi
+    if [[ -n $code_root_dir && -d ${code_root_dir%/}/$project ]]; then
+        REPLY=${code_root_dir%/}/$project
+        return 0
+    fi
+    REPLY=
+    return 1
+}
+
+# The key: the custom completion of the line whatever CUSTOM_COMPLETION_AUTO says
+_custom_completion_widget() {
+    _custom_completion_forced=1
+    zle complete-word
+    _custom_completion_forced=0
+}
+zle -N _custom_completion_widget
+bindkey -M viins "$CUSTOM_COMPLETION_KEY" _custom_completion_widget
+bindkey -M emacs "$CUSTOM_COMPLETION_KEY" _custom_completion_widget
+
+# At the top level, not in a function: a typeset in a sourced file stays global
+for _custom_completion_file in ${${(%):-%x}:A:h}/[^_]*.zsh(N); do
+    source $_custom_completion_file || print -u2 "completions: ${_custom_completion_file:t} failed to load"
+done
+unset _custom_completion_file

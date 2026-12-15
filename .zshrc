@@ -245,6 +245,14 @@ else
     ...() { cd ../..; }
 fi
 
+# Custom tab completions per project / exe: every ~/.config/zsh/completions/*.zsh
+# (completions/_lib.zsh describes the shape; a new file there is loaded by the next shell).
+# CUSTOM_COMPLETION_AUTO=false: Tab completes files as usual and only the key
+# (CUSTOM_COMPLETION_KEY, Alt+s) uses them. The key is always on
+CUSTOM_COMPLETION_AUTO=true
+CUSTOM_COMPLETION_KEY='^[s'
+[ -f $HOME/.config/zsh/completions/_lib.zsh ] && source $HOME/.config/zsh/completions/_lib.zsh
+
 # User configuration
 
 # export MANPATH="/usr/local/man:$MANPATH"
