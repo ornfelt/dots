@@ -10,6 +10,8 @@
 #   _runner_go <root> <app function>       go run [-tags ..] . <app args>, go build: the tags of
 #                                          the //go:build lines
 #   _runner_python <root> <app function> <script>   python main.py <app args>
+#   _runner_python_named <root> <app function> <script>   only python ...<script> <app args>: one
+#                                          script of a dir (the others keep python's completion)
 #   _runner_script <root> <app function> <_arguments spec>...   a build script, the app after --
 #
 # Each returns 1 when the line is not its own (another verb: cargo test, dotnet new, ...). A
@@ -258,6 +260,25 @@ _runner_python() {
         '-B[no .pyc files]' \
         '*-X+[an implementation option]:option:(dev utf8 importtime)' \
         "1:script:((${relative//:/\\:}\\:\"the app's script\"))"
+    return 0
+}
+
+# Only a line that runs a script of that name (python foo.py, python $x/foo.py), once that word is
+# given: returns 1 for the script word itself and for every other script, so python's own
+# completion goes on there (one script of a dir of several, run from anywhere)
+_runner_python_named() {
+    local _runner_root=$1 app=$2 script=$3
+    local -i i split=0
+    for (( i = 2; i < CURRENT; i++ )); do
+        if [[ $words[i] == -X ]]; then
+            (( i++ ))
+        elif [[ $words[i] != -* ]]; then
+            split=$i
+            break
+        fi
+    done
+    (( split )) && [[ ${${(Q)words[split]}:t} == $script ]] || return 1
+    _runner_app $app $_runner_root $split
     return 0
 }
 
