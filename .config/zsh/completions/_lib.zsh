@@ -20,6 +20,10 @@
 #                                                function (_arguments, _describe, ...)
 #   custom_completion_register _foo foo foo.exe  the commands it is for; a typed path is matched
 #                                                on its tail, so foo covers ./foo, build/foo, ...
+#                                                and an alias, which zsh expands before it
+#                                                completes (alias .foo='.../foo.sh': register
+#                                                foo.sh; .foo='_source_or_run .../foo.sh' too,
+#                                                through CUSTOM_COMPLETION_WRAPPERS)
 #
 # and helpers for its value functions:
 #
@@ -53,6 +57,10 @@ fi
 
 : ${CUSTOM_COMPLETION_AUTO:=true}
 : ${CUSTOM_COMPLETION_KEY:='^[s'}
+# Wrappers: functions that run the script in their first argument (.zshrc's aliases expand to
+# them: .ioq3 -> _source_or_run .../ioq3.sh). The rest of the line completes as the script's
+# own line, so a completion registered for ioq3.sh covers the alias too
+(( ${+CUSTOM_COMPLETION_WRAPPERS} )) || typeset -ga CUSTOM_COMPLETION_WRAPPERS=(_source_or_run)
 
 typeset -gA _custom_completion_funcs
 typeset -gA _custom_completion_cache
@@ -148,6 +156,9 @@ custom_completion_root() {
     REPLY=
     return 1
 }
+
+# A wrapper's line: the script and its args, completed as if the script were the command
+(( $#CUSTOM_COMPLETION_WRAPPERS )) && compdef _precommand $CUSTOM_COMPLETION_WRAPPERS
 
 # The key: the custom completion of the line whatever CUSTOM_COMPLETION_AUTO says
 _custom_completion_widget() {

@@ -265,8 +265,11 @@ _runner_python() {
 
 # _runner_script <root> <app function> <_arguments spec>...: the script's options, the app after --
 _runner_script() {
-    local _runner_root=$1 app=$2
+    local _runner_root=$1 app=$2 exe=${words[1]/#\~/$HOME}
     shift 2
+    # the project's own script, not another one of the same name in $PATH
+    [[ $exe == */* ]] || exe=$PWD/$exe
+    [[ ${exe:a} == $_runner_root/* ]] || return 1
     local -i split=${words[(i)--]}
     if (( split < CURRENT )); then
         _runner_app $app $_runner_root $split

@@ -30,13 +30,15 @@ for by name.
 | `confirmation-prompt` | The user asked for a yes/no confirmation in a script or code change. | `y`/`yes` case insensitive means go ahead; anything else, including empty, means no. |
 | `project-logging` | Creating a project of several files where logging is useful. | A `Log` module modelled on the reference implementations bundled with the skill (C, C#, Java, Go, Python, Rust); other languages replicate `Log.cs`. |
 | `preprocessor-directives` | Adding a preprocessor directive, definition or conditional-compilation flag. | Directives in C/C++/C#, cargo features in Rust, build tags in Go, a static const class in Java/Python and similar. |
+| `shell-completions` | A new project exe / launcher (`dotnet run`, `cargo run`, `go run`, `python`, a build script), script or profile / .zshrc alias, or new / changed args in one. | A tab completion file for both shells, `{ps_profile_path}/completions/<name>.ps1` and dotfiles `.config/zsh/completions/<name>.zsh`, on the shared libs there: every arg with value helpers, OS-specific args per OS (`.ps1` + `.sh` pairs read both), paths by markers and `code_root_dir` / `my_notes_path` / `ps_profile_path`, never exact. |
 
 `project-logging`'s references are copies of real Log sources in gfx / my_wow:
 `{code_root_dir}/dev/x/gfx/sync_log_templates.py` refreshes them in `~/.claude/skills`.
 
 Do **not** apply these generic skills when translating a project from one language to another,
-unless the user asks for it - the porting rules take precedence there. The one exception is
-`preprocessor-directives`, which applies to ports as well.
+unless the user asks for it - the porting rules take precedence there. The exceptions are
+`preprocessor-directives`, which applies to ports as well, and `shell-completions`, as a port's
+final step when it adds a runnable exe or changes CLI args (it writes only to the completion dirs).
 
 This file and these skills are deployed from the dotfiles repos (`.claude/` in `{ps_profile_path}`
 and dotfiles: `update.ps1` / `setup.sh`) and synced back by `up.ps1` / `up.sh` / `update_dots.sh`:
