@@ -73,5 +73,17 @@ _sql_exec_launch() {
 }
 custom_completion_launcher _sql_exec_launch dotnet go cargo npm
 
-_sql_exec_java_build() { _arguments '1:keyword:((silent\:"reduce logging"))' }
+# build.sh [silent] <the program's args>
+_sql_exec_java_build() {
+    local -a keywords=('silent:reduce logging')
+    local -i ret=1
+    if (( CURRENT == 2 )); then
+        _describe -t keywords keyword keywords && ret=0
+    elif [[ ${(L)words[2]} == silent ]]; then
+        shift words
+        (( CURRENT-- ))
+    fi
+    _sql_exec && ret=0
+    return ret
+}
 custom_completion_script _sql_exec_java_build sql_exec/java/build.sh
