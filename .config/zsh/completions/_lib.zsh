@@ -46,6 +46,9 @@
 #       anything. A command can have several (dotnet for every C# project): the first that
 #       returns 0 wins, and with none (another verb, outside the projects, auto off) the
 #       command's own completion (_cargo, _python, ...) runs as before
+#   custom_completion_launcher -l <function> <command>...
+#       the same, but asked last, after every function registered without -l (in any file): for what
+#       a whole repo shares (_repos.zsh), so a completion file for one of its programs wins
 #
 # Shared parts for several completion files (as _gfx.zsh: gfx's devices, windows and options)
 # go in other _*.zsh files: they are sourced first, before the completion files.
@@ -66,6 +69,7 @@ typeset -gA _custom_completion_funcs
 typeset -gA _custom_completion_cache
 typeset -gi _custom_completion_forced=0
 typeset -gA _custom_completion_launchers
+typeset -gA _custom_completion_last_launchers
 typeset -gA _custom_completion_launcher_orig
 
 # custom_completion_register <function> <command>...
@@ -90,23 +94,32 @@ _custom_completion_dispatch() {
     fi
 }
 
-# custom_completion_launcher <function> <command>...
+# custom_completion_launcher [-l] <function> <command>...
 custom_completion_launcher() {
+    local -i last=0
+    if [[ $1 == -l ]]; then
+        last=1
+        shift
+    fi
     local fn=$1 cmd
     shift
     for cmd in "$@"; do
-        if [[ -z ${_custom_completion_launchers[$cmd]} ]]; then
+        if [[ -z ${_custom_completion_launchers[$cmd]}${_custom_completion_last_launchers[$cmd]} ]]; then
             _custom_completion_launcher_orig[$cmd]=${_comps[$cmd]:-_default}
             compdef _custom_completion_launch $cmd
         fi
-        _custom_completion_launchers[$cmd]+=" $fn"
+        if (( last )); then
+            _custom_completion_last_launchers[$cmd]+=" $fn"
+        else
+            _custom_completion_launchers[$cmd]+=" $fn"
+        fi
     done
 }
 
 _custom_completion_launch() {
     local cmd=${words[1]:t} fn
     if [[ $CUSTOM_COMPLETION_AUTO == true ]] || (( _custom_completion_forced )); then
-        for fn in ${=_custom_completion_launchers[$cmd]}; do
+        for fn in ${=_custom_completion_launchers[$cmd]} ${=_custom_completion_last_launchers[$cmd]}; do
             $fn "$@" && return 0
         done
     fi

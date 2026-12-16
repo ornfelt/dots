@@ -1,0 +1,138 @@
+# The scripts of the Android apps in {code_root_dir}/dev/java/my_java/2026: the python ones (sync the
+# sources, push or host the assets) are read from their source, the shell ones are here.
+#
+#   ClaudeHooks, DeviceInfo, PcRemote     scripts/build_install.sh
+#   PcRemote                              push_config.py, pull_config.py
+#   skyalign-android                      desktop/build.sh, bake_assets.py, compile_shaders.py,
+#                                         fetch_object_info.py, sync_sources.py, tools/fetch_*_golden.py
+#   blackhole, collision, gfx, m2-obj, solar-system, wc, wmo-obj (-android)
+#                                         sync_sources.py / sync_gfx.py, push_*.py, host_*.py,
+#                                         verify_shaders.py
+
+# --- build_install.sh ----------------------------------------------------------------------------
+
+_android_build_install() {
+    local -a specs=()
+    case $words[1] in
+        */ClaudeHooks/*) specs=(
+            '--no-ntfy[build without the ntfy transport]'
+            '--no-lan[build without the LAN transport and discovery]'
+        ) ;;
+        */PcRemote/*) specs=(
+            '--no-ntfy[build without the ntfy transport and the reply listener]'
+            '--no-tailscale[build without the tailscale transport]'
+            '--no-replies[build without the reply listener]'
+        ) ;;
+        */DeviceInfo/*) specs=('--no-vulkan-native[build without the native Vulkan part]') ;;
+    esac
+    _arguments $specs \
+        '(-p --project 1)'{-p,--project}'[the project dir (default the script'\''s own)]:dir:_files -/' \
+        '(-v --variant)'{-v,--variant}'[the build variant]:variant:(debug release)' \
+        '(-s --serial)'{-s,--serial}'[the adb serial of the device]:serial:' \
+        '(-n --no-install)'{-n,--no-install}'[build only]' \
+        '(-d --debug)'{-d,--debug}'[print the commands instead of running them]' \
+        '(- *)'{-h,--help}'[print the help]' \
+        '(-p --project)1:project dir:_files -/'
+}
+custom_completion_script _android_build_install {ClaudeHooks,DeviceInfo,PcRemote}/scripts/build_install.sh
+
+# --- the python scripts --------------------------------------------------------------------------
+
+# the dirs and files are optional values with no hint of it in the parser
+_android_py() {
+    _py_argparse directory='_files -/' --dir='_files -/' --project='_files -/' --shaders='_files -/' \
+        --shaders-vk='_files -/' --assets='_files -/' --resources='_files -/' --stb='_files -/' \
+        --client-root='_files -/' --gfx-dir='_files -/' --jks-dir='_files -/' --overlay='_files -/' \
+        target='_files -/' --source='_files -/' --wc='_files -/' --pc='_files -/' --pull='_files -/' \
+        --nav-root='_files -/' --notes='_files -/' '--dll=_files -g "*.(dll|so)"' \
+        'dll_path=_files -g "*.(dll|so)"' --from=_files --output=_files \
+        '--host=(0.0.0.0 127.0.0.1)' "$@"
+}
+
+_android_verify_shaders() {
+    # --dir has choices of its own there
+    _android_py --dir= '--ext=(.glsl .vert .frag .gfxs .spv)'
+}
+
+_android_host_gameplay() {
+    _android_py '--maps=_android_map_ids'
+}
+
+_android_map_ids() {
+    compset -P '*,'
+    _wow_map_ids
+}
+
+custom_completion_script _android_py \
+    {blackhole,collision,m2-obj,solar-system,wc,wmo-obj}-android/sync_sources.py \
+    {blackhole,solar-system}-android/push_assets.py gfx-android/sync_gfx.py \
+    collision-android/host_wctris.py m2-obj-android/host_obj.py wmo-obj-android/host_wmo.py \
+    wc-android/{host_wow,push_wow}.py PcRemote/{push,pull}_config.py
+custom_completion_script _android_host_gameplay wc-android/host_gameplay.py
+custom_completion_script _android_verify_shaders wc-android/verify_shaders.py
+
+# --- skyalign-android ----------------------------------------------------------------------------
+
+_skyalign_build() {
+    _arguments \
+        '(1)--build-dir[the build dir (default build/desktop)]:dir:_files -/' \
+        '--config[the build configuration (default Release)]:config:(Release Debug RelWithDebInfo)' \
+        '--render[the render backend (default gfx)]:backend:(gfx stel)' \
+        '--window[the window backend (default glfw)]:backend:(glfw sdl)' \
+        '--device[the gfx device (default gl3)]:device:(gl3 gl4 vk)' \
+        '--no-camera[build without the camera]' \
+        '--de440[build with the DE440 ephemeris]' \
+        '--online[build with the online features]' \
+        '--no-vk[build without the vk shaders]' \
+        '--sync[sync the Stellarium sources first]' \
+        '--test[run the tests after the build]' \
+        '--run[start the app after the build]' \
+        '--clean[wipe the build dir first]' \
+        '--show-cmd[print the commands instead of running them]' \
+        '(-n --dry-run)'{-n,--dry-run}'[print what would run]' \
+        '(- *)'{-h,--help}'[print the help]' \
+        '(--build-dir)1:build dir:_files -/'
+}
+
+_skyalign_py() {
+    _py_argparse stellarium_pos='_files -/' --stellarium='_files -/' --wow-client='_files -/' \
+        out_pos='_files -/' --out='_files -/' --out-dir='_files -/' --cache='_files -/' \
+        dir_pos='_files -/' --dir='_files -/' --list=_files --tool=_files --solver-tool=_files "$@"
+}
+
+# reply = the keys of the dict NAME, a constant as the string it holds
+_skyalign_keys_read() {
+    local line key
+    local -a lines match mbegin mend keys=()
+    _py_block $1 $2
+    lines=("${(@)reply[2,-1]}")
+    for line in "${(@)lines}"; do
+        if [[ $line =~ '^    "([^"]+)": ' ]]; then
+            keys+=($match[1])
+        elif [[ $line =~ '^    ([A-Z_]+): ' ]]; then
+            key=${(M)${(f)"$(<$2)"}:#$match[1] = \"*\"}
+            keys+=(${${key#*\"}%\"*})
+        fi
+    done
+    reply=($keys)
+}
+
+_skyalign_comma_keys() {
+    local -a reply
+    [[ -r $words[1] ]] || return 1
+    custom_completion_cached "skyalign keys $2 $words[1]" $words[1] -- _skyalign_keys_read $2 $words[1]
+    _runner_comma_list keys $1 ${^reply}:
+}
+
+_skyalign_bake() { _skyalign_py '--only=_skyalign_comma_keys stage STAGES' }
+_skyalign_objects() { _skyalign_py '--groups=_gfx_comma_names group GROUPS' }
+_skyalign_horizons() { _skyalign_py '--bodies=_skyalign_comma_keys body BODIES' }
+_skyalign_shaders() { _skyalign_py '--only=_files -g "*.gfxs"' }
+
+custom_completion_script _skyalign_build skyalign-android/desktop/build.sh
+custom_completion_script _skyalign_bake skyalign-android/bake_assets.py
+custom_completion_script _skyalign_objects skyalign-android/fetch_object_info.py
+custom_completion_script _skyalign_horizons skyalign-android/tools/fetch_horizons_golden.py
+custom_completion_script _skyalign_shaders skyalign-android/compile_shaders.py
+custom_completion_script _skyalign_py skyalign-android/sync_sources.py \
+    skyalign-android/tools/fetch_star_golden.py

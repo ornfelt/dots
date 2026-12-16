@@ -12,6 +12,9 @@
 #   _runner_python <root> <app function> <script>   python main.py <app args>
 #   _runner_python_named <root> <app function> <script>   only python ...<script> <app args>: one
 #                                          script of a dir (the others keep python's completion)
+#   _runner_npm <root> <app function>      npm run <script> [-- <app args>], npm start / test: the
+#                                          scripts of package.json. The app function finds the name of
+#                                          the script in $_runner_npm_script (a package has several)
 #   _runner_script <root> <app function> <_arguments spec>...   a build script, the app after --
 #
 # Each returns 1 when the line is not its own (another verb: cargo test, dotnet new, ...). A
@@ -279,6 +282,49 @@ _runner_python_named() {
     done
     (( split )) && [[ ${${(Q)words[split]}:t} == $script ]] || return 1
     _runner_app $app $_runner_root $split
+    return 0
+}
+
+# --- npm -----------------------------------------------------------------------------------------
+
+# reply = package.json's "scripts", the command as the description
+_runner_npm_scripts_read() {
+    local line match mbegin mend
+    local -i inside=0
+    reply=()
+    for line in "${(@f)$(<$1)}"; do
+        if (( ! inside )); then
+            [[ $line == *'"scripts"'*'{'* ]] && inside=1
+        elif [[ $line =~ '^[[:space:]]*}' ]]; then
+            break
+        elif [[ $line =~ '^[[:space:]]*"([^"]+)":[[:space:]]*"(.*)",?[[:space:]]*$' ]]; then
+            reply+=("${match[1]//:/\\:}:$match[2]")
+        fi
+    done
+}
+
+_runner_npm() {
+    local _runner_root=$1 app=$2
+    local -i at split=${words[(i)--]}
+    (( CURRENT > 2 )) || return 1
+    case $words[2] in
+        run|run-script) at=3 ;;
+        start|test) at=2 ;;
+        *) return 1 ;;
+    esac
+    if (( split < CURRENT )); then
+        (( split > at )) || return 1
+        local _runner_npm_script=$words[at]
+        _runner_app $app $_runner_root $split
+    elif (( CURRENT == at )); then
+        local -a reply scripts
+        custom_completion_cached "npm scripts $_runner_root" $_runner_root/package.json -- \
+            _runner_npm_scripts_read $_runner_root/package.json
+        scripts=($reply)
+        _describe -V -t scripts 'package.json script' scripts
+    else
+        _runner_separator
+    fi
     return 0
 }
 

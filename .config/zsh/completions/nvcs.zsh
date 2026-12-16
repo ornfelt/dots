@@ -2,6 +2,7 @@
 # builds it when needed. The options mirror src/nvcs/Cli.cs.
 #
 #   nvcs <Tab>                      the files here
+#   dotnet run --project src/nvcs -- --<Tab>    the same options
 
 _nvcs() {
     if [[ $PREFIX == +* ]]; then
@@ -26,3 +27,6 @@ _nvcs_configs() {
 
 custom_completion_script _nvcs my_scripts/2025/nvcs.sh
 custom_completion_register _nvcs nvcs
+
+_nvcs_launch() { _gfx_projects_launch 'dotnet|nvcs.csproj|/nvcs/src/nvcs|_nvcs' }
+custom_completion_launcher _nvcs_launch dotnet

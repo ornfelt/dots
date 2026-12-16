@@ -4,7 +4,8 @@
 #   _gfx_projects_launch <project>...     hands the line to the runner (_runners.zsh) of the project
 #                                         it is in; a project is
 #                                         '<command>|<a file at its root>|<the end of its path>|<app function>'
-#                                         with the commands dotnet, go, cargo and build.sh (java)
+#                                         with the commands dotnet, go, cargo, npm and build.sh (java);
+#                                         it works for the projects of the other repos too
 #   _gfx_java_build <root> <app function>   a java project's build.sh: the options its source tests,
 #                                         the app's args after -- (an option it does not know goes to
 #                                         the app without -- too)
@@ -33,6 +34,7 @@ _gfx_projects_launch() {
             dotnet) _runner_dotnet $root $fields[4] ;;
             go) _runner_go $root $fields[4] ;;
             cargo) _runner_cargo $root $fields[4] ;;
+            npm) _runner_npm $root $fields[4] ;;
             build.sh) _gfx_java_build $root $fields[4] ;;
         esac
         return

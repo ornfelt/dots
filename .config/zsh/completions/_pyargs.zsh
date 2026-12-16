@@ -24,14 +24,15 @@ typeset -ga _show_cmd_specs=(
 )
 typeset -ga _py_help_spec=('(- *)'{-h,--help}'[print the help]')
 
-# reply = the lines of NAME's table in the file, from NAME = to the bracket that closes it
+# reply = the lines of NAME's table in the file, from NAME = (or NAME: type =) to the bracket that
+# closes it
 _py_block() {
     local line open close
     local -i depth=0 inside=0
     reply=()
     for line in "${(@f)$(<$2)}"; do
         if (( ! inside )); then
-            [[ $line == $1' = '[\(\[\{]* ]] || continue
+            [[ $line == $1(|:*)' = '[\(\[\{]* ]] || continue
             inside=1
         fi
         reply+=("$line")
@@ -102,10 +103,13 @@ _list_option() {
 #                                  script), files or dirs by the name and the help of the option. An
 #                                  _arguments action given here wins:
 #                                      _py_argparse '--device=_gfx_devices jkg' 'shader=(a b)'
-#                                  Not for subparsers
+#                                  Not for subparsers.
+#                                  Another language's parser (_csargs.zsh): -r <reader> reads the sources
+#                                  in place of _py_argparse_read, -a <spec> is one more _arguments spec
 
 # reply = a line per argument: o (option) / p (positional), its names, its value (- none, 1 one,
-# + several), repeatable (*), the value's name, the action, the help; separated by \x1f
+# + several), repeatable (*), the value's name, the action, the help; separated by \x1f. An eighth
+# field n: the value is only read from the next word (no --x=value, no -xvalue)
 _py_argparse_read() {
     reply=("${(@f)$(python3 -I -S - "$1" 2>/dev/null <<'PY'
 import ast, re, sys
@@ -135,6 +139,8 @@ def words(node, depth=0):
         return words(node.left, depth + 1) + words(node.right, depth + 1)
     if isinstance(node, ast.Call) and node.args and getattr(node.func, "id", "") in ("sorted", "list", "tuple", "set"):
         return words(node.args[0], depth + 1)
+    if isinstance(node, ast.Call) and getattr(node.func, "attr", "") == "keys":
+        return words(node.func.value, depth + 1)
     return []
 
 
@@ -214,10 +220,14 @@ _py_argparse() {
     local -a reply fields names specs=() lists=()
     local -A actions=() list_actions=() list_labels=()
     local -a sources=() lines=()
-    local line override name action help value source REPLY
+    local line override name action help value source reader=_py_argparse_read REPLY
     local -i positional=0
-    while [[ $1 == -f ]]; do
-        sources+=($2)
+    while [[ $1 == -[fra] ]]; do
+        case $1 in
+            -f) sources+=($2) ;;
+            -r) reader=$2 ;;
+            -a) specs+=("$2") ;;
+        esac
         shift 2
     done
     (( $#sources )) || sources=($words[1])
@@ -226,7 +236,7 @@ _py_argparse() {
     done
     for source in $sources; do
         [[ -r $source ]] || { _default; return }
-        custom_completion_cached "py argparse $source" $source -- _py_argparse_read $source
+        custom_completion_cached "py argparse $source" $source -- $reader $source
         lines+=($reply)
     done
     for line in $lines; do
@@ -261,6 +271,8 @@ _py_argparse() {
         for name in $names; do
             if [[ $fields[3] == - ]]; then
                 specs+=("${exclude}${name}[${help:-option}]")
+            elif [[ $fields[8] == n ]]; then
+                specs+=("${exclude}${name}[${help:-$fields[5]}]:${fields[5]//:/\\:}:$value")
             elif [[ $name == --* ]]; then
                 specs+=("${exclude}${name}=[${help:-$fields[5]}]:${fields[5]//:/\\:}:$value")
             else
@@ -272,5 +284,9 @@ _py_argparse() {
         _py_argparse_values "${list_labels[$REPLY]}" "${list_actions[$REPLY]}"
         return
     fi
-    _arguments -s $specs $_py_help_spec
+    if [[ $reader == _py_argparse_read ]]; then
+        _arguments -s $specs $_py_help_spec
+    else
+        _arguments $specs
+    fi
 }
