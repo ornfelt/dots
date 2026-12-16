@@ -82,7 +82,7 @@ _utils_nodes_files() {
     _alternative 'nodes:node file:compadd -f -a files' 'files:node file:_files -g "*.txt"'
 }
 
-# [file] [map id]; the C# one takes the map id first when it reads the db (UseDb), and only bfs.py
+# [file] [map id]; the C# one takes the map id alone too when it reads the db (UseDb), and only bfs.py
 # has an option
 _utils_nodes() {
     local REPLY

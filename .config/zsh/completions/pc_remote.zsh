@@ -100,7 +100,7 @@ _pc_remote_send() {
     _arguments \
         '(-a --action 1)'{-a+,--action=}'[the action, as the positional]:action:_pc_remote_send_actions' \
         '(-t --target)'{-t+,--target=}'[which PC (with --lan\: the bridge)]:pc:_pc_datasync_pcs' \
-        '--lan=[a pc_remote_lan.py PC at this LAN address (ip or ip\:port), bridged by --target]:address:(192.168.1.)' \
+        '--lan=[a pc_remote_lan.py PC at this LAN address (ip or ip\:port), bridged by --target]:address (pc_remote_lan.py --status prints it):' \
         '--lan-name=[--lan\: its computer name (default\: its LAN address)]:name:' \
         '--no-enter[text\: no Enter after it]' \
         '(-k --key)'{-k+,--key=}'[key\: its name]:key:_pc_remote_keys' \
@@ -161,7 +161,7 @@ _pc_remote_versions() {
         '*'{-p+,--pc=}'[only this PC, as the positional (repeatable)]:pc:_pc_datasync_pcs' \
         '--no-fetch[compare with origin/main as last fetched here]' \
         '--via=[the transport]:transport:((both\:"tailscale, then ntfy for the rest (the default)" tailscale\:tailscale ntfy\:ntfy))' \
-        '*--lan=[also the pc_remote_lan.py PC at this LAN address (ip or ip\:port), through --bridge]:address:(192.168.1.)' \
+        '*--lan=[also the pc_remote_lan.py PC at this LAN address (ip or ip\:port), through --bridge]:address (pc_remote_lan.py --status prints it):' \
         '--lan-name=[--lan\: its computer name (default\: its LAN address)]:name:' \
         '--bridge=[--lan\: the PC that forwards to it]:pc:_pc_datasync_pcs' \
         '--restart[then Pull notes + restart on every PC that needs it (asks first)]' \

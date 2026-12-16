@@ -39,8 +39,8 @@ _acore_db_setup_dirs() {
 
 _acore_db_setup() {
     _arguments \
-        '(1 --path)--repo=[azerothcore checkout holding data/sql/create (named form of the positional)]:repo:_acore_db_setup_dirs' \
-        '(1 --repo)--path=[same as --repo]:repo:_acore_db_setup_dirs' \
+        '(1 --path)--repo=[azerothcore checkout holding data/sql/create (named form of the positional)]:repo: _acore_db_setup_dirs' \
+        '(1 --repo)--path=[same as --repo]:repo: _acore_db_setup_dirs' \
         '--recreate[drop and recreate the databases (falls back to create when none exist)]' \
         '--playerbot-updates[manually import the mod-playerbots base sql into acore_characters / acore_world]' \
         '(--playerbot-exclude)--playerbot-include[register the mod-playerbots sql dirs in updates_include (not for the C++ playerbots worldserver)]' \
@@ -54,7 +54,7 @@ _acore_db_setup() {
         '--show-cmd[print the equivalent mysql commands instead of running them]' \
         '--cmd-shell=[the shell for --show-cmd]:shell:((bash\:"bash (the default elsewhere)" powershell\:"PowerShell (the default on Windows)"))' \
         $_py_help_spec \
-        '(--repo --path)1:azerothcore checkout:_acore_db_setup_dirs'
+        '(--repo --path)1:azerothcore checkout: _acore_db_setup_dirs'
 }
 
 custom_completion_script _acore_db_setup sql/wow/auto_create/acore_db_setup.py
