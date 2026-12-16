@@ -172,7 +172,7 @@ local function SqlExecCommand()
         formatted_args
       )
     else
-      cmd = string.format('sh "%s" %s', executable, formatted_args)
+      cmd = string.format('bash "%s" %s', executable, formatted_args)
     end
     dprint("[SqlExec] java mode: running cmd: " .. cmd)
   elseif sql_exec_lang == "python" then
