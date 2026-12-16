@@ -4,9 +4,8 @@
 # same names with other args, so an exe completes only inside one of the projects below (or with a
 # path into it on the line).
 #
-#   _cmangos_apps        exe / package name -> its function
-#   _cmangos_project     REPLY = the root of the CMaNGOS port of the line, _cmangos_found = its path
-#                        under code_root_dir; returns 1 outside them
+#   _cmangos_apps        <exe or package>=<its function>
+#   _cmangos_projects    the table for custom_completion_project (_lib.zsh)
 #
 # --s takes run / stop here, run / install / uninstall on Windows.
 
@@ -17,16 +16,6 @@ typeset -gA _cmangos_projects=(
     dev/rs/mangos-classic-rs 'contrib/mmap/Cargo.toml crates/mangosd/src/mangos_soap.rs'
     dev/rs/mangos-tbc-rs 'contrib/mmap/Cargo.toml crates/mangosd/src/ma_ngo_ssoap.rs'
 )
-
-typeset -g _cmangos_found
-
-_cmangos_project() {
-    for _cmangos_found in ${(k)_cmangos_projects}; do
-        custom_completion_root -m $_cmangos_found ${=_cmangos_projects[$_cmangos_found]} && return 0
-    done
-    _cmangos_found=
-    return 1
-}
 
 _cmangos_mangosd() {
     _arguments \
@@ -68,31 +57,11 @@ _cmangos_vmap_assembler() {
         '2:vmap dest dir:_files -/'
 }
 
-# The maps of the client worth a Tab (several may be given): the TBC ones only in a TBC project
+# The maps of the client (several may be given): the TBC ones only in a TBC project
 _cmangos_maps() {
-    local -a values=(
-        '0:Eastern Kingdoms' '1:Kalimdor' '30:Alterac Valley' '489:Warsong Gulch' '529:Arathi Basin'
-        '33:Shadowfang Keep' '34:The Stockade' '36:The Deadmines' '43:Wailing Caverns'
-        '47:Razorfen Kraul' '48:Blackfathom Deeps' '70:Uldaman' '90:Gnomeregan'
-        '109:The Sunken Temple' '129:Razorfen Downs' '189:Scarlet Monastery' "209:Zul'Farrak"
-        '229:Blackrock Spire' '230:Blackrock Depths' '289:Scholomance' '329:Stratholme'
-        '349:Maraudon' '389:Ragefire Chasm' '429:Dire Maul' "249:Onyxia's Lair" "309:Zul'Gurub"
-        '409:Molten Core' '469:Blackwing Lair' "509:Ruins of Ahn'Qiraj" "531:Temple of Ahn'Qiraj"
-        '533:Naxxramas' '369:Deeprun Tram'
-    )
-    local -a tbc_values=(
-        '530:Outland' '269:The Black Morass' '560:Old Hillsbrad Foothills' '543:Hellfire Ramparts'
-        '542:The Blood Furnace' '540:The Shattered Halls' '547:The Slave Pens' '546:The Underbog'
-        '545:The Steamvault' '557:Mana-Tombs' '558:Auchenai Crypts' '556:Sethekk Halls'
-        '555:Shadow Labyrinth' '554:The Mechanar' '553:The Botanica' '552:The Arcatraz'
-        "585:Magisters' Terrace" '532:Karazhan' "565:Gruul's Lair" "544:Magtheridon's Lair"
-        '548:Serpentshrine Cavern' '550:Tempest Keep' '534:Hyjal Summit' '564:Black Temple'
-        "568:Zul'Aman" '580:Sunwell Plateau' '566:Eye of the Storm' '559:Nagrand Arena'
-        "562:Blade's Edge Arena" '572:Ruins of Lordaeron'
-    )
-    local REPLY
-    _cmangos_project && [[ $_cmangos_found == *-tbc-* ]] && values+=($tbc_values)
-    _describe -t maps 'map id' values
+    local REPLY expansion=classic
+    custom_completion_project _cmangos_projects && [[ $custom_completion_found == *-tbc-* ]] && expansion=tbc
+    _wow_maps $expansion
 }
 
 _cmangos_movemapgen() {
@@ -113,25 +82,12 @@ _cmangos_movemapgen() {
         '(- *)'{-\?,-h}'[print the usage]'
 }
 
-typeset -gA _cmangos_apps=(
-    mangosd _cmangos_mangosd
-    realmd _cmangos_realmd
-    ad _cmangos_ad
-    vmap_extractor _cmangos_vmap_extractor
-    vmap_assembler _cmangos_vmap_assembler
-    MoveMapGen _cmangos_movemapgen
+typeset -ga _cmangos_apps=(
+    mangosd=_cmangos_mangosd
+    realmd=_cmangos_realmd
+    ad=_cmangos_ad
+    vmap_extractor=_cmangos_vmap_extractor
+    vmap_assembler=_cmangos_vmap_assembler
+    MoveMapGen=_cmangos_movemapgen
 )
-
-# An exe: its own function inside a project, the plain completion elsewhere
-_cmangos_exe() {
-    local REPLY name=${${words[1]:t}%.exe}
-    _cmangos_project || { _default "$@"; return }
-    ${_cmangos_apps[$name]}
-}
-
-() {
-    local name
-    for name in ${(k)_cmangos_apps}; do
-        custom_completion_register _cmangos_exe $name $name.exe
-    done
-}
+custom_completion_project_exes _cmangos_projects $_cmangos_apps

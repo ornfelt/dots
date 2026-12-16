@@ -35,6 +35,14 @@
 #       $code_root_dir fallback - for an exe with a common name (client, explorer), whose
 #       function falls back to _default outside its project:
 #           custom_completion_root -m $dir $markers || { _default "$@"; return }
+#   custom_completion_project <table>
+#       custom_completion_root -m for several projects: <table> is the name of an assoc array, the
+#       dir under $code_root_dir -> its markers. REPLY = the root of the project the line is in,
+#       $custom_completion_found = its dir in the table; returns 1 outside them
+#   custom_completion_project_exes <table> <exe>=<function>...
+#       exes whose names other projects build too, with other args (mangosd, realmd): they complete
+#       inside the table's projects. Any number of tables can have the same exe; outside all of them
+#       the files are completed
 #   _custom_completion_cache   an assoc array for values worth keeping between Tabs
 #
 # Launchers - the commands that run an app without its exe (dotnet run, cargo run, go run,
@@ -52,6 +60,9 @@
 #   custom_completion_launcher -p <function> <pattern>...
 #       the same for every command whose name matches the pattern ('*.sh'), asked after those of its
 #       name
+#
+# While the files load, the commands are only collected: one compdef at the end of this file
+# registers them all (one call per command took most of the loading time).
 #
 # Shared parts for several completion files (as _gfx.zsh: gfx's devices, windows and options)
 # go in other _*.zsh files: they are sourced first, before the completion files.
@@ -75,6 +86,12 @@ typeset -gA _custom_completion_launchers
 typeset -gA _custom_completion_last_launchers
 typeset -gA _custom_completion_launcher_orig
 typeset -gA _custom_completion_pattern_launchers
+typeset -g custom_completion_found
+typeset -gA _custom_completion_exe_tables
+typeset -gA _custom_completion_exe_funcs
+typeset -gi _custom_completion_loading=1
+typeset -ga _custom_completion_pending_commands=()
+typeset -ga _custom_completion_pending_launchers=()
 
 # custom_completion_register <function> <command>...
 custom_completion_register() {
@@ -83,7 +100,11 @@ custom_completion_register() {
     for cmd in "$@"; do
         _custom_completion_funcs[$cmd]=$fn
     done
-    compdef _custom_completion_dispatch "$@"
+    if (( _custom_completion_loading )); then
+        _custom_completion_pending_commands+=("$@")
+    else
+        compdef _custom_completion_dispatch "$@"
+    fi
 }
 
 # Every registered command completes through here: its function when the auto completion is on
@@ -119,8 +140,7 @@ custom_completion_launcher() {
     shift
     for cmd in "$@"; do
         if [[ -z ${_custom_completion_launchers[$cmd]}${_custom_completion_last_launchers[$cmd]} ]]; then
-            _custom_completion_launcher_orig[$cmd]=${_comps[$cmd]:-_default}
-            compdef _custom_completion_launch $cmd
+            _custom_completion_pending_launchers+=($cmd)
         fi
         if (( last )); then
             _custom_completion_last_launchers[$cmd]+=" $fn"
@@ -128,6 +148,22 @@ custom_completion_launcher() {
             _custom_completion_launchers[$cmd]+=" $fn"
         fi
     done
+    (( _custom_completion_loading )) || _custom_completion_flush
+}
+
+# The collected commands to compdef. A launcher keeps what its command had, so a command that is
+# registered too completes by that when no launcher takes the line
+_custom_completion_flush() {
+    local cmd
+    (( $#_custom_completion_pending_commands )) &&
+        compdef _custom_completion_dispatch $_custom_completion_pending_commands
+    for cmd in $_custom_completion_pending_launchers; do
+        _custom_completion_launcher_orig[$cmd]=${_comps[$cmd]:-_default}
+    done
+    (( $#_custom_completion_pending_launchers )) &&
+        compdef _custom_completion_launch $_custom_completion_pending_launchers
+    _custom_completion_pending_commands=()
+    _custom_completion_pending_launchers=()
 }
 
 _custom_completion_launch() {
@@ -190,6 +226,40 @@ custom_completion_root() {
     return 1
 }
 
+# custom_completion_project <table>: REPLY = the root, custom_completion_found = the dir
+custom_completion_project() {
+    local -A projects=("${(@Pkv)1}")
+    for custom_completion_found in ${(k)projects}; do
+        custom_completion_root -m $custom_completion_found ${=projects[$custom_completion_found]} && return 0
+    done
+    custom_completion_found=
+    return 1
+}
+
+# custom_completion_project_exes <table> <exe>=<function>...
+custom_completion_project_exes() {
+    local table=$1 entry name
+    shift
+    for entry in "$@"; do
+        for name in ${entry%%=*}{,.exe}; do
+            [[ -n ${_custom_completion_exe_tables[$name]} ]] ||
+                custom_completion_launcher _custom_completion_project_exe $name
+            _custom_completion_exe_tables[$name]+=" $table"
+            _custom_completion_exe_funcs[$table/$name]=${entry#*=}
+        done
+    done
+}
+
+_custom_completion_project_exe() {
+    local REPLY name=${words[1]:t} table
+    for table in ${=_custom_completion_exe_tables[$name]}; do
+        custom_completion_project $table || continue
+        ${_custom_completion_exe_funcs[$table/$name]}
+        return 0
+    done
+    return 1
+}
+
 # A wrapper's line: the script and its args, completed as if the script were the command
 (( $#CUSTOM_COMPLETION_WRAPPERS )) && compdef _precommand $CUSTOM_COMPLETION_WRAPPERS
 
@@ -211,3 +281,5 @@ for _custom_completion_file in $_custom_completion_dir/_*.zsh(N) $_custom_comple
     source $_custom_completion_file || print -u2 "completions: ${_custom_completion_file:t} failed to load"
 done
 unset _custom_completion_file _custom_completion_dir
+_custom_completion_loading=0
+_custom_completion_flush

@@ -10,7 +10,7 @@
 
 _cmangos_rs_launch() {
     local REPLY
-    _cmangos_project && [[ $_cmangos_found == dev/rs/* ]] || return 1
+    custom_completion_project _cmangos_projects && [[ $custom_completion_found == dev/rs/* ]] || return 1
     _runner_cargo_workspace $REPLY mangosd mangosd=_cmangos_mangosd realmd=_cmangos_realmd \
         ad=_cmangos_ad move_map_gen:MoveMapGen=_cmangos_movemapgen \
         {vmap_extractor=_cmangos_vmap_extractor,vmap_assembler=_cmangos_vmap_assembler}

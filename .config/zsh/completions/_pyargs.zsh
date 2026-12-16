@@ -7,6 +7,9 @@
 #                                              (CHARTS, FORKS, KEYS)
 #   _py_table <NAME> <script>                  reply = those entries, as _describe takes them
 #   _py_words <description> <NAME> <script>    every string of a plain list (STEPS, SCOPES)
+#   _py_comma_words <description> <NAME>...    a comma separated list of the strings of one or more lists
+#                                              of the script words[1], however they are put together
+#                                              (constants, A + B, list(A), [name for name, _ in TABLE])
 #
 # In an _arguments spec they need a space before the name (':chart: _py_values chart CHARTS $file').
 #
@@ -85,6 +88,15 @@ _py_words() {
     _wanted -V values expl $1 compadd -- $reply
 }
 
+_py_comma_words() {
+    local descr=$1
+    local -a reply
+    shift
+    [[ -r $words[1] ]] || return 1
+    custom_completion_cached "py names $* $words[1]" $words[1] -- _py_argparse_read $words[1] "$@"
+    _runner_comma_list values $descr $reply
+}
+
 _list_option() {
     local -i at=$(( CURRENT - 1 ))
     REPLY=
@@ -109,9 +121,10 @@ _list_option() {
 
 # reply = a line per argument: o (option) / p (positional), its names, its value (- none, 1 one,
 # + several), repeatable (*), the value's name, the action, the help; separated by \x1f. An eighth
-# field n: the value is only read from the next word (no --x=value, no -xvalue)
+# field n: the value is only read from the next word (no --x=value, no -xvalue).
+# With more args than the file: the strings of those lists of the script, a line each
 _py_argparse_read() {
-    reply=("${(@f)$(python3 -I -S - "$1" 2>/dev/null <<'PY'
+    reply=("${(@f)$(python3 -I -S - "$@" 2>/dev/null <<'PY'
 import ast, re, sys
 
 tree = ast.parse(open(sys.argv[1], encoding="utf-8").read())
@@ -123,9 +136,29 @@ for node in tree.body:
             top[target.id] = node.value
 
 
+def picked(node, depth):
+    """The strings of [x for x in LIST if x not in OTHER] and [name for name, _ in TABLE]."""
+    loop = node.generators[0]
+    table, target = loop.iter, loop.target
+    while isinstance(table, ast.Name) and table.id in top:
+        table = top[table.id]
+    if isinstance(target, ast.Tuple):
+        columns = [getattr(column, "id", "") for column in target.elts]
+        if getattr(node.elt, "id", None) not in columns:
+            return []
+        at = columns.index(node.elt.id)
+        rows = [getattr(row, "elts", []) for row in getattr(table, "elts", [])]
+        return [w for row in rows if len(row) > at for w in words(row[at], depth + 1)]
+    left_out = set()
+    for test in loop.ifs:
+        if isinstance(test, ast.Compare) and isinstance(test.ops[0], (ast.NotIn, ast.NotEq)):
+            left_out.update(words(test.comparators[0], depth + 1))
+    return [w for w in words(table, depth + 1) if w not in left_out]
+
+
 def words(node, depth=0):
     """The strings (or numbers) of a list, tuple, set, dict's keys, or a name of one of those."""
-    if depth > 4 or node is None:
+    if depth > 8 or node is None:
         return []
     if isinstance(node, ast.Constant):
         return [] if node.value is None else [str(node.value)]
@@ -141,6 +174,8 @@ def words(node, depth=0):
         return words(node.args[0], depth + 1)
     if isinstance(node, ast.Call) and getattr(node.func, "attr", "") == "keys":
         return words(node.func.value, depth + 1)
+    if isinstance(node, (ast.ListComp, ast.SetComp, ast.GeneratorExp)):
+        return picked(node, depth)
     return []
 
 
@@ -162,6 +197,10 @@ def text(node, depth=0):
         return filled
     return "..."
 
+
+if len(sys.argv) > 2:
+    print("\n".join(dict.fromkeys(w for name in sys.argv[2:] for w in words(top.get(name)))))
+    sys.exit()
 
 DIRS = re.compile(r"(^|[-_ ])(dirs?|directory|folder|root)s?$", re.I)
 FILES = re.compile(r"(^|[-_ ])(files?|paths?|out|output|log|logs|exe|csv|json|script|image|png|prover|list)$", re.I)

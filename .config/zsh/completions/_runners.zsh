@@ -5,6 +5,11 @@
 #   _runner_dotnet <root> <app function>   dotnet run [-c ..] [-p:Prop=..] -- <app args>, dotnet
 #                                          build: -p: offers the properties the .csproj tests
 #                                          ('$(Name)' == 'true')
+#   _runner_dotnet_solution <root> <solution> <props file> <project>=<app function>...
+#                                          the same for a solution of several exes: --project with the
+#                                          solution's projects, -- the args of that project (else the
+#                                          cwd's), -p: the switches that the props file gives a default
+#                                          (<Name Condition="'$(Name)' == ''">default</Name>)
 #   _runner_cargo <root> <app function>    cargo run [--release] [--features ..] -- <app args>,
 #                                          cargo build: Cargo.toml's [features], comma separated
 #   _runner_cargo_workspace <root> <package> [<package or binary>=<app function>]...
@@ -13,7 +18,8 @@
 #                                          <package>, what cargo runs without -p), -- the args of the
 #                                          package or --bin on the line; also the aliases of
 #                                          .cargo/config.toml (cargo xtask = run -p xtask --). A
-#                                          binary named other than its package: <package>:<binary>=
+#                                          binary named other than its package: <package>:<binary>=;
+#                                          <package>= for a program without args
 #   _runner_go <root> <app function>       go run [-tags ..] . <app args>, go build: the tags of
 #                                          the //go:build lines
 #   _runner_python <root> <app function> <script>   python main.py <app args>
@@ -23,6 +29,12 @@
 #                                          scripts of package.json. The app function finds the name of
 #                                          the script in $_runner_npm_script (a package has several)
 #   _runner_script <root> <app function> <_arguments spec>...   a build script, the app after --
+#
+# And one exe of several programs, its first word picks one:
+#
+#   _runner_first_word <function> <word>=<function>:<description>...
+#                                          the args of the program named first; <function> completes
+#                                          the options without a name (''  the name must be given)
 #
 # Each returns 1 when the line is not its own (another verb: cargo test, dotnet new, ...). A
 # project's launcher function finds its root, then hands the line to its runner:
@@ -44,6 +56,27 @@ _runner_app() {
     $fn
 }
 
+_runner_first_word() {
+    local default=$1 entry word
+    local -a programs=()
+    shift
+    for entry in "$@"; do
+        word=${entry%%=*}
+        if (( CURRENT > 2 )) && [[ $words[2] == $word ]]; then
+            words=("$words[1]" "${(@)words[3,-1]}")
+            (( CURRENT-- ))
+            ${${entry#*=}%%:*}
+            return
+        fi
+        programs+=("$word:${entry#*:}")
+    done
+    if (( CURRENT == 2 )) && [[ -z $default || $PREFIX != -* ]]; then
+        _describe -t programs 'program' programs
+        return
+    fi
+    [[ -n $default ]] && $default
+}
+
 # -- after the launcher's options
 _runner_separator() {
     [[ $PREFIX == (|-|--) ]] || return
@@ -57,10 +90,10 @@ _runner_comma_list() {
     shift 2
     local -a values=("$@") given
     compset -P '*,'
-    given=(${(s:,:)IPREFIX})
+    given=(${(s:,:)IPREFIX##*=})
     local name
     for name in $given; do
-        values=(${values:#${name}:*})
+        values=(${values:#${name}(|:*)})
     done
     _describe -t $tag $descr values -q -S ,
 }
@@ -118,6 +151,112 @@ _runner_dotnet() {
     return 0
 }
 
+# reply = <Name>=<value>:default <default> of the props file's switches: the default, the other one of
+# true / false and ON / OFF, and what the projects test it for
+_runner_dotnet_switches_read() {
+    local props=$1 line name value default rest text= MATCH
+    local -i MBEGIN MEND
+    local -a values match mbegin mend
+    local pattern="<([A-Za-z0-9_]+) Condition=\"'[^']*' == ''\">([^<]*)</"
+    reply=()
+    for value in "$@"; do
+        text+=$(<$value)
+    done
+    for line in "${(@f)$(<$props)}"; do
+        [[ $line =~ $pattern ]] || continue
+        name=$match[1] default=$match[2]
+        case $default in
+            true|false) values=(true false) ;;
+            ON|OFF) values=(ON OFF) ;;
+            *)
+                values=($default) rest=$text
+                while [[ $rest =~ "'\\\$\\($name\\)' *[!=]= *'([A-Za-z0-9_-]+)'" ]]; do
+                    values+=($match[1])
+                    rest=${rest[MEND+1,-1]}
+                done ;;
+        esac
+        for value in ${(u)values}; do
+            reply+=("$name=$value:default $default")
+        done
+    done
+}
+
+_runner_dotnet_switches() {
+    local -a reply switches projects=($_runner_root/{*/,*/*/,*/*/*/}*.csproj(N))
+    [[ -r $_runner_props ]] || return 1
+    custom_completion_cached "dotnet switches $_runner_props" $_runner_props -- \
+        _runner_dotnet_switches_read $_runner_props $projects
+    switches=($reply)
+    _describe -t properties 'build switch' switches
+}
+
+# The project dirs, from the cwd when they are below it; $1: run offers only the ones with an exe (the
+# specs' space before the function: _arguments then adds no args of its own before $1)
+_runner_dotnet_projects() {
+    local file dir
+    local -a values=()
+    for file in $_runner_root/{*/,*/*/,*/*/*/}*.csproj(N); do
+        dir=${${file:h}#$PWD/}
+        if (( ${+_runner_apps[${file:t:r}]} )); then
+            values+=("${dir//:/\\:}:${file:t:r}")
+        elif [[ $1 != run ]]; then
+            values+=("${dir//:/\\:}:${file:t:r} (library)")
+        fi
+    done
+    [[ $1 == run ]] || values+=("${${_runner_solution#$PWD/}//:/\\:}:every project")
+    _describe -t projects 'project' values
+}
+
+# REPLY = the app dotnet run starts: the --project on the line's (a dir or a .csproj), else the cwd's
+_runner_dotnet_solution_app() {
+    local project=$PWD
+    local -i i
+    for (( i = 3; i < $1; i++ )); do
+        case $words[i] in
+            --project) project=${words[i+1]/#\~/$HOME} ;;
+            --project=*) project=${${words[i]#--project=}/#\~/$HOME} ;;
+        esac
+    done
+    local -a files=($project)
+    [[ $project == *.csproj ]] || files=($project/*.csproj(N))
+    REPLY=${_runner_apps[${files[1]:t:r}]}
+    [[ -n $REPLY ]]
+}
+
+_runner_dotnet_solution() {
+    local _runner_root=$1 _runner_solution=$1/$2 _runner_props=$1/$3 verb=$words[2] entry REPLY
+    local -A _runner_apps=()
+    [[ $verb == (run|build) ]] && (( CURRENT > 2 )) || return 1
+    for entry in "${@[4,-1]}"; do
+        _runner_apps[${entry%%=*}]=${entry#*=}
+    done
+    local -i split=${words[(i)--]}
+    if [[ $verb == run ]] && (( split < CURRENT )); then
+        _runner_dotnet_solution_app $split || return 1
+        _runner_app $REPLY $_runner_root $split
+        return 0
+    fi
+    shift words
+    (( CURRENT-- ))
+    local -a specs=(
+        '(-c --configuration)'{-c,--configuration}'[the build configuration]:configuration:(Debug Release)'
+        '*-p\:-[a build switch, -p Name=value]:switch:_runner_dotnet_switches'
+        '--no-restore[no restore before building]'
+        '(-v --verbosity)'{-v,--verbosity}'[the MSBuild verbosity]:verbosity:(q m n d diag)'
+    )
+    if [[ $verb == run ]]; then
+        specs+=(
+            '--project=[the project to run (default the cwd one)]:project: _runner_dotnet_projects run'
+            '--no-build[no build before running]'
+        )
+    else
+        specs+=('1:project: _runner_dotnet_projects build')
+    fi
+    _arguments -S $specs
+    [[ $verb == run ]] && _runner_separator
+    return 0
+}
+
 # --- cargo ---------------------------------------------------------------------------------------
 
 # Cargo.toml's [features] (default left out): name:its comment line above
@@ -147,11 +286,12 @@ _runner_cargo_features() {
     _runner_comma_list features 'feature' $values
 }
 
+# In a workspace they are in its own Cargo.toml, not in the package's
 _runner_cargo_profiles() {
     local -a values=('dev:the default (debug)' 'release:optimized')
-    local line
-    if [[ -f $_runner_root/Cargo.toml ]]; then
-        for line in "${(@f)$(<$_runner_root/Cargo.toml)}"; do
+    local line toml=${_runner_workspace:-$_runner_root}/Cargo.toml
+    if [[ -f $toml ]]; then
+        for line in "${(@f)$(<$toml)}"; do
             [[ $line =~ '^[[:space:]]*\[profile\.([A-Za-z0-9_-]+)\]' && $match[1] != (dev|release) ]] &&
                 values+=("$match[1]:Cargo.toml profile")
         done
@@ -195,7 +335,7 @@ _runner_cargo() {
     return 0
 }
 
-# reply = <name>:<dir> of the packages, up to three dirs down
+# reply = <name>:<dir> of the packages, up to three dirs down (the root's own: no dir)
 _runner_cargo_packages_read() {
     local toml line
     local -i in_package
@@ -208,7 +348,7 @@ _runner_cargo_packages_read() {
                 (( in_package )) && break
                 [[ $line == \[package\]* ]] && in_package=1
             elif (( in_package )) && [[ $line =~ '^name[[:space:]]*=[[:space:]]*"([^"]+)"' ]]; then
-                reply+=("$match[1]:${${toml:h}#$1/}")
+                reply+=("$match[1]:${${toml#$1/}%(/|)Cargo.toml}")
                 break
             fi
         done
@@ -235,6 +375,7 @@ _runner_cargo_packages() {
 
 _runner_cargo_workspace() {
     local root=$1 package=$2 name= entry package_app
+    local _runner_workspace=$root
     local -A apps=()
     local -a reply alias_words=() binaries=() _runner_packages
     local -i at split
@@ -266,10 +407,16 @@ _runner_cargo_workspace() {
         esac
     done
     if (( split < CURRENT )); then
-        _runner_app ${apps[${name:-$package}]:-_files} $root $split
+        name=${name:-$package}
+        if (( ${+apps[$name]} )) && [[ -z ${apps[$name]} ]]; then
+            _message 'no args'
+        else
+            _runner_app ${apps[$name]:-_files} $root $split
+        fi
         return 0
     fi
-    custom_completion_cached "cargo packages $root" $root/Cargo.toml $root/{crates,tools}(N/) -- \
+    custom_completion_cached "cargo packages $root" $root/Cargo.toml \
+        $root/{crates,tools,apps,contrib,modules,targets}(N/) -- \
         _runner_cargo_packages_read $root
     _runner_packages=($reply)
     entry=${_runner_packages[(r)${name:-$package}:*]:-${_runner_packages[(r)$package:*]}}

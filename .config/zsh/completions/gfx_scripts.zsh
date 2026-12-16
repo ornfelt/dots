@@ -273,6 +273,7 @@ custom_completion_script _gfx_sync_gfx gfx_dll/gfx/sync_gfx.sh voxel/sync_gfx.sh
 custom_completion_script _gfx_sync_dbg_shaders wow-rs-gfx/sync_dbg_shaders.sh
 custom_completion_script _gfx_generate_shaders \
     {double_slit,hud_debug,gfx_dll/cs,lrc/gfx,render_exported_{m2,wmo}_gfx,view_collision/gfx,wc_testing,wow-rs-gfx/src}/shaders{,_vk}/generate_shaders.sh \
+    space/cs/{BlackholeGfx,SolarSystemGfx}/shaders{,_vk}/generate_shaders.sh \
     wc_compiler_py/shader_scripts/generate_shaders.sh
 
 custom_completion_register _wc_compiler_app wc_compiler_cs wc_compiler_rs gfx_compiler_go
