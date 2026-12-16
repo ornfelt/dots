@@ -1,12 +1,14 @@
 # The scripts in {my_notes_path}/scripts/bg around pc_remote.py (the listener that takes commands from
 # the phone or another PC), pc_remote_lan.py (the listener for a PC with neither tailscale nor ntfy,
-# reached through a bridge) and wezterm's background worker; pc_datasync.py has its own file. The
+# reached through a bridge), pc_remote_versions.py (does every PC's listener run the latest code) and
+# wezterm's background worker; pc_datasync.py has its own file. The
 # actions, keys and tasks are read from the sources and the task table, never from a running listener,
 # and no helper reads a token or topic.
 #
 #   pc_remote_send.py <Tab>                 the actions and queries
 #   pc_remote_send.py notes_pull -t <Tab>   the PCs of pc_labels.txt
 #   pc_remote_lan.py --bind <Tab>           this PC's LAN addresses
+#   pc_remote_versions.py <Tab>             the PCs of pc_labels.txt
 #   pc_tasks.py claim <Tab>                 the forks and ports, as task keys
 
 _pc_remote_file=scripts/bg/pc_remote.py
@@ -152,6 +154,27 @@ _pc_remote_lan() {
         '(-d --debug)'{-d,--debug}'[print the commands that reach this listener, run nothing]' \
         '--cmd-shell=[the shell of --debug]:shell:(bash powershell)' \
         $_py_help_spec
+}
+
+_pc_remote_versions() {
+    _arguments \
+        '*'{-p+,--pc=}'[only this PC, as the positional (repeatable)]:pc:_pc_datasync_pcs' \
+        '--no-fetch[compare with origin/main as last fetched here]' \
+        '--via=[the transport]:transport:((both\:"tailscale, then ntfy for the rest (the default)" tailscale\:tailscale ntfy\:ntfy))' \
+        '*--lan=[also the pc_remote_lan.py PC at this LAN address (ip or ip\:port), through --bridge]:address:(192.168.1.)' \
+        '--lan-name=[--lan\: its computer name (default\: its LAN address)]:name:' \
+        '--bridge=[--lan\: the PC that forwards to it]:pc:_pc_datasync_pcs' \
+        '--restart[then Pull notes + restart on every PC that needs it (asks first)]' \
+        '(-y --yes)'{-y,--yes}'[--restart without asking]' \
+        '(-v --verbose)'{-v,--verbose}'[every differing file, the current PCs too]' \
+        '--json[the result as json]' \
+        '--timeout=[seconds per request]:seconds:(8 15 30)' \
+        '--ntfy-wait=[how long the ntfy answers are waited for]:seconds:(12 20 30)' \
+        '--no-color[plain output]' \
+        '(-d --debug)'{-d,--debug}'[print the equivalent commands and run nothing]' \
+        '--cmd-shell=[the shell of --debug]:shell:(bash powershell)' \
+        $_py_help_spec \
+        '*:pc:_pc_datasync_pcs'
 }
 
 _restart_pc_remote() {
@@ -301,6 +324,7 @@ _wez_bg_tasks() {
 custom_completion_script _pc_remote scripts/bg/pc_remote.py
 custom_completion_script _pc_remote_send scripts/bg/pc_remote_send.py
 custom_completion_script _pc_remote_lan scripts/bg/pc_remote_lan.py
+custom_completion_script _pc_remote_versions scripts/bg/pc_remote_versions.py
 custom_completion_script _restart_pc_remote scripts/bg/restart_pc_remote.py
 custom_completion_script _rotate_pc_remote_secrets scripts/bg/rotate_pc_remote_secrets.py
 custom_completion_script _pc_tasks scripts/bg/pc_tasks.py
