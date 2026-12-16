@@ -71,6 +71,12 @@ plus every launcher kind). Put a shared part (one family of apps, a server set, 
     path from the env var in a value helper.
   - Linux scripts under `$HOME/.local/bin/my_scripts/...` have no env var: `$HOME` paths are
     fine there.
+- **Nothing sensitive.** These files are pushed to git. Never write tokens, passwords, API keys,
+  local / tailnet IPs or other private info (MAC addresses, emails, SSIDs, ...) in a `.zsh` or
+  `.ps1` completion file, its comments and examples included. Loopback (`127.0.0.1`, `localhost`,
+  `0.0.0.0`) is fine. A helper that reads a conf, env file or env var at Tab time offers only
+  names (keys, PC names), never the secret values. Check each new or changed file for this before
+  committing.
 - **Common names.** An exe or script name that is not unique (`client`, `explorer`, `build`,
   `run`, `main`) completes only inside its project: `RequireRoot` (PowerShell), or
   `custom_completion_root -m ... || { _default "$@"; return }` (zsh). Launchers always do this:
