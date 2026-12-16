@@ -35,7 +35,7 @@ _check_custom_world_boss() {
         '--down=[the down script (default customWorldBoss-down.sql next to the up script)]:sql:_files -g "*.sql(-.)"' \
         '--world-db=[the world database (default acore_world)]:db:((acore_world\:"the acore world db (the default)"))' \
         '--no-live[skip the live world db and the server logs]' \
-        '--in-game[also spawn and check the creatures in game (wow_char_setup)]' \
+        '--in-game[also spawn the creatures and run .startevent / .stopevent in game (wow_char_setup; a WITH_LUA build)]' \
         '--char=[the character for --in-game (default jonas)]:character:_check_custom_world_boss_chars' \
         '--log-dir=[the worldserver'\''s log dir (default\: the newest Server.log of the acore builds)]:dir:_files -/' \
         '--config=[config.txt with the mysql root user]:file:_files' \
