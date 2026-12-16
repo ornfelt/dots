@@ -2,6 +2,8 @@
 # their own: asked last (custom_completion_launcher -l), so a file that knows more wins.
 #
 #   python x.py --<Tab>         the options of any script that uses argparse (_pyargs.zsh)
+#   ./x.sh --<Tab>              the options of any bash script with a loop over its args
+#   bash x.sh --<Tab>           (_shargs.zsh)
 #   dotnet run -- --<Tab>       the options that the project in the cwd or in --project tests in a
 #                               hand-written parser (_csargs.zsh)
 #
@@ -30,6 +32,31 @@ _repos_python_launch() {
     words=("$REPLY" "${(@)words[at+1,-1]}")
     (( CURRENT -= at - 1 ))
     _py_argparse
+    return 0
+}
+
+_repos_sh_launch() {
+    local REPLY text
+    local -a reply
+    local -i at=1
+    if (( ${_script_completion_interpreters[(Ie)${words[1]:t}]} )); then
+        # the script is the first bare word
+        for (( at = 2; at < CURRENT; at++ )); do
+            [[ $words[at] == -c ]] && return 1
+            [[ $words[at] == -* ]] || break
+        done
+    fi
+    (( at < CURRENT )) || return 1
+    _script_completion_path $words[at] ${at:#1}
+    [[ -f $REPLY && -r $REPLY ]] || return 1
+    text=$(<$REPLY)
+    [[ $text == *case\ *esac* && $text == (*\$\#*|*getopts*|*\$@*) ]] || return 1
+    # the key _py_argparse keeps them under
+    custom_completion_cached "py argparse $REPLY" $REPLY -- _sh_argparse_read $REPLY
+    [[ -n $reply ]] || return 1
+    words=("$REPLY" "${(@)words[at+1,-1]}")
+    (( CURRENT -= at - 1 ))
+    _sh_argparse
     return 0
 }
 
@@ -65,3 +92,5 @@ _repos_dotnet_launch() {
 
 custom_completion_launcher -l _repos_python_launch python python3 py
 custom_completion_launcher -l _repos_dotnet_launch dotnet
+custom_completion_launcher -l _repos_sh_launch bash sh zsh source .
+custom_completion_launcher -p _repos_sh_launch '*.sh'

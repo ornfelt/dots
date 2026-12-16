@@ -7,6 +7,13 @@
 #                                          ('$(Name)' == 'true')
 #   _runner_cargo <root> <app function>    cargo run [--release] [--features ..] -- <app args>,
 #                                          cargo build: Cargo.toml's [features], comma separated
+#   _runner_cargo_workspace <root> <package> [<package or binary>=<app function>]...
+#                                          the same in a workspace: -p / --package with its packages,
+#                                          --features those of the package on the line (else of
+#                                          <package>, what cargo runs without -p), -- the args of the
+#                                          package or --bin on the line; also the aliases of
+#                                          .cargo/config.toml (cargo xtask = run -p xtask --). A
+#                                          binary named other than its package: <package>:<binary>=
 #   _runner_go <root> <app function>       go run [-tags ..] . <app args>, go build: the tags of
 #                                          the //go:build lines
 #   _runner_python <root> <app function> <script>   python main.py <app args>
@@ -128,7 +135,10 @@ _runner_cargo_features() {
         if [[ $line =~ '^[[:space:]]*#[[:space:]]?(.*)$' ]]; then
             comment=${match[1]//:/\\:}
         elif [[ $line =~ '^[[:space:]]*([A-Za-z0-9_-]+)[[:space:]]*=' ]]; then
-            [[ $match[1] == default ]] || values+=("$match[1]:${comment:-feature}")
+            local name=$match[1]
+            # no comment above it: the one at the end of its line
+            [[ -z $comment && $line =~ '\][[:space:]]*#[[:space:]]*(.*)$' ]] && comment=${match[1]//:/\\:}
+            [[ $name == default ]] || values+=("$name:${comment:-feature}")
             comment=
         else
             comment=
@@ -149,8 +159,28 @@ _runner_cargo_profiles() {
     _describe -t profiles 'profile' values
 }
 
+# reply = the _arguments specs of cargo run / build
+_runner_cargo_specs() {
+    reply=(
+        '(-r --release --profile)'{-r,--release}'[the release profile]'
+        '(-r --release)--profile=[a build profile]:profile:_runner_cargo_profiles'
+        '(-F --features --all-features)'{-F+,--features=}'[Cargo.toml features, comma separated]:features:_runner_cargo_features'
+        '--no-default-features[without the default features]'
+        '(-F --features)--all-features[every feature]'
+        '--example=[an example target]:example:'
+        '--target=[the target triple]:triple:(x86_64-unknown-linux-gnu x86_64-pc-windows-msvc)'
+        '(-j --jobs)'{-j+,--jobs=}'[parallel jobs]:jobs:(1 4 8)'
+        '--manifest-path=[the Cargo.toml (default the cwd one)]:manifest:_files -g "*.toml"'
+        '(-q --quiet)'{-q,--quiet}'[no cargo output]'
+        '*'{-v,--verbose}'[more cargo output]'
+        '--locked[Cargo.lock as it is]'
+        '--offline[no network]'
+    )
+}
+
 _runner_cargo() {
     local _runner_root=$1 app=$2 verb=$words[2]
+    local -a reply
     [[ $verb == (run|build|r|b) ]] && (( CURRENT > 2 )) || return 1
     local -i split=${words[(i)--]}
     if [[ $verb == (run|r) ]] && (( split < CURRENT )); then
@@ -159,21 +189,98 @@ _runner_cargo() {
     fi
     shift words
     (( CURRENT-- ))
-    _arguments -S \
-        '(-r --release --profile)'{-r,--release}'[the release profile]' \
-        '(-r --release)--profile=[a build profile]:profile:_runner_cargo_profiles' \
-        '(-F --features --all-features)'{-F+,--features=}'[Cargo.toml features, comma separated]:features:_runner_cargo_features' \
-        '--no-default-features[without the default features]' \
-        '(-F --features)--all-features[every feature]' \
-        '--bin=[the binary target]:bin:' \
-        '--example=[an example target]:example:' \
-        '--target=[the target triple]:triple:(x86_64-unknown-linux-gnu x86_64-pc-windows-msvc)' \
-        '(-j --jobs)'{-j+,--jobs=}'[parallel jobs]:jobs:(1 4 8)' \
-        '--manifest-path=[the Cargo.toml (default the cwd one)]:manifest:_files -g "*.toml"' \
-        '(-q --quiet)'{-q,--quiet}'[no cargo output]' \
-        '*'{-v,--verbose}'[more cargo output]' \
-        '--locked[Cargo.lock as it is]' \
-        '--offline[no network]'
+    _runner_cargo_specs
+    _arguments -S $reply '--bin=[the binary target]:bin:'
+    [[ $verb == (run|r) ]] && _runner_separator
+    return 0
+}
+
+# reply = <name>:<dir> of the packages, up to three dirs down
+_runner_cargo_packages_read() {
+    local toml line
+    local -i in_package
+    reply=()
+    for toml in $1/{,*/,*/*/,*/*/*/}Cargo.toml(N); do
+        [[ $toml == $1/target/* ]] && continue
+        in_package=0
+        for line in "${(@f)$(<$toml)}"; do
+            if [[ $line == \[* ]]; then
+                (( in_package )) && break
+                [[ $line == \[package\]* ]] && in_package=1
+            elif (( in_package )) && [[ $line =~ '^name[[:space:]]*=[[:space:]]*"([^"]+)"' ]]; then
+                reply+=("$match[1]:${${toml:h}#$1/}")
+                break
+            fi
+        done
+    done
+}
+
+# reply = <alias>=<its words> of .cargo/config.toml
+_runner_cargo_aliases_read() {
+    local line
+    local -i in_alias=0
+    reply=()
+    for line in "${(@f)$(<$1)}"; do
+        if [[ $line == \[* ]]; then
+            [[ $line == \[alias\]* ]] && in_alias=1 || in_alias=0
+        elif (( in_alias )) && [[ $line =~ '^([A-Za-z0-9_-]+)[[:space:]]*=[[:space:]]*"([^"]+)"' ]]; then
+            reply+=("$match[1]=$match[2]")
+        fi
+    done
+}
+
+_runner_cargo_packages() {
+    _describe -t packages 'package' _runner_packages
+}
+
+_runner_cargo_workspace() {
+    local root=$1 package=$2 name= entry package_app
+    local -A apps=()
+    local -a reply alias_words=() binaries=() _runner_packages
+    local -i at split
+    (( CURRENT > 2 )) || return 1
+    for entry in "${@[3,-1]}"; do
+        package_app=${entry%%=*}
+        binaries+=(${package_app#*:})
+        apps[${package_app%:*}]=${entry#*=}
+        apps[${package_app#*:}]=${entry#*=}
+    done
+    if [[ -r $root/.cargo/config.toml ]]; then
+        custom_completion_cached "cargo aliases $root" $root/.cargo/config.toml -- \
+            _runner_cargo_aliases_read $root/.cargo/config.toml
+        for entry in $reply; do
+            [[ $words[2] == ${entry%%=*} ]] && alias_words=(${=entry#*=})
+        done
+    fi
+    local verb=${alias_words[1]:-$words[2]}
+    [[ $verb == (run|build|check|r|b|c) ]] || return 1
+    if (( $#alias_words )); then
+        words=($words[1] $alias_words "${(@)words[3,-1]}")
+        (( CURRENT += $#alias_words - 1 ))
+    fi
+    split=${words[(i)--]}
+    for (( at = 3; at < CURRENT && at < split; at++ )); do
+        case $words[at] in
+            -p|--package|--bin) (( at + 1 < CURRENT )) && name=$words[at+1] ;;
+            --package=*|--bin=*) name=${words[at]#*=} ;;
+        esac
+    done
+    if (( split < CURRENT )); then
+        _runner_app ${apps[${name:-$package}]:-_files} $root $split
+        return 0
+    fi
+    custom_completion_cached "cargo packages $root" $root/Cargo.toml $root/{crates,tools}(N/) -- \
+        _runner_cargo_packages_read $root
+    _runner_packages=($reply)
+    entry=${_runner_packages[(r)${name:-$package}:*]:-${_runner_packages[(r)$package:*]}}
+    local _runner_root=$root/${entry#*:}
+    shift words
+    (( CURRENT-- ))
+    _runner_cargo_specs
+    _arguments -S $reply \
+        '(-p --package)'{-p+,--package=}'[the package of the workspace]:package:_runner_cargo_packages' \
+        "--bin=[the binary target]:bin:($binaries)" \
+        '--workspace[every package]'
     [[ $verb == (run|r) ]] && _runner_separator
     return 0
 }

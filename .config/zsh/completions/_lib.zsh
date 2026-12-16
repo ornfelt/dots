@@ -49,6 +49,9 @@
 #   custom_completion_launcher -l <function> <command>...
 #       the same, but asked last, after every function registered without -l (in any file): for what
 #       a whole repo shares (_repos.zsh), so a completion file for one of its programs wins
+#   custom_completion_launcher -p <function> <pattern>...
+#       the same for every command whose name matches the pattern ('*.sh'), asked after those of its
+#       name
 #
 # Shared parts for several completion files (as _gfx.zsh: gfx's devices, windows and options)
 # go in other _*.zsh files: they are sourced first, before the completion files.
@@ -71,6 +74,7 @@ typeset -gi _custom_completion_forced=0
 typeset -gA _custom_completion_launchers
 typeset -gA _custom_completion_last_launchers
 typeset -gA _custom_completion_launcher_orig
+typeset -gA _custom_completion_pattern_launchers
 
 # custom_completion_register <function> <command>...
 custom_completion_register() {
@@ -94,9 +98,19 @@ _custom_completion_dispatch() {
     fi
 }
 
-# custom_completion_launcher [-l] <function> <command>...
+# custom_completion_launcher [-l | -p] <function> <command or pattern>...
 custom_completion_launcher() {
     local -i last=0
+    if [[ $1 == -p ]]; then
+        local pattern
+        for pattern in "${@[3,-1]}"; do
+            # -P: only for the commands that have no completion of their own
+            [[ -n ${_custom_completion_pattern_launchers[$pattern]} ]] ||
+                compdef -P _custom_completion_launch $pattern
+            _custom_completion_pattern_launchers[$pattern]+=" $2"
+        done
+        return
+    fi
     if [[ $1 == -l ]]; then
         last=1
         shift
@@ -117,10 +131,16 @@ custom_completion_launcher() {
 }
 
 _custom_completion_launch() {
-    local cmd=${words[1]:t} fn
+    local cmd=${words[1]:t} fn pattern
     if [[ $CUSTOM_COMPLETION_AUTO == true ]] || (( _custom_completion_forced )); then
         for fn in ${=_custom_completion_launchers[$cmd]} ${=_custom_completion_last_launchers[$cmd]}; do
             $fn "$@" && return 0
+        done
+        for pattern in ${(k)_custom_completion_pattern_launchers}; do
+            [[ $cmd == ${~pattern} ]] || continue
+            for fn in ${=_custom_completion_pattern_launchers[$pattern]}; do
+                $fn "$@" && return 0
+            done
         done
     fi
     ${_custom_completion_launcher_orig[$cmd]:-_default} "$@"
