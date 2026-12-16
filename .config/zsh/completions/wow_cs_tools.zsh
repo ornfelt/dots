@@ -370,6 +370,7 @@ _wow_char_setup_app() {
         '--client-check[log in and read the addon back, change nothing]' \
         '*--say[type this chat line in world]:chat line:' \
         '*--eval[evaluate this Lua in world]:lua:' \
+        '*--wait-chat[wait until the client takes chat again (after a loading screen)]' \
         '--shot[a screenshot of the client at the end]' \
         '--delete-characters[delete the goal characters (asks first)]' \
         '--log[the log file]:log file:_files' \
