@@ -388,6 +388,7 @@ _pc_datasync() {
                 '*--loc=[only this location]:location:_pc_datasync_locations' \
                 '--older=[only batches older than this]:age:((30d\:"30 days" 2w\:"2 weeks" 12h\:"12 hours" 90m\:"90 minutes"))' \
                 '--all[with -v: every file of a batch]' \
+                '--pc=[another PC: its trash and its HDDs (a job there; purge asks here)]:pc:_pc_datasync_pcs' \
                 '1:action or item:_pc_datasync_trash_first' \
                 '*:item:_pc_datasync_items' && ret=0
             ;;
