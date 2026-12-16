@@ -1,10 +1,12 @@
 # The scripts in {my_notes_path}/scripts/bg around pc_remote.py (the listener that takes commands from
-# the phone or another PC) and wezterm's background worker; pc_datasync.py has its own file. The
+# the phone or another PC), pc_remote_lan.py (the listener for a PC with neither tailscale nor ntfy,
+# reached through a bridge) and wezterm's background worker; pc_datasync.py has its own file. The
 # actions, keys and tasks are read from the sources and the task table, never from a running listener,
 # and no helper reads a token or topic.
 #
 #   pc_remote_send.py <Tab>                 the actions and queries
 #   pc_remote_send.py notes_pull -t <Tab>   the PCs of pc_labels.txt
+#   pc_remote_lan.py --bind <Tab>           this PC's LAN addresses
 #   pc_tasks.py claim <Tab>                 the forks and ports, as task keys
 
 _pc_remote_file=scripts/bg/pc_remote.py
@@ -95,7 +97,9 @@ _pc_remote_send_value() {
 _pc_remote_send() {
     _arguments \
         '(-a --action 1)'{-a+,--action=}'[the action, as the positional]:action:_pc_remote_send_actions' \
-        '(-t --target)'{-t+,--target=}'[which PC]:pc:_pc_datasync_pcs' \
+        '(-t --target)'{-t+,--target=}'[which PC (with --lan\: the bridge)]:pc:_pc_datasync_pcs' \
+        '--lan=[a pc_remote_lan.py PC at this LAN address (ip or ip\:port), bridged by --target]:address:(192.168.1.)' \
+        '--lan-name=[--lan\: its computer name (default\: its LAN address)]:name:' \
         '--no-enter[text\: no Enter after it]' \
         '(-k --key)'{-k+,--key=}'[key\: its name]:key:_pc_remote_keys' \
         '--monitor=[screenshot\: what is on it]:monitor:(all window 1 2 3)' \
@@ -120,6 +124,34 @@ _pc_remote_send() {
         $_py_help_spec \
         '(-a --action)1:action:_pc_remote_send_actions' \
         '2:value:_pc_remote_send_value'
+}
+
+# This PC's private IPv4 addresses (what pc_remote_lan.py can bind), and every interface
+_pc_remote_lan_addresses() {
+    local address
+    local -a addresses
+    for address in ${(f)"$(ip -4 -o addr show 2>/dev/null | awk '{ sub(/\/.*/, "", $4); print $4 }')"}; do
+        [[ $address == (10.*|192.168.*|172.1[6-9].*|172.2[0-9].*|172.3[01].*) ]] &&
+            addresses+=("$address:a LAN address of this PC")
+    done
+    addresses+=('0.0.0.0:every interface')
+    _describe -V -t addresses 'address' addresses
+}
+
+_pc_remote_lan() {
+    _arguments \
+        '--bind=[the address to listen on (default\: the LAN address, looked at every minute)]:address:_pc_remote_lan_addresses' \
+        '--port=[the port]:port:(8799)' \
+        '--token=[the shared secret (default\: pc_remote_token)]:token:' \
+        '--allow=[the clients answered, addresses or networks, comma separated]:networks:(192.168.0.0/16 10.0.0.0/8 172.16.0.0/12)' \
+        '(-n --dry-run)'{-n,--dry-run}'[narrate the keystrokes and pastes, press nothing]' \
+        '(-v --verbose)'{-v,--verbose}'[print every keystroke and wait]' \
+        '--no-supervise[one process, not restarted when it dies]' \
+        '(-s --status)'{-s,--status}'[the address, token, firewall and app settings]' \
+        '--firewall[print the commands that open the port (Windows\: adds the rule)]' \
+        '(-d --debug)'{-d,--debug}'[print the commands that reach this listener, run nothing]' \
+        '--cmd-shell=[the shell of --debug]:shell:(bash powershell)' \
+        $_py_help_spec
 }
 
 _restart_pc_remote() {
@@ -268,6 +300,7 @@ _wez_bg_tasks() {
 
 custom_completion_script _pc_remote scripts/bg/pc_remote.py
 custom_completion_script _pc_remote_send scripts/bg/pc_remote_send.py
+custom_completion_script _pc_remote_lan scripts/bg/pc_remote_lan.py
 custom_completion_script _restart_pc_remote scripts/bg/restart_pc_remote.py
 custom_completion_script _rotate_pc_remote_secrets scripts/bg/rotate_pc_remote_secrets.py
 custom_completion_script _pc_tasks scripts/bg/pc_tasks.py
