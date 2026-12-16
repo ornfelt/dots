@@ -2,6 +2,7 @@
 set -euo pipefail
 
 # diff_recordings.sh
+# See also pc_datasync.py ({my_notes_path}/scripts/bg): `diff recordings <loc> <loc>` across every PC and HDD, moves / renames matched by size + length + date.
 # Compare recording directories by file metadata (size, duration, dates),
 # not just filenames. Reports missing files and name differences.
 #

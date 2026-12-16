@@ -3,6 +3,7 @@ from __future__ import annotations
 
 from pathlib import Path
 
+# See also pc_datasync.py ({my_notes_path}/scripts/bg): `diff local-config|local-stuff|local-data hdd:<a> hdd:<b>` compares these dirs item by item (even on two PCs).
 # This script compares two dirs and identify differing files (print files that
 # exists in one dir but not the other and vice versa). It also compares the
 # file sizes of all files (assuming they exist in both dirs).

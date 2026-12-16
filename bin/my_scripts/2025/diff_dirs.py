@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+# See also pc_datasync.py ({my_notes_path}/scripts/bg): `diff <item> hdd:<a> hdd:<b>` compares one item it tracks between two HDDs (even on two PCs); this script compares whole trees.
 import os
 import re
 import sys
