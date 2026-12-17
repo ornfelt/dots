@@ -742,7 +742,7 @@ clone_projects() {
     clone_repo_if_missing "wander_nodes_util" "https://github.com/ornfelt/wander_nodes_util"
 
     print_and_cd_to_dir "$HOME/dev/wow" "Cloning"
-    clone_repo_if_missing "mpq" "https://github.com/Gophercraft/mpq"
+    clone_repo_if_missing "mpq" "https://github.com/ornfelt/mpq"
     clone_repo_if_missing "StormLib" "https://github.com/ladislav-zezula/StormLib"
     clone_repo_if_missing "BLPConverter" "https://github.com/ornfelt/BLPConverter"
     clone_repo_if_missing "spelunker" "https://github.com/wowserhq/spelunker"
