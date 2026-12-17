@@ -363,6 +363,7 @@ _pc_datasync() {
                 '--by-dir[counts per top-level dir]' \
                 '--all[every file, and whole content diffs]' \
                 '(-U --context)'{-U+,--context=}'[--content: lines of context]:lines:((3\:"3 (the default)" 10\:10 0\:none))' \
+                '--secrets[--content: print keys, tokens and passwords as they are (default <hidden N>)]' \
                 '--json[the comparisons as json, -n files per kind (what /datasync/diff answers the app)]' \
                 '1:item or location:_pc_datasync_item_or_location ref@' \
                 '2:location:_pc_datasync_locations ref@' \
