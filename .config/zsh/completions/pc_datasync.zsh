@@ -317,6 +317,7 @@ _pc_datasync_first() {
         'repo:the tracking repo: path, size, commits, peers (repo gc packs it)'
         'jobs:the scans / syncs pc_remote ran here as jobs (--pc: another PC'\''s)'
         'peers:every PC on the tailnet and what its pc_remote answers'
+        'check-config:test every connection string in config.txt / sqls_config.txt (here, --pc / --all elsewhere)'
     )
     _describe -t commands 'command' commands && return 0
     _pc_datasync_items
@@ -427,6 +428,17 @@ _pc_datasync() {
             ;;
         peers)
             _arguments $common && ret=0
+            ;;
+        check-config)
+            local only_names=_check_connections_names
+            (( $+functions[_check_connections_names] )) || only_names=' '
+            _arguments $common \
+                '*--pc=[on another PC (a job there, its own files)]:pc:_pc_datasync_pcs' \
+                '--all[this PC and every PC that answers]' \
+                '--remote[also log in to servers that aren'\''t the PC itself]' \
+                "*--only=[only entries whose name, database or file name matches (glob)]:entry:$only_names" \
+                '(-p --problems)'{-p,--problems}'[this PC alone: only what isn'\''t ok]' \
+                '--json[as json]' && ret=0
             ;;
         status)
             _arguments $common $item_opt \
