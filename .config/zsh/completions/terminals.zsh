@@ -106,10 +106,10 @@ custom_completion_register _wecterm_check_config wecterm-check-config wecterm-ch
 
 # --- rim's workspace -----------------------------------------------------------------------------
 
-# rim is nvim: zsh's completion of vim has its options
+# rim is nvim: the same parser, nvim.zsh has its options
 _rim_app() {
     words[1]=nvim
-    _vim
+    _nvim_args
 }
 
 # the old tests of the Neovim checkout
