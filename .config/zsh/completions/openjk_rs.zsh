@@ -6,13 +6,15 @@
 #   ./target/dist/release/JediAcademy/openjk_sp.x86_64 +devmap <Tab>   the maps
 #   cargo build --profile <Tab>                                        dev-fast, ...
 #
-# The exes complete only inside the project (the C build's have the same names). openjk_rs.sh, which
-# starts the dist build, is in game_launchers.zsh, the player mod scripts in openjk_player_mods.zsh,
-# the engine's command line in _idtech.zsh.
+# The exes complete only inside the project. The C++ engine ({code_root_dir}/dev/cpp/OpenJK, the
+# fork) builds the same exes with the same args: they complete inside its tree too. openjk_rs.sh,
+# which starts the dist build, is in game_launchers.zsh, the player mod scripts in
+# openjk_player_mods.zsh, the engine's command line in _idtech.zsh.
 
 # path under code_root_dir -> the markers of its root
 typeset -gA _openjk_projects=(
     dev/rs/openjk-rs 'targets/openjk_sp/Cargo.toml targets/openjkded/Cargo.toml'
+    dev/cpp/OpenJK 'shared/sys/sys_main.cpp codemp/CMakeLists.txt'
 )
 typeset -ga _openjk_rs_apps=(
     openjk=_openjk_rs_mp openjkded=_openjk_rs_mp openjk_sp=_openjk_rs_sp openjo_sp=_openjk_rs_jo
@@ -46,7 +48,7 @@ _openjk_rs_xtask() {
 
 _openjk_rs_launch() {
     local REPLY
-    custom_completion_project _openjk_projects || return 1
+    custom_completion_project _openjk_projects && [[ $custom_completion_found == dev/rs/* ]] || return 1
     _runner_cargo_workspace $REPLY openjk $_openjk_rs_apps xtask=_openjk_rs_xtask
 }
 custom_completion_launcher _openjk_rs_launch cargo

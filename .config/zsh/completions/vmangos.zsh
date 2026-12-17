@@ -8,7 +8,8 @@
 #   cargo run --release -p move_map_generator -- --<Tab>
 #   ./target/release/MapExtractor -i <Tab>
 #
-# The exes complete only inside the two projects: the other cores have a mangosd and a realmd too.
+# The exes complete only inside the two projects and the C++ tree they come from (dev/cpp/core, the
+# same args): the other cores have a mangosd and a realmd too.
 # -s takes run / stop here, run / install / uninstall on Windows. copy_runtime_data.py is in
 # copy_runtime_data.zsh.
 
@@ -16,6 +17,7 @@
 typeset -gA _vmangos_projects=(
     dev/cs/vmangos_cs 'vmangos_cs.csproj'
     dev/rs/vmangos-rs 'crates/scripts/Cargo.toml contrib/extractor/Cargo.toml'
+    dev/cpp/core 'src/shared/ArgparserForServer.cpp contrib/vmap_extractor/vmapextract/vmapexport.cpp'
 )
 
 # _vmangos_server <its name>

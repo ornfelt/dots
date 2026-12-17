@@ -9,9 +9,19 @@
 #
 # -s / --service exists on Windows only, so it is in trinitycore_rs.ps1 and not here. worldserver
 # takes no args until it is ported; it gets the same ones then.
+#
+# The C++ tree it comes from ({code_root_dir}/dev/cpp/TrinityCore-3.3.5-with-NPCBots) has the same
+# server args, and its tools are here too:
+#
+#   build/bin/worldserver --<Tab>
+#   mmaps_generator --skipLiquid <Tab>      true, false
+#   map_extractor -e <Tab>
 
 typeset -gA _trinitycore_projects=(
     dev/rs/trinitycore-rs 'crates/authserver/Cargo.toml crates/shared/src/realm/client_build_info.rs'
+)
+typeset -gA _trinitycore_cpp_projects=(
+    dev/cpp/TrinityCore-3.3.5-with-NPCBots 'src/server/worldserver/Main.cpp src/tools/mmaps_generator/PathGenerator.cpp'
 )
 
 _trinitycore_rs_authserver() {
@@ -24,6 +34,56 @@ _trinitycore_rs_authserver() {
 }
 
 custom_completion_project_exes _trinitycore_projects authserver=_trinitycore_rs_authserver
+
+_trinitycore_map_extractor() {
+    _arguments \
+        '-i[the client dir (default the cwd)]:client dir:_files -/' \
+        '-o[the output dir (default the cwd)]:output dir:_files -/' \
+        '-e[what to extract, a sum of 1 maps, 2 dbc, 4 cameras]:what:((7\:"all (the default)" 1\:"maps" 2\:"dbc" 4\:"cameras" 3\:"maps and dbc" 5\:"maps and cameras" 6\:"dbc and cameras"))' \
+        '-f[store heights as integers]:ints:((1\:"smaller maps, some accuracy lost (the default)" 0\:"floats"))' \
+        '(- *)-h[print the usage]'
+}
+
+_trinitycore_vmap4_extractor() {
+    _arguments \
+        '(-l)-s[small size, ~500MB less vmap data (the default)]' \
+        '(-s)-l[large size, ~500MB more vmap data]' \
+        '-d[the client Data dir]:Data dir:_files -/' \
+        '(- *)-?[print the usage]'
+}
+
+_trinitycore_vmap4_assembler() {
+    _arguments \
+        '1:raw data dir (default Buildings, vmap4_extractor'\''s output):_files -/' \
+        '2:vmap dest dir (default vmaps):_files -/'
+}
+
+# every true / false option takes the word
+_trinitycore_mmaps_generator() {
+    local bool='((true false))'
+    _arguments \
+        '1:map id (default every map): _wow_maps wotlk' \
+        '--maxAngle[the steepest walkable slope, 0 to 90 degrees]:degrees:(45 50 55 60 70)' \
+        '--maxAngleNotSteep[the steepest slope that is not steep, 0 to 90 degrees]:degrees:(45 50 55 60)' \
+        '--threads[the number of tiles built at once]:threads:(1 2 4 8 16)' \
+        '--file[build the tiles of this file]:file:_files' \
+        '--tile[build only this tile of the map given, x,y from 0,0 to 63,63]:x,y:' \
+        "--skipLiquid[leave the liquids out]:skip:$bool" \
+        "--skipContinents[skip the maps 0 and 1]:skip:$bool" \
+        "--skipJunkMaps[skip the unused and test maps (default true)]:skip:$bool" \
+        "--skipBattlegrounds[skip the battlegrounds]:skip:$bool" \
+        "--debugOutput[write debug files for RecastDemo into meshes]:debug:$bool" \
+        "--bigBaseUnit[a bigger base unit, for a smaller mesh]:big:$bool" \
+        '--silent[no questions and no closing message]' \
+        '--offMeshInput[the off mesh connections file]:file:_files' \
+        '--allowDebug[run a Debug build anyway (hours)]' \
+        '(- *)'{--help,-\?}'[print the readme]'
+}
+
+custom_completion_project_exes _trinitycore_cpp_projects \
+    worldserver=_trinitycore_rs_authserver authserver=_trinitycore_rs_authserver \
+    map_extractor=_trinitycore_map_extractor vmap4_extractor=_trinitycore_vmap4_extractor \
+    vmap4_assembler=_trinitycore_vmap4_assembler mmaps_generator=_trinitycore_mmaps_generator
 
 # worldserver is what cargo runs without -p
 _trinitycore_rs_launch() {

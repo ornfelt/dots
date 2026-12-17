@@ -7,7 +7,9 @@
 #   _cmangos_apps        <exe or package>=<its function>
 #   _cmangos_projects    the table for custom_completion_project (_lib.zsh)
 #
-# --s takes run / stop here, run / install / uninstall on Windows.
+# --s takes run / stop here, run / install / uninstall on Windows. The C++ trees themselves
+# (dev/cpp/mangos-classic, mangos-tbc) are in the table too; their contrib scripts are in
+# cmangos_cpp.zsh.
 
 # path under code_root_dir -> the markers of its root
 typeset -gA _cmangos_projects=(
@@ -15,6 +17,8 @@ typeset -gA _cmangos_projects=(
     dev/cs/mangos-tbc-cs 'mangos-tbc-cs.csproj Mangosd/Main.cs'
     dev/rs/mangos-classic-rs 'contrib/mmap/Cargo.toml crates/mangosd/src/mangos_soap.rs'
     dev/rs/mangos-tbc-rs 'contrib/mmap/Cargo.toml crates/mangosd/src/ma_ngo_ssoap.rs'
+    dev/cpp/mangos-classic 'contrib/extractor_scripts/ExtractResources.sh src/mangosd/Main.cpp'
+    dev/cpp/mangos-tbc 'contrib/extractor_scripts/ExtractResources.sh src/mangosd/Main.cpp'
 )
 
 _cmangos_mangosd() {
@@ -60,7 +64,7 @@ _cmangos_vmap_assembler() {
 # The maps of the client (several may be given): the TBC ones only in a TBC project
 _cmangos_maps() {
     local REPLY expansion=classic
-    custom_completion_project _cmangos_projects && [[ $custom_completion_found == *-tbc-* ]] && expansion=tbc
+    custom_completion_project _cmangos_projects && [[ $custom_completion_found == *-tbc* ]] && expansion=tbc
     _wow_maps $expansion
 }
 
@@ -91,3 +95,4 @@ typeset -ga _cmangos_apps=(
     MoveMapGen=_cmangos_movemapgen
 )
 custom_completion_project_exes _cmangos_projects $_cmangos_apps
+

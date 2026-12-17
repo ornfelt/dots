@@ -9,7 +9,8 @@
 #   ./target/release/mangosd -c <Tab>
 #   ./target/release/mangos-extractor <Tab>            dbc, gomodels, tile, trans, nav, all
 #
-# The exes complete only inside the two projects: the other cores have a mangosd and a realmd too.
+# The exes complete only inside the two projects and the C++ tree they come from (dev/cpp/server,
+# the same args): the other cores have a mangosd and a realmd too.
 # -s takes run / stop here, also install / uninstall on Windows. copy_runtime_data.py is in
 # copy_runtime_data.zsh.
 
@@ -17,6 +18,7 @@
 typeset -gA _mangoszero_projects=(
     dev/cs/mangos-zero-cs 'mangos-zero-cs.csproj'
     dev/rs/mangos-zero-rs 'crates/ah_worker/Cargo.toml tools/height_check/Cargo.toml'
+    dev/cpp/server 'src/modules/AhWorker/Main.cpp src/tools/height-check/HeightCheck.cpp'
 )
 
 typeset -g _mangoszero_daemon='command:((run\:"run as a daemon" stop\:"stop the daemon"))'

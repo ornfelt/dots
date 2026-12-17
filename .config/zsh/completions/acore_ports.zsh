@@ -9,7 +9,9 @@
 #   cargo build --release -p worldserver --features <Tab>    enable_npcbots, mod_playerbots, ...
 #   ./target/release/worldserver --config-policy=<Tab>
 #
-# The exes complete only inside the two projects: TrinityCore's have the same names. -s / --service
+# The exes complete only inside the two projects and the C++ trees (dev/cpp/azerothcore-wotlk and its
+# NPCBots / playerbots forks, the same args; their acore.sh is in acore_dash.zsh): TrinityCore's
+# have the same names. -s / --service
 # of worldserver exists on Windows only. copy_runtime_data.py is in copy_runtime_data.zsh, the
 # other scripts of azerothcore-wotlk-rs complete from their argparse (_repos.zsh).
 
@@ -17,6 +19,9 @@
 typeset -gA _acore_projects=(
     dev/cs/azerothcore-wotlk-cs 'azerothcore-wotlk-cs.sln src/Apps/Worldserver/worldserver.csproj'
     dev/rs/azerothcore-wotlk-rs 'apps/worldserver/Cargo.toml tools/vmap4_extractor/Cargo.toml'
+    dev/cpp/azerothcore-wotlk 'apps/installer/main.sh src/server/apps/worldserver/Main.cpp'
+    dev/cpp/AzerothCore-wotlk-with-NPCBots 'apps/installer/main.sh src/server/apps/worldserver/Main.cpp'
+    dev/cpp/azerothcore-wotlk-playerbots 'apps/installer/main.sh src/server/apps/worldserver/Main.cpp'
 )
 
 # key=severity, comma separated

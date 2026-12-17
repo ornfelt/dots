@@ -6,6 +6,9 @@
 #                                   C, with the same options; also wecterm-gui, wecterm-mux-server,
 #                                   wecterm-check-config
 #   cargo xtask dist --<Tab>        rim's xtask, cargo run in its workspace (nvim's args after --)
+#   cargo run --bin wezterm -- <Tab>   cargo run / build in the wezterm fork (dev/rs/wezterm): the
+#                                   program's args after -- by zsh's _wezterm, as for wecterm; its
+#                                   get-deps script
 
 _run_custom_terminal() {
     local -a own=()
@@ -179,3 +182,22 @@ _rim_launch() {
     _runner_cargo_workspace $REPLY nvim nvim=_rim_app xtask=_rim_xtask
 }
 custom_completion_launcher _rim_launch cargo
+
+# --- the wezterm fork's workspace ----------------------------------------------------------------
+
+typeset -g _wezterm_markers='wezterm-gui/Cargo.toml wezterm-mux-server/Cargo.toml'
+
+_wezterm_launch() {
+    local REPLY
+    custom_completion_root -m dev/rs/wezterm ${=_wezterm_markers} || return 1
+    _runner_cargo_workspace $REPLY wezterm-gui wezterm=_wecterm wezterm-gui=_wecterm_gui \
+        wezterm-mux-server=_wecterm_mux_server strip-ansi-escapes= sync-color-schemes=
+}
+custom_completion_launcher _wezterm_launch cargo
+
+_wezterm_get_deps() {
+    local REPLY
+    custom_completion_root -m dev/rs/wezterm ${=_wezterm_markers} || { _repos_sh_launch || _default; return }
+    _arguments '--testing[the dependencies of the tests too]' '--docs[the dependencies of the docs too]'
+}
+custom_completion_script _wezterm_get_deps get-deps

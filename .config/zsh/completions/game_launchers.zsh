@@ -90,7 +90,14 @@ _stk_trees() {
 
 _stk_launch() {
     (( CURRENT == 2 )) && { _word_run_commands; return }
-    (( ${words[(I)--]} && ${words[(I)--]} < CURRENT )) && { _message 'supertuxkart args'; return }
+    local -i split=${words[(I)--]}
+    if (( split && split < CURRENT )); then
+        # supertuxkart's own args (stk.zsh)
+        words=(supertuxkart "${(@)words[split+1,-1]}")
+        (( CURRENT -= split - 1 ))
+        _supertuxkart
+        return
+    fi
     _word_options \
         'now:start a race right away' 'race:the same, without ready-set-go and the music' \
         'track=:the track::_stk_assets tracks' 'kart=:the kart::_stk_assets karts' \
