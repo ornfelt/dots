@@ -9,8 +9,8 @@
 #
 # Left out: what the parser rejects or warns about as removed / deprecated (-n, -a, -s, -F, -z, -m,
 # --menu-opacity, --clear-shadow, --refresh-rate, --sw-opti, --respect-prop-shadow, --logpath,
-# --shadow-exclude-reg, --vsync-aggressive, --glx-swap-method, --glx-use-gpushader4), and -C / -G,
-# which the usage text lists but no case of the switch takes (they print the usage and exit 1).
+# --shadow-exclude-reg, --vsync-aggressive, --glx-swap-method, --glx-use-gpushader4) and -C / -G
+# (removed, not in shortopts since the fork's 90ab20b).
 
 typeset -g _picom_markers='src/picom.c src/options.c src/config.c'
 
@@ -33,7 +33,8 @@ _picom_animations() {
     local -a animations=(
         'none:no animation' 'auto:picked by the window' 'fly-in:fly in' 'zoom:zoom in'
         'squeeze:squeeze' 'slide-up:slide up' 'slide-down:slide down' 'slide-left:slide left'
-        'slide-right:slide right'
+        'slide-right:slide right' 'slide-in:slide in, for the workspace switch'
+        'slide-out:slide out, for the workspace switch'
     )
     _describe -t animations 'animation' animations
 }
@@ -80,6 +81,11 @@ _picom_fork() {
         '--animation-clamping[no overshoot]' \
         '--animation-for-open-window=[the animation of a window that opens]:animation:_picom_animations' \
         '--animation-for-transient-window=[the animation of a transient window that opens]:animation:_picom_animations' \
+        '--animation-for-unmap-window=[the animation of a window that hides (default auto)]:animation:_picom_animations' \
+        '--animation-for-workspace-switch-in=[the animation of the windows that come into view on a workspace switch (default auto)]:animation:_picom_animations' \
+        '--animation-for-workspace-switch-out=[the animation of the windows that go out of view on a workspace switch (default auto)]:animation:_picom_animations' \
+        '--animation-delta=[the time between the animation steps in ms (default 10)]:ms:(5 7 10 15)' \
+        '--animation-force-steps[every animation step, even when the cpu is busy]' \
         '*--animation-exclude=[no animation of the windows that match]:condition:_picom_condition' \
         '--backend=[the backend]:backend:((xrender\:"the X Render backend" glx\:"OpenGL" xr_glx_hybrid\:"xrender painted, glx presented" dummy\:"no painting (debugging)"))' \
         '--experimental-backends[the new backends]' \
