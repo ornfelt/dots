@@ -179,7 +179,7 @@ _acore_dash_run_engine() {
         '--session-manager[run it in a session (default auto)]:manager:(none auto tmux screen)'
 }
 
-# starter / simple-restarter: positionals only (simple-restarter's header lags behind its code)
+# starter / simple-restarter: positionals only
 _acore_dash_starter() {
     _arguments \
         '1:binary dir:_files -/' \

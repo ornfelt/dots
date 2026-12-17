@@ -19,8 +19,7 @@ _cmangos_extract_resources() {
     fi
 }
 
-# MoveMapGen.sh <maps | offmesh> [output dir log [detailed log [threads | all]]]: the script reads
-# the output dir only when a log name follows it (the usage in its header lags behind)
+# MoveMapGen.sh <maps | offmesh> [output dir [log [detailed log [threads | all]]]]
 _cmangos_movemapgen_sh() {
     _arguments \
         '1:what:((maps\:"the maps and their offmesh tiles" offmesh\:"only the tiles of the offmesh file"))' \
