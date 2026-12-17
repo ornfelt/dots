@@ -8,8 +8,13 @@
 #   _idtech_args <game> <root> <source dir>... [-- <_arguments spec>...]
 #       <game> (q3, ja_mp, ja_sp, jo) picks the maps, the renderers and the game types; the specs are
 #       the engine's few options that start with -
+#
+# Another engine's file adds its game to the tables: _idtech_maps[g]=<array of maps>,
+# _idtech_renderers[g]=<names>, _idtech_game_type_lists[g]=<array of 'n:name'>, _idtech_mods[g]=<fs_game
+# names>; a game not in the last two gets Jedi Academy's game types and mods.
 
 typeset -gA _idtech_maps=(q3 _q3_maps ja_mp _ja_mp_maps ja_sp _ja_sp_maps jo _jo_maps)
+typeset -gA _idtech_game_type_lists=() _idtech_mods=()
 typeset -gA _idtech_renderers=(
     q3 'opengl1 opengl2 gfx' ja_mp 'rd-vanilla rd-rend2' ja_sp rdsp-vanilla jo rdjosp-vanilla
 )
@@ -31,7 +36,9 @@ _idtech_cvars() {
 
 _idtech_game_types() {
     local -a types
-    if [[ $_idtech_game == q3 ]]; then
+    if [[ -n ${_idtech_game_type_lists[$_idtech_game]} ]]; then
+        types=(${(P)_idtech_game_type_lists[$_idtech_game]})
+    elif [[ $_idtech_game == q3 ]]; then
         types=('0:Free For All' '1:Tournament' '2:Single Player' '3:Team Deathmatch' '4:Capture the Flag'
             '5:One Flag CTF (Team Arena)' '6:Overload (Team Arena)' '7:Harvester (Team Arena)')
     else
@@ -50,7 +57,14 @@ _idtech_value() {
         g_gametype) _idtech_game_types; return ;;
         fs_homepath|fs_basepath|fs_cdpath|fs_steampath|fs_gogpath) _files -/; return ;;
         cl_renderer) values=(${=_idtech_renderers[$_idtech_game]}) ;;
-        fs_game) [[ $_idtech_game == q3 ]] && values=(missionpack) || values=(japlus) ;;
+        fs_game)
+            if [[ -n ${_idtech_mods[$_idtech_game]} ]]; then
+                values=(${=_idtech_mods[$_idtech_game]})
+            elif [[ $_idtech_game == q3 ]]; then
+                values=(missionpack)
+            else
+                values=(japlus)
+            fi ;;
         vm_game|vm_cgame|vm_ui)
             values=('0:the native module' '1:the QVM, interpreted' '2:the QVM, compiled')
             _describe -V -t values 'how the module runs' values
