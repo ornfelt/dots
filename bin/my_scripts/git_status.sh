@@ -71,10 +71,14 @@ if [[ -z "$originUrl" ]]; then
   exit 1
 fi
 
-# Where to reach origin: through a token URL when there is a token for it (the
-# same owners and tokens as git_push.sh), otherwise through the remote itself
+# Where to reach origin: the GitHub URL with the owner's token when there is
+# one (the same owners and tokens as git_push.sh), otherwise the remote itself.
+# The token stays off the command line, as in git_push.sh: a one-off credential
+# helper reads it from the environment, after an empty one drops the
+# configured helpers (gh, a credential manager).
 remoteUrl="origin"
-remoteUrlDisplay="origin"
+authArgs=()
+authDisplay=""
 if [[ "$originUrl" =~ github\.com[:/]([^/]+)/([^/]+)(\.git)?$ ]]; then
   repoOwner="${BASH_REMATCH[1]}"
   repoName="${BASH_REMATCH[2]}"
@@ -84,19 +88,21 @@ if [[ "$originUrl" =~ github\.com[:/]([^/]+)/([^/]+)(\.git)?$ ]]; then
   esac
   [[ "${repoName%.git}" == "my_notes" ]] && tokenEnvVarName="GITHUB_TOKEN"
   if [[ -n "$tokenEnvVarName" && -n "${!tokenEnvVarName}" ]]; then
-    remoteUrl="https://${!tokenEnvVarName}@github.com/${repoOwner}/${repoName}"
-    remoteUrlDisplay="https://\$${tokenEnvVarName}@github.com/${repoOwner}/${repoName}"
+    export "${tokenEnvVarName?}"
+    credentialHelper="!f() { test \$1 = get && echo username=x-access-token && echo password=\$${tokenEnvVarName}; }; f"
+    authArgs=(-c credential.helper= -c "credential.helper=${credentialHelper}")
+    authDisplay=" -c credential.helper= -c 'credential.helper=${credentialHelper}'"
+    remoteUrl="https://github.com/${repoOwner}/${repoName}"
   fi
 fi
 
 if [[ "$remoteUrl" == "origin" ]]; then
   fetchCommandActual="git fetch origin"
-  fetchCommandDisplay="git fetch origin"
 else
   # A URL fetch only updates origin/* with an explicit refspec
-  fetchCommandActual="git fetch $remoteUrl '+refs/heads/*:refs/remotes/origin/*'"
-  fetchCommandDisplay="git fetch $remoteUrlDisplay '+refs/heads/*:refs/remotes/origin/*'"
+  fetchCommandActual="git${authDisplay} fetch $remoteUrl '+refs/heads/*:refs/remotes/origin/*'"
 fi
+fetchCommandDisplay="$fetchCommandActual"
 
 pushScript="$(dirname "$(readlink -f "$0")")/git_push.sh"
 
@@ -147,7 +153,7 @@ function NextStep() {
   #    sync or fetch it does.
   if ! $remoteChecked; then
     remoteChecked=true
-    if lsOutput="$(git ls-remote "$remoteUrl" "refs/heads/$remoteBranch" 2>/dev/null)"; then
+    if lsOutput="$(git "${authArgs[@]}" ls-remote "$remoteUrl" "refs/heads/$remoteBranch" 2>/dev/null)"; then
       remoteSha="${lsOutput%%[[:space:]]*}"
       if [[ -z "$remoteSha" ]]; then
         # suggested below, after catching up with a local upstream

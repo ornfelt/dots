@@ -14,7 +14,8 @@ Usage: $(basename "$0") [anything]
        $(basename "$0") help | --help | -h
 
 Pull the current branch from GitHub using a token from the environment
-(GITHUB_TOKEN, or ALT_GITHUB_TOKEN for archornf repos).
+(GITHUB_TOKEN, or ALT_GITHUB_TOKEN for archornf repos). The token is never on
+a command line: a one-off git credential helper reads it from the environment.
 
 Arguments:
   (none)            Run the git pull.
@@ -87,10 +88,20 @@ if ! git rev-parse -q --verify '@{u}' >/dev/null 2>&1; then
   syncCommand+=" && git branch --set-upstream-to=origin/${currentBranch}"
 fi
 
-pullCommandActual="git pull https://${tokenValue}@github.com/${repoOwner}/${repoName} ${currentBranch} && ${syncCommand}"
-pullCommandDisplay="git pull https://\$${tokenEnvVarName}@github.com/${repoOwner}/${repoName} ${currentBranch} && ${syncCommand}"
-rebaseCommandActual="git pull --rebase https://${tokenValue}@github.com/${repoOwner}/${repoName} ${currentBranch} && ${syncCommand}"
-rebaseCommandDisplay="git pull --rebase https://\$${tokenEnvVarName}@github.com/${repoOwner}/${repoName} ${currentBranch} && ${syncCommand}"
+# The token stays off the command line, as in git_push.sh: git asks this
+# one-off credential helper for it, and the helper reads it from the
+# environment. The empty helper first drops the configured ones (gh, a
+# credential manager), so they don't answer with another account's login.
+export "${tokenEnvVarName?}"
+credentialHelper="!f() { test \$1 = get && echo username=x-access-token && echo password=\$${tokenEnvVarName}; }; f"
+gitWithToken="git -c credential.helper= -c 'credential.helper=${credentialHelper}'"
+pullUrlNoToken="https://github.com/${repoOwner}/${repoName}"
+
+# No token in these, so the displayed command is the one that runs
+pullCommandActual="${gitWithToken} pull ${pullUrlNoToken} ${currentBranch} && ${syncCommand}"
+pullCommandDisplay="$pullCommandActual"
+rebaseCommandActual="${gitWithToken} pull --rebase ${pullUrlNoToken} ${currentBranch} && ${syncCommand}"
+rebaseCommandDisplay="$rebaseCommandActual"
 
 if [[ -n "$OutputOnly" ]]; then
   echo "$pullCommandDisplay"
