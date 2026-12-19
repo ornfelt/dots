@@ -8,6 +8,7 @@
 #   git_revert_author.py -a <Tab>          the authors of the repo
 #   process_restarter.py -p <Tab>          the running processes
 #   md_commit_check.py --file <Tab>        the lua files of the nvim config (windows_dots)
+#   md_commit_check.py --rev <Tab>         the recent commits of the nvim config (frozen notes)
 
 _compare_bookmarks() {
     _arguments \
@@ -131,10 +132,19 @@ _generate_test_fixtures() {
 
 # --file: the lua files of the scripts' default source, {ps_profile_path}/nvim or else the
 # windows_dots clone under {code_root_dir}
-_md_commit_files() {
+_md_commit_nvim_dir() {
     local dir=${ps_profile_path:+$ps_profile_path/nvim}
-    [[ -n $dir ]] || dir=$code_root_dir/dev/x/windows_dots/nvim
-    _files -W "$dir" -g '*.lua(-.)'
+    print -r -- ${dir:-$code_root_dir/dev/x/windows_dots/nvim}
+}
+
+_md_commit_files() {
+    _files -W "$(_md_commit_nvim_dir)" -g '*.lua(-.)'
+}
+
+# --rev: the last commits of the nvim config, newest first, with date and subject
+_md_commit_revs() {
+    local -a revs=(${(f)"$(git -C "$(_md_commit_nvim_dir)" log -n 30 --format='%h:%ad %s' --date=short -- . 2>/dev/null)"})
+    _describe -V -t commits 'commit of the nvim config' revs
 }
 
 # --<name> and --no-<name> per switch: <name>:<what it does>
@@ -156,6 +166,7 @@ _md_commit_scripts() {
         '(1)--nvim-dir=[the nvim config, as the positional]:dir:_files -/' \
         '--notes-dir=[the dir of the notes]:dir:_files -/' \
         '*--file=[only this lua file or its note (repeatable)]:lua file:_md_commit_files' \
+        '--rev=[the lua files and their commits as of this commit (frozen notes)]:commit:_md_commit_revs' \
         $_py_help_spec '(--nvim-dir)1:nvim config dir:_files -/'
 }
 
