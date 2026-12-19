@@ -1,6 +1,11 @@
 {
   "model": "claude-opus-5.5",
-  "effortLevel": "high",
+  "effortLevel": "xhigh",
   "theme": "default",
-  "defaultPermissionMode": "allow-all"
+  "defaultPermissionMode": "allow-all",
+  "footer": {
+    "showModelEffort": true,
+    "showContextWindow": true,
+    "showYolo": false
+  }
 }
