@@ -406,13 +406,16 @@ token_var() {
 
 # Fetches every remote of the repo, never prompting for credentials: private
 # GitHub repos get the owner's token through a credential helper that reads it
-# from the environment, so it doesn't show up in the process list
+# from the environment, so it doesn't show up in the process list. The empty
+# helper first drops the configured ones (gh, a credential manager), so a
+# stored login can't answer before it.
 fetch_repo() {
     local repo=$1 remote var status failed=false timed_out=false
     for remote in $(git -C "$repo" remote); do
         var=$(token_var "$(git -C "$repo" remote get-url "$remote")")
         if [ -n "$var" ] && [ -n "${!var}" ]; then
             GIT_CHECK_TOKEN=${!var} GIT_TERMINAL_PROMPT=0 timeout "$fetch_timeout" git -C "$repo" \
+                -c credential.helper= \
                 -c 'credential.https://github.com.helper=!f() { echo username=x-access-token; echo "password=$GIT_CHECK_TOKEN"; }; f' \
                 fetch --quiet "$remote" 2>/dev/null
         else
@@ -438,6 +441,7 @@ pull_repo() {
     var=$(token_var "$(git -C "$repo" remote get-url "$remote" 2>/dev/null)")
     if [ -n "$var" ] && [ -n "${!var}" ]; then
         GIT_CHECK_TOKEN=${!var} GIT_TERMINAL_PROMPT=0 git -C "$repo" \
+            -c credential.helper= \
             -c 'credential.https://github.com.helper=!f() { echo username=x-access-token; echo "password=$GIT_CHECK_TOKEN"; }; f' \
             pull "${args[@]}"
     else
