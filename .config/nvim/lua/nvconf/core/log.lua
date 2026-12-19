@@ -159,14 +159,14 @@ function M.start(already)
   for _, p in ipairs(already) do
     M.loaded(p)
   end
-  -- first searcher: notes a module of the config's lua dir, returns nothing so the real
-  -- searchers load it. Only names whose first part is in that dir cost a stat.
   local lua_dir = config_prefix() .. 'lua/'
   local tops = {}
   for name in vim.fs.dir(lua_dir) do
     tops[(name:gsub('%.lua$', ''))] = true
   end
-  table.insert(package.loaders, 1, function(modname)
+  -- notes the file of a module of the config's lua dir; only names whose first part is in
+  -- that dir cost a stat
+  local function note_module(modname)
     if not tops[modname:match('^[^.]+')] then
       return
     end
@@ -177,6 +177,14 @@ function M.start(already)
         return
       end
     end
+  end
+  -- the modules required before this ran (this one and what it requires)
+  for modname in pairs(package.loaded) do
+    note_module(modname)
+  end
+  -- first searcher: notes the module, returns nothing so the real searchers load it
+  table.insert(package.loaders, 1, function(modname)
+    note_module(modname)
   end)
 end
 
