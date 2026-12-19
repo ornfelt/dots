@@ -62,3 +62,13 @@ dumps, shell history, captures, build output), files with a `code-dirs-map: keep
 purpose), and upstream repos (only my own local edits there, never commit). Commit such a fix only in my own repos,
 pulling first. A CMake build dir whose cache the move cleared needs a configure before its next build
 (`reconfigure_builds.py -n --show-cmd` prints the command).
+
+# Secrets in env.ps1 (Windows)
+
+On Windows, `{ps_profile_path}/env.ps1` (gitignored, dot-sourced by the PowerShell profile) sets this PC's env vars:
+GitHub tokens (`GITHUB_TOKEN`, `ALT_GITHUB_TOKEN`), API keys and the like. **Never read, print or show its contents or
+the values of the env vars it sets** - no `cat` / `Get-Content` / Read of the file, no content-mode grep over it or
+over the dir that holds it (use names-only output, e.g. `files_with_matches` / `grep -l`, or exclude `env.ps1`), no
+`echo $env:GITHUB_TOKEN`, `Get-ChildItem Env:` with values, `gci env:`, `set` or `env` dumps. Checking that a var is set
+is fine by name and length only; a script that needs a value reads it from the environment itself (e.g. a git
+credential helper reading `$GITHUB_TOKEN`), and any output that could contain one is redacted before it is shown.
