@@ -7,6 +7,7 @@
 #
 #   git_revert_author.py -a <Tab>          the authors of the repo
 #   process_restarter.py -p <Tab>          the running processes
+#   md_commit_check.py --file <Tab>        the lua files of the nvim config (windows_dots)
 
 _compare_bookmarks() {
     _arguments \
@@ -128,6 +129,14 @@ _generate_test_fixtures() {
         '(-y --yes)'{-y,--yes}'[overwrite without asking]' $_py_help_spec
 }
 
+# --file: the lua files of the scripts' default source, {ps_profile_path}/nvim or else the
+# windows_dots clone under {code_root_dir}
+_md_commit_files() {
+    local dir=${ps_profile_path:+$ps_profile_path/nvim}
+    [[ -n $dir ]] || dir=$code_root_dir/dev/x/windows_dots/nvim
+    _files -W "$dir" -g '*.lua(-.)'
+}
+
 # --<name> and --no-<name> per switch: <name>:<what it does>
 _md_commit_scripts() {
     local entry name
@@ -146,6 +155,7 @@ _md_commit_scripts() {
     _arguments $specs \
         '(1)--nvim-dir=[the nvim config, as the positional]:dir:_files -/' \
         '--notes-dir=[the dir of the notes]:dir:_files -/' \
+        '*--file=[only this lua file or its note (repeatable)]:lua file:_md_commit_files' \
         $_py_help_spec '(--nvim-dir)1:nvim config dir:_files -/'
 }
 
