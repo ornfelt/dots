@@ -282,10 +282,6 @@ vim.diagnostic.config({ virtual_text = true })
 
 --opt.messagesopt = 'wait:1000,history:500'
 
--- Map <leader> to space
-g.mapleader = ' '
-g.maplocalleader = ' '
-
 -- nvim-rooter equivalent:
 -- note: disable autochdir first!
 if USE_NVIM_ROOTER then

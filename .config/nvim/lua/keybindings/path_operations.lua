@@ -329,15 +329,16 @@ local function open_path_in_tab(path)
   if path == "~" or path:match("^~/") then
     path = myconfig.normalize_path(vim.fn.expand("~")) .. path:sub(2)
   end
+  -- normalize_path no longer escapes '#' (B133): a leftover '\#' is undone and the command
+  -- escapes the plain path ('#', '%', spaces), which the check has found to exist as written
+  local plain = (path:gsub("\\#", "#"))
   if VERIFY_PATH_EXISTS then
-    -- Undo the '#' escaping (done for the vim command) before testing the path
-    local test_path = path:gsub("\\#", "#")
-    if vim.fn.filereadable(test_path) == 0 and vim.fn.isdirectory(test_path) == 0 then
-      print("Path does not exist: " .. test_path)
+    if vim.fn.filereadable(plain) == 0 and vim.fn.isdirectory(plain) == 0 then
+      print("Path does not exist: " .. plain)
       return
     end
   end
-  vim.cmd("tabe " .. path)
+  vim.cmd("tabe " .. vim.fn.fnameescape(plain))
 end
 
 -- lua print(vim.fn.expand("<cWORD>"))
@@ -367,9 +368,9 @@ function open_file_with_env(from_clipboard)
     cword = trimmed_cword
   end
 
-  cword = cword:gsub("#", "\\#")
+  -- '#' is not escaped here any more: open_path_in_tab escapes the path for the Ex command (B133)
   if use_debug_print then
-    print("cword after drive trim and '#' fix: " .. cword)
+    print("cword after drive trim: " .. cword)
   end
 
   cword = myconfig.normalize_path(cword)

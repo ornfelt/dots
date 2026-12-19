@@ -1,0 +1,4 @@
+greeting: hello yaml
+list:
+  - 1
+  - 2

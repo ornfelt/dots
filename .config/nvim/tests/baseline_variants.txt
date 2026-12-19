@@ -1,0 +1,16 @@
+# The settings (nvim_config.txt keys) whose value may change what the config defines, with every
+# value to try. tests/dump.sh dumps once per value (a light dump: no LSP waits) and writes what
+# differs from the light dump with the base settings. The free-text keys (LlamaUrl, OllamaUrl)
+# are left out.
+UseCustomStatusline: true false
+UseCustomLspForSql: true false
+SelectedFilePicker: fzf fzf_lua telescope
+UseFilePickerForCommands: true false
+GrepBackend: vimgrep ripgrep gitgrep grep
+AiMode: chatgpt gp
+PrioritizeBuildScript: true false
+UseTsMdViewer: true false
+DebugPrint: true false
+ShowTabIndex: true false
+PythonExecCommand: read_file gpt claude/claude gemini/gemini mistral/mistral
+SqlExecLang: cs cpp go java python rust typescript

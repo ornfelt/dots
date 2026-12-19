@@ -1,0 +1,407 @@
+-- The one place paths are built, cleaned and escaped.
+--
+-- A path here is a string with forward slashes. normalize() makes one out of anything a user, a
+-- tool or an env var hands over: backslashes, doubled slashes, the PowerShell provider prefix
+-- (Microsoft.PowerShell.Core\FileSystem::) are dealt with, a UNC path (\\server\share\...)
+-- keeps its leading // and nothing is escaped. Escaping happens only where a path goes into an
+-- Ex command (ex()) or, rarely, a shell string (shell()); external programs get list-form
+-- arguments through core.platform and need none.
+--
+-- The roots are the env vars the user's paths are written with ({my_notes_path}/x,
+-- $env:code_root_dir/x, $HOME/x, ~/x, %USERPROFILE%\x): resolve() expands them, collapse() writes a
+-- path back in that form, longest root first. An unset variable is nil, never the string "nil".
+--
+-- On a work PC a network home may be mapped to a drive letter ($HOMEDRIVE, H:): to_drive() and
+-- from_drive() switch between the UNC form and the drive form.
+local platform = require('nvconf.core.platform')
+
+local M = {}
+
+local PROVIDER_PREFIX = 'microsoft.powershell.core\\filesystem::'
+local UNC_LONG_PREFIX = '^//%?/UNC/' -- \\?\UNC\server\share from a realpath
+local LONG_PREFIX = '^//%?/' -- \\?\C:\...
+-- the user's own path roots, in the order collapse() prefers when two have the same length
+local ROOT_VARS = { 'my_notes_path', 'code_root_dir', 'ps_profile_path', 'conf_dir' }
+-- HOME first, as nvim expands ~ (on Windows it is often unset: USERPROFILE then)
+local HOME_VARS = { 'HOME', 'USERPROFILE' }
+-- the env-var forms resolve() expands, tried in this order at each $, { or %
+local VAR_FORMS = {
+  '^%${([%w_]+)}', -- ${name}
+  '^%$[eE][nN][vV]:([%w_]+)', -- $env:name
+  '^%$([%a_][%w_]*)', -- $name
+  '^{([%w_]+)}', -- {name}
+  '^%%([%w_]+)%%', -- %name%
+}
+local VAR_START = '[%${%%]'
+local GIT_MARKER = '.git'
+
+---The value of an env var, trimmed; nil when unset or empty.
+---@param name string
+---@return string?
+function M.env(name)
+  local value = os.getenv(name)
+  if value == nil then
+    return nil
+  end
+  value = vim.trim(value)
+  return value ~= '' and value or nil
+end
+
+---A path with forward slashes: the provider prefix stripped, doubled slashes collapsed, a trailing
+---slash kept as given. A UNC path keeps its leading //: one written with backslashes
+---(\\server\share) on every OS, //server/share on Windows. nil stays nil.
+---@param path string?
+---@return string?
+function M.normalize(path)
+  if path == nil then
+    return nil
+  end
+  if path:sub(1, #PROVIDER_PREFIX):lower() == PROVIDER_PREFIX then
+    path = path:sub(#PROVIDER_PREFIX + 1)
+  end
+  local unc = path:sub(1, 2) == '\\\\' or (platform.is_windows and path:match('^[\\/][\\/]') ~= nil)
+  path = path:gsub('\\', '/')
+  path = path:gsub('/+', '/')
+  if unc then
+    path = '/' .. path
+  end
+  return path
+end
+
+---Whether path is a UNC path (//server/share/...).
+---@param path string
+---@return boolean
+function M.is_unc(path)
+  return M.normalize(path):sub(1, 2) == '//'
+end
+
+---Whether path is absolute: /x, C:/x, //server/x.
+---@param path string
+---@return boolean
+function M.is_absolute(path)
+  local p = M.normalize(path)
+  return p:sub(1, 1) == '/' or p:match('^%a:/') ~= nil
+end
+
+---Joins parts with one slash between them, normalized.
+---@param ... string
+---@return string
+function M.join(...)
+  local parts = {}
+  for _, part in ipairs({ ... }) do
+    if part ~= '' then
+      table.insert(parts, part)
+    end
+  end
+  return M.normalize(table.concat(parts, '/')) --[[@as string]]
+end
+
+---Escapes a path for an Ex command (:edit, :tabedit, :cd, ...): spaces, #, %, ...
+---@param path string
+---@return string
+function M.ex(path)
+  return vim.fn.fnameescape(M.normalize(path) --[[@as string]])
+end
+
+---Quotes a path for a shell command string; prefer platform.run's list form, which needs none.
+---@param path string
+---@return string
+function M.shell(path)
+  return vim.fn.shellescape(path)
+end
+
+---The path without a trailing slash (a root such as / or C:/ is kept).
+---@param path string
+---@return string
+function M.strip_slash(path)
+  if path:match('^%a:/$') or path == '/' or path == '//' then
+    return path
+  end
+  return (path:gsub('/+$', ''))
+end
+
+---@class nvconf.Roots
+---@field home string
+---@field user string?
+---@field user_domain string? $UserDomain on Windows, else the user name (the session backups' prefix)
+---@field my_notes_path string?
+---@field code_root_dir string?
+---@field ps_profile_path string?
+---@field conf_dir string the dir that holds the nvim config dir: $conf_dir, else stdpath('config')'s parent
+
+local roots_cache ---@type nvconf.Roots?
+
+---The user's path roots, normalized, no trailing slash. Computed once.
+---@return nvconf.Roots
+function M.roots()
+  if roots_cache then
+    return roots_cache
+  end
+  local function root(name)
+    local v = M.env(name)
+    return v and M.strip_slash(M.normalize(v) --[[@as string]]) or nil
+  end
+  local home
+  for _, name in ipairs(HOME_VARS) do
+    home = home or root(name)
+  end
+  local user = M.env('USER') or M.env('USERNAME')
+  roots_cache = {
+    home = home or M.strip_slash(M.normalize(vim.uv.os_homedir()) --[[@as string]]),
+    user = user,
+    user_domain = M.env('UserDomain') or M.env('USERDOMAIN') or user,
+    my_notes_path = root('my_notes_path'),
+    code_root_dir = root('code_root_dir'),
+    ps_profile_path = root('ps_profile_path'),
+    conf_dir = root('conf_dir') or M.strip_slash(M.normalize(vim.fs.dirname(vim.fn.stdpath('config'))) --[[@as string]]),
+  }
+  return roots_cache
+end
+
+---Forgets the cached roots (tests, or after changing an env var with :let $x = ...).
+function M.reset()
+  roots_cache = nil
+end
+
+---The value a placeholder name stands for: a root (conf_dir has a default), else the env var.
+---@param name string
+---@return string?
+local function placeholder_value(name)
+  local roots = M.roots()
+  local lname = name:lower()
+  if lname == 'home' or lname == 'userprofile' then
+    return roots.home
+  end
+  for _, var in ipairs(ROOT_VARS) do
+    if lname == var then
+      return roots[var]
+    end
+  end
+  local v = M.env(name)
+  return v and M.normalize(v) or nil
+end
+
+---@class nvconf.ResolveOpts
+---@field missing? 'keep'|'empty' an unset variable stays as written (default) or becomes ''
+
+---Expands the env-var forms in text: {name}, $env:name, ${name}, $name, %name%, and a leading ~.
+---Unset variables stay as written (opts.missing = 'empty' drops them). The result is normalized.
+---@param text string
+---@param opts? nvconf.ResolveOpts
+---@return string
+function M.resolve(text, opts)
+  local keep = not opts or opts.missing ~= 'empty'
+  if text:match('^~[/\\]') or text == '~' then
+    text = M.roots().home .. text:sub(2)
+  end
+  -- one left-to-right pass, so a value holding a $ or % is never expanded again
+  local out, i = {}, 1
+  while i <= #text do
+    local j = text:find(VAR_START, i)
+    if not j then
+      table.insert(out, text:sub(i))
+      break
+    end
+    table.insert(out, text:sub(i, j - 1))
+    local stop, value
+    for _, form in ipairs(VAR_FORMS) do
+      local _, e, name = text:find(form, j)
+      if e then
+        stop, value = e, placeholder_value(name)
+        if value == nil and keep then
+          value = text:sub(j, e)
+        end
+        break
+      end
+    end
+    if stop then
+      table.insert(out, value or '')
+      i = stop + 1
+    else
+      table.insert(out, text:sub(j, j))
+      i = j + 1
+    end
+  end
+  return M.normalize(table.concat(out)) --[[@as string]]
+end
+
+---@class nvconf.CollapseOpts
+---@field style? 'brace'|'sh'|'ps' {name}/x (default), $name/x, $env:name/x
+---@field home? boolean also collapse the home dir (default true)
+
+---Writes path with the longest root it starts with as a placeholder: {my_notes_path}/x. The
+---comparison ignores case on Windows. Paths under no root come back normalized.
+---@param path string
+---@param opts? nvconf.CollapseOpts
+---@return string
+function M.collapse(path, opts)
+  opts = opts or {}
+  local p = M.normalize(path) --[[@as string]]
+  local roots = M.roots()
+  local candidates = {}
+  for _, var in ipairs(ROOT_VARS) do
+    if roots[var] then
+      table.insert(candidates, { var, roots[var] })
+    end
+  end
+  if opts.home ~= false then
+    table.insert(candidates, { 'HOME', roots.home })
+  end
+  table.sort(candidates, function(a, b)
+    return #a[2] > #b[2]
+  end)
+  local fold = platform.is_windows and string.lower or function(s)
+    return s
+  end
+  for _, c in ipairs(candidates) do
+    local name, value = c[1], c[2]
+    local head = p:sub(1, #value)
+    local next_char = p:sub(#value + 1, #value + 1)
+    if fold(head) == fold(value) and (next_char == '/' or next_char == '') then
+      local style = opts.style or 'brace'
+      local placeholder = style == 'sh' and ('$' .. name) or style == 'ps' and ('$env:' .. name) or ('{' .. name .. '}')
+      return placeholder .. p:sub(#value + 1)
+    end
+  end
+  return p
+end
+
+---The root of the git repo dir is in (default: the current buffer's dir, else the cwd), or nil.
+---@param dir? string|integer a dir or a buffer number
+---@return string?
+function M.git_root(dir)
+  local root = vim.fs.root(dir or 0, GIT_MARKER)
+  if not root and (dir == nil or dir == 0) then
+    root = vim.fs.root(vim.fn.getcwd(), GIT_MARKER)
+  end
+  return root and M.normalize(root) or nil
+end
+
+---The cwd, normalized.
+---@return string
+function M.cwd()
+  return M.normalize(vim.fn.getcwd()) --[[@as string]]
+end
+
+---@param path string
+---@return boolean
+function M.exists(path)
+  return vim.uv.fs_stat(path) ~= nil
+end
+
+---@param path string
+---@return boolean
+function M.is_dir(path)
+  local st = vim.uv.fs_stat(path)
+  return st ~= nil and st.type == 'directory'
+end
+
+---@param path string
+---@return boolean
+function M.is_file(path)
+  local st = vim.uv.fs_stat(path)
+  return st ~= nil and st.type == 'file'
+end
+
+---The lines of a file (carriage returns removed), or nil and the error.
+---@param path string
+---@return string[]?, string?
+function M.read_lines(path)
+  local f, err = io.open(path, 'r')
+  if not f then
+    return nil, err
+  end
+  local lines = {}
+  for line in f:lines() do
+    table.insert(lines, (line:gsub('\r$', '')))
+  end
+  f:close()
+  return lines
+end
+
+---Writes lines to a file through a temp file renamed over it: a reader never sees half a file.
+---Creates the dir. Returns true, or false and the error.
+---@param path string
+---@param lines string[]
+---@return boolean, string?
+function M.write_lines(path, lines)
+  vim.fn.mkdir(vim.fs.dirname(path), 'p')
+  local tmp = ('%s.%d.tmp'):format(path, vim.uv.os_getpid())
+  local f, err = io.open(tmp, 'w')
+  if not f then
+    return false, err
+  end
+  f:write(table.concat(lines, '\n') .. '\n')
+  f:close()
+  local ok, rerr = vim.uv.fs_rename(tmp, path)
+  if not ok then
+    os.remove(tmp)
+    return false, rerr
+  end
+  return true
+end
+
+---@type { drive: string, unc: string }[]?
+local drive_map
+
+---The drive letters mapped to network shares: $HOMEDRIVE's target, read once from the drive's
+---real path (Windows only; empty elsewhere). set_drive_map() replaces it (tests).
+---@return { drive: string, unc: string }[]
+function M.drive_map()
+  if drive_map then
+    return drive_map
+  end
+  drive_map = {}
+  local drive = platform.is_windows and M.env('HOMEDRIVE')
+  if drive then
+    drive = drive:sub(1, 1):upper() .. ':'
+    local real = vim.uv.fs_realpath(drive .. '/')
+    real = real and M.normalize(real)
+    if real and real:match(UNC_LONG_PREFIX) then
+      real = '//' .. real:gsub(UNC_LONG_PREFIX, '')
+    elseif real then
+      real = real:gsub(LONG_PREFIX, '')
+    end
+    if real and M.is_unc(real) then
+      table.insert(drive_map, { drive = drive, unc = M.strip_slash(real) })
+    end
+  end
+  return drive_map
+end
+
+---@param map { drive: string, unc: string }[]?
+function M.set_drive_map(map)
+  drive_map = map
+end
+
+---A UNC path under a mapped share in its drive form (//server/home$/x -> H:/x); others as given.
+---@param path string
+---@return string
+function M.to_drive(path)
+  local p = M.normalize(path) --[[@as string]]
+  for _, m in ipairs(M.drive_map()) do
+    local head = p:sub(1, #m.unc)
+    if head:lower() == m.unc:lower() then
+      local rest = p:sub(#m.unc + 1)
+      if rest == '' or rest:sub(1, 1) == '/' then
+        return m.drive .. (rest == '' and '/' or rest)
+      end
+    end
+  end
+  return p
+end
+
+---A path on a mapped drive in its UNC form (H:/x -> //server/home$/x); others as given.
+---@param path string
+---@return string
+function M.from_drive(path)
+  local p = M.normalize(path) --[[@as string]]
+  for _, m in ipairs(M.drive_map()) do
+    if p:sub(1, 2):upper() == m.drive then
+      return m.unc .. p:sub(3)
+    end
+  end
+  return p
+end
+
+return M

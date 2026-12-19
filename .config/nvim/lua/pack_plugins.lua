@@ -1,9 +1,5 @@
 require('dbg_log').log_file(debug.getinfo(1, 'S').source)
 
--- Mirror lazy.nvim's leader-key bootstrap (must run before any plugin loads).
-vim.g.mapleader = " "
-vim.g.maplocalleader = "\\"
-
 -- Mirror lazy's performance.rtp.disabled_plugins
 vim.g.loaded_gzip = 1
 vim.g.loaded_tarPlugin = 1

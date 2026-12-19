@@ -1,0 +1,53 @@
+local t = dofile(vim.env.NVCONF_TESTS .. '/helpers.lua')
+local log = require('nvconf.core.log')
+
+t.describe('load log', function()
+  t.it('noted init.lua, the nvconf modules and the old ones at startup', function()
+    log.flush()
+    local text = table.concat(t.read(log.log_path()), '\n')
+    local cfg = vim.fs.normalize(vim.fn.stdpath('config'))
+    t.truthy(text:find(cfg .. '/init.lua', 1, true), text)
+    t.truthy(text:find(cfg .. '/lua/nvconf/core/keymap.lua', 1, true))
+    t.truthy(text:find(cfg .. '/lua/options.lua', 1, true))
+    t.truthy(text:match('%d%d%d%d%-%d%d%-%d%d %d%d:%d%d:%d%d  /'), 'line format')
+  end)
+  t.it('ignores files outside the config', function()
+    log.loaded('/tmp/elsewhere/x.lua')
+    log.flush()
+    t.truthy(not table.concat(t.read(log.log_path()), '\n'):find('/tmp/elsewhere', 1, true))
+  end)
+  t.it('keeps one line per file, the newest, and the lines of other files', function()
+    local f = t.tmpdir('log') .. '/missing/dir/usage.log' -- N2: the dir is created
+    local cfg = vim.fs.normalize(vim.fn.stdpath('config'))
+    vim.env.NVIM_LOAD_LOG = f
+    t.write(f, { '2020-01-01 00:00:00  /other/file.lua', '2020-01-01 00:00:00  ' .. cfg .. '/lua/zz_test.lua' })
+    log.loaded(cfg .. '/lua/zz_test.lua')
+    log.flush()
+    local lines = t.read(f)
+    t.eq('2020-01-01 00:00:00  /other/file.lua', lines[1])
+    t.truthy(lines[2]:find(os.date('%Y-%m-%d'), 1, true) and lines[2]:find('zz_test.lua', 1, true), lines[2])
+    local seen = {}
+    for _, l in ipairs(lines) do
+      local p = l:match('^%S+ %S+  (.+)$')
+      t.truthy(p and not seen[p], 'one line per file: ' .. l)
+      seen[p] = true
+    end
+    os.remove(f)
+    vim.fn.delete(vim.fs.dirname(f), 'rf')
+    log.loaded(cfg .. '/lua/zz_test2.lua')
+    log.flush()
+    t.truthy(vim.uv.fs_stat(f), 'created the missing dir')
+  end)
+  t.it('writes nothing while LoadLog is off', function()
+    local f = t.tmpdir('log_off') .. '/usage.log'
+    vim.env.NVIM_LOAD_LOG = f
+    require('nvconf.settings').set('LoadLog', false, { quiet = true })
+    log.loaded(vim.fs.normalize(vim.fn.stdpath('config')) .. '/lua/zz_off.lua')
+    log.flush()
+    t.eq(nil, vim.uv.fs_stat(f))
+    require('nvconf.settings').set('LoadLog', true, { quiet = true })
+  end)
+  t.it('keeps the dbg_log shim for the old modules and the report script', function()
+    t.eq(log.log_path(), require('dbg_log').get_log_path())
+  end)
+end)
