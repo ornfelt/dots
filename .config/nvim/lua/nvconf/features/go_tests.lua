@@ -50,6 +50,20 @@ function M.test_command(path)
   return cmd
 end
 
+---The test file of a buffer's file: the file itself when it is one (N18), else <name>_test.go
+---beside it.
+---@param name string a buffer name ('' for none)
+---@return string?
+function M.current_test_file(name)
+  if name == '' then
+    return nil
+  end
+  if vim.endswith(name, TEST_SUFFIX) then
+    return paths.normalize(name)
+  end
+  return paths.join(vim.fs.dirname(name), vim.fn.fnamemodify(name, ':t:r') .. TEST_SUFFIX)
+end
+
 ---The repo's test files (tracked and untracked, .gitignore respected), the current file's own
 ---first.
 ---@param root string
@@ -138,9 +152,9 @@ function M.pick()
     require('nvconf.core.log').warn('Not in a git repository')
     return
   end
-  local name = vim.api.nvim_buf_get_name(0)
-  local current = name ~= '' and paths.join(vim.fs.dirname(name), vim.fn.fnamemodify(name, ':t:r') .. TEST_SUFFIX) or nil
-  local files = M.test_files(root, current)
+  local wanted = M.current_test_file(vim.api.nvim_buf_get_name(0))
+  local files = M.test_files(root, wanted)
+  local current = files[1] == wanted and wanted or nil -- nil when it does not exist
   current_list = function()
     return items(files, current)
   end
