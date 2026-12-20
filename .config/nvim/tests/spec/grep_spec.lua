@@ -242,9 +242,10 @@ t.describe('grep: the keys', function()
     t.eq('hit', asked.default)
     t.eq({ 'a.txt', 'sub/b.lua', 'ö.txt' }, found(repo))
   end)
-  t.it('all eight keys exist in normal and visual mode', function()
+  t.it('all eight keys exist in normal and visual mode, not in select mode (R20)', function()
     for _, lhs in ipairs({ '<M-f>', '<M-F>', '<M-C-f>', '<M-C-d>', '<M-g>', '<M-G>', '<M-C-g>', '<M-C-r>' }) do
       t.truthy(vim.fn.maparg(lhs, 'n') ~= '' and vim.fn.maparg(lhs, 'x') ~= '', lhs)
+      t.eq('', vim.fn.maparg(lhs, 's'), lhs)
     end
   end)
 end)

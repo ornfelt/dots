@@ -1,5 +1,5 @@
 -- Quickfix and diagnostic keys: a search and replace over every quickfix entry, moving through the
--- list, opening and closing its window; every diagnostic into the quickfix list with the cursor
+-- list, toggling its window; every diagnostic into the quickfix list with the cursor
 -- line's entry selected, the diagnostic float, and the cursor line's diagnostics copied.
 local keymap = require('nvconf.core.keymap')
 
@@ -8,7 +8,7 @@ local M = {}
 local CLIPBOARD = '+'
 local MSG_NONE = 'No diagnostics on this line.'
 
----Opens the quickfix window, or closes it when it is shown in this tab (not mapped: R13).
+---Opens the quickfix window, or closes it when it is shown in this tab (<M-b>, R13).
 function M.toggle_quickfix()
   for _, win in ipairs(vim.fn.getwininfo()) do
     if win.quickfix == 1 and win.loclist == 0 and win.tabnr == vim.fn.tabpagenr() then
@@ -62,8 +62,7 @@ function M.setup()
     { '<M-n>', ':cnext<CR>', desc = 'Next quickfix entry' },
     { '<M-p>', ':cprev<CR>', desc = 'Previous quickfix entry' },
     { '<M-P>', ':clast<CR>', desc = 'Last quickfix entry' },
-    { '<M-b>', ':copen<CR>', desc = 'Open the quickfix window' },
-    { '<M-B>', ':cclose<CR>', desc = 'Close the quickfix window' },
+    { '<M-b>', M.toggle_quickfix, desc = 'Toggle the quickfix window' },
     { '<leader>db', M.diagnostics_to_quickfix, desc = "Every diagnostic into the quickfix list, the cursor line's selected" },
     { '<leader>df', vim.diagnostic.open_float, desc = "The cursor line's diagnostics in a float" },
     { '<leader>dc', M.copy_diagnostics, desc = "Copy the cursor line's diagnostic messages to the clipboard" },

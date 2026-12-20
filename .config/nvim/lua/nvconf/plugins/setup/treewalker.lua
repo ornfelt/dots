@@ -4,7 +4,8 @@ local F = require('nvconf.core.flags')
 
 local M = {}
 
--- direction, the map's key: <leader>tw{h,j,k,l} move, <leader>tw{H,J,K,L} swap
+-- direction, the map's key: <leader>tw{h,j,k,l} move (normal and visual, not select mode: R20),
+-- <leader>tw{H,J,K,L} swap
 local MOVES = { { 'Up', 'k' }, { 'Down', 'j' }, { 'Left', 'h' }, { 'Right', 'l' } }
 local PREFIX = '<leader>tw'
 
@@ -12,7 +13,7 @@ local PREFIX = '<leader>tw'
 function M.init(plugin)
   for _, m in ipairs(MOVES) do
     local dir, key = m[1], m[2]
-    plugin.map(PREFIX .. key, '<cmd>Treewalker ' .. dir .. '<cr>', { mode = F.mode.NV, desc = 'Treewalker: move ' .. dir:lower() })
+    plugin.map(PREFIX .. key, '<cmd>Treewalker ' .. dir .. '<cr>', { mode = F.mode.NX, desc = 'Treewalker: move ' .. dir:lower() })
   end
   for _, m in ipairs(MOVES) do
     local dir, key = m[1], m[2]

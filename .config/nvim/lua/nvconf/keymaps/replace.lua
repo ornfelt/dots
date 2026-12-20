@@ -51,8 +51,8 @@ end
 function M.setup()
   -- the command line stays visible to finish: not silent
   keymap.map('<leader>r', [[:%s/\<<C-r><C-w>\>/<C-r><C-w>/gI<Left><Left><Left>]], { silent = false, desc = 'Replace the word under the cursor in the file (:%s/\\<word\\>/word/gI)' })
-  keymap.map('<leader>R', M.substitute_in_lines, { mode = flags.mode.V, desc = 'Substitute in the selected lines (:<first>,<last>s,)' })
-  keymap.map('<leader>r', M.replace_selection, { mode = flags.mode.V, desc = 'Replace the selected text in the file (:%s,\\V<text>,)' })
+  keymap.map('<leader>R', M.substitute_in_lines, { mode = flags.mode.X, desc = 'Substitute in the selected lines (:<first>,<last>s,)' })
+  keymap.map('<leader>r', M.replace_selection, { mode = flags.mode.X, desc = 'Replace the selected text in the file (:%s,\\V<text>,)' })
 end
 
 return M

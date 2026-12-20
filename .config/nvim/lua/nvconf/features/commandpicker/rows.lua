@@ -296,7 +296,6 @@ return {
   { 'NvimServerInfo', cmd = 'NvimServerInfo', show = true },
   { 'SmearCursorInfo', cmd = 'SmearCursorInfo', show = true },
   { 'messages', cmd = 'messages', show = true },
-  { 'Reload Configuration', cmd = 'source $MYVIMRC' },
   { 'List Buffers', show = true, fn = vim.api.nvim_list_bufs },
   { 'Buffers', cmd = 'buffers' },
   { 'undolist', cmd = 'undolist' },

@@ -224,7 +224,8 @@ function M.search(scope)
   end)
 end
 
--- the keys, in normal and visual mode (the selection fills the prompt)
+-- the keys, in normal and visual mode (the selection fills the prompt); not select mode, where typing
+-- replaces the selection (R20)
 local KEYS = {
   { '<M-f>', 'cwd', 'Grep every file below the cwd' },
   { '<M-F>', 'cwd_hidden', 'Grep every file below the cwd, dot files included' },
@@ -241,7 +242,7 @@ function M.setup()
     local scope = M.SCOPES[k[2]]
     keymap.map(k[1], function()
       M.search(scope)
-    end, { mode = flags.mode.NV, desc = k[3] })
+    end, { mode = flags.mode.NX, desc = k[3] })
   end
 end
 
