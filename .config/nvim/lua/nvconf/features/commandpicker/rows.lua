@@ -40,6 +40,7 @@ end
 ---@type nvconf.CommandRow[]
 return {
   -- the config's own commands
+  { 'Diff', cmd = 'Diff' },
   { 'Diffi', cmd = 'Diffi' },
   { 'Diffg', cmd = 'Diffg' },
   { 'Diffgf', cmd = 'Diffgf' },
