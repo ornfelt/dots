@@ -131,6 +131,20 @@ t.describe('tabline', function()
   end)
 end)
 
+t.describe('colorscheme', function()
+  t.it('warns instead of stopping the config when the scheme is missing (B4)', function()
+    local notify, warned = vim.notify, nil
+    vim.notify = function(msg, level)
+      warned = level == vim.log.levels.WARN and msg or warned
+    end
+    local ok, err = pcall(require('nvconf.ui.colorscheme').setup, 'zz_missing_scheme')
+    vim.notify = notify
+    t.truthy(ok, err)
+    t.truthy(warned and warned:find('zz_missing_scheme', 1, true), 'a warning naming it: ' .. tostring(warned))
+    t.eq('gruvbox', vim.g.colors_name)
+  end)
+end)
+
 t.describe('options', function()
   t.it('sets the non-default editor options', function()
     t.eq(500, vim.o.timeoutlen)

@@ -4,10 +4,12 @@ local M = {}
 
 local NAME = 'gruvbox'
 
-function M.setup()
-  local ok, err = pcall(vim.cmd.colorscheme, NAME)
+---@param name? string the scheme (default gruvbox)
+function M.setup(name)
+  name = name or NAME
+  local ok, err = pcall(vim.cmd.colorscheme, name)
   if not ok then
-    require('nvconf.core.log').warn(('colorscheme %s not loaded: %s'):format(NAME, tostring(err)))
+    require('nvconf.core.log').warn(('colorscheme %s not loaded: %s'):format(name, tostring(err)))
   end
 end
 
