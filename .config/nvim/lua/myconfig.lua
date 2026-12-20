@@ -12,7 +12,7 @@ local M = {}
 -- frames from registry.caller() to the old module's call: keymap.map, then M.map, then it
 local LEGACY_MAP_LEVEL = 3
 -- what the old ps_profile_path was on a PC without the variable (tostring(nil) .. '/'); the old
--- modules test for it (path_operations.lua), so it stays until they move to nvconf.core.paths,
+-- modules use it (diff.lua), so it stays until they move to nvconf.core.paths,
 -- whose roots() gives nil (B6)
 local UNSET_PS_PROFILE = 'nil/'
 

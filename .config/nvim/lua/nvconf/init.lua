@@ -38,7 +38,6 @@ local LEGACY = {
   'keybindings.compile',
   'keybindings.diff',
   'keybindings.formatting',
-  'keybindings.path_operations',
   'keybindings.py_exec',
   'keybindings.session',
   'keybindings.utility',

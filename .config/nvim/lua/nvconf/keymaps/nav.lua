@@ -92,10 +92,10 @@ function M.setup()
   keymap.map('<M-;>', function()
     M.open_in_tab(TEXT_FILE:format(M.text_prefix()))
   end, { desc = "The terminal's scratch text file (~/wez_text.txt, alac_, st_) in a new tab" })
-  -- the start of every <leader>t* map (B90): it waits 'timeoutlen'; kept until R24 is answered
-  keymap.map('<leader>t', function()
+  -- <leader>T, not <leader>t: that one is the start of every <leader>t* map (B90, R24)
+  keymap.map('<leader>T', function()
     M.open_in_tab(FILES.test)
-  end, { prefix = true, desc = 'The test file ({local_dir}/testing_files/test1.txt) in a new tab' })
+  end, { desc = 'The test file ({local_dir}/testing_files/test1.txt) in a new tab' })
 end
 
 return M

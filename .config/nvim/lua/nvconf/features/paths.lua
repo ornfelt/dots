@@ -1,8 +1,8 @@
 -- Path keys: open the path under the cursor or in the clipboard (gf / gF: env vars, {placeholders},
 -- git's a/ b/ prefixes and a :line suffix understood), open a URL or GitHub owner/repo (gx), copy
 -- the buffer's path, dir or name, write the paths of a line with forward slashes (<leader>wp) or
--- expanded / collapsed (toggle_line, the coming <leader>wo), and :ExpandPaths. Paths are read,
--- built and escaped by core.paths.
+-- expanded / collapsed through env vars (<leader>wo), and :ExpandPaths. Paths are read, built and
+-- escaped by core.paths.
 local F = require('nvconf.core.flags')
 local keymap = require('nvconf.core.keymap')
 local paths = require('nvconf.core.paths')
@@ -32,12 +32,15 @@ local UTF8_BOM = '^\239\187\191'
 local GITHUB = 'https://github.com/'
 local GITHUB_HOST = 'github.com'
 local GITHUB_REPO = '^(.-/[^/]+/[^/]+)'
-local BROWSER = 'firefox'
+-- how long gx waits for the system's opener (xdg-open, open, explorer) to hand the URL over, as
+-- nvim's own gx does
+local OPEN_WAIT_MS = 1000
 local MSG = {
   NO_FILE = 'No file in current buffer',
   COPIED = 'Copied to clipboard: %s',
   EMPTY_CLIPBOARD = 'Clipboard is empty!',
   NOT_IN_REPO = 'Current file is not in a Git repository.',
+  OPEN_FAILED = 'Cannot open %s: %s',
   UNSET = 'Environment variable %s not found.',
   MISSING = 'Path does not exist: %s',
   NOT_DIR = 'Not a directory: %s',
@@ -110,7 +113,7 @@ function M.rewrite_line(fn)
   end
 end
 
--- <leader>wo (R23) ------------------------------------------------------------------------------
+-- <leader>wo ------------------------------------------------------------------------------------
 
 ---Whether a path holds an env var that resolves ({name}, $name, $env:name, %name%, ~/).
 ---@param path string
@@ -198,16 +201,6 @@ function M.copy_name(without_extension)
     return
   end
   copy(vim.fn.fnamemodify(name, without_extension and ':t:r' or ':t'))
-end
-
----<M-C-c>: the buffer's full path as nvim has it (until R11 is answered).
-function M.copy_full_path()
-  local path = vim.fn.expand('%:p')
-  if path == '' then
-    warn(MSG.NO_FILE)
-    return
-  end
-  copy(path)
 end
 
 -- gf / gF ----------------------------------------------------------------------------------------
@@ -328,14 +321,17 @@ function M.url_of(word)
   return GITHUB .. repo
 end
 
----gx: the URL under the cursor in firefox (R12 asks about nvim's vim.ui.open instead).
+---gx: the URL under the cursor in the system's default browser (vim.ui.open, R12).
 function M.open_url()
   local url = M.url_of(vim.fn.expand('<cWORD>'))
-  require('nvconf.core.platform').run_async({ BROWSER, url }, { detach = true }, function(res)
-    if not res.ok then
-      warn(('%s %s: %s'):format(BROWSER, url, vim.trim(res.stderr)))
-    end
-  end)
+  local cmd, err = vim.ui.open(url)
+  local res = cmd and cmd:wait(OPEN_WAIT_MS) or nil
+  if res and res.code ~= 0 then
+    err = vim.trim(res.stderr or '') ~= '' and vim.trim(res.stderr) or ('exit code ' .. res.code)
+  end
+  if err then
+    warn(MSG.OPEN_FAILED:format(url, err))
+  end
 end
 
 -- :ExpandPaths -----------------------------------------------------------------------------------
@@ -403,7 +399,6 @@ function M.setup()
       mode = F.mode.X,
       desc = 'Copy the file name without its extension',
     },
-    { '<M-c-c>', M.copy_full_path, desc = 'Copy the full file path as it is' },
     {
       'gf',
       function()
@@ -420,7 +415,14 @@ function M.setup()
       overrides = true,
       desc = 'Open the path in the clipboard in a new tab (env vars, {placeholders}, a/ b/, :line)',
     },
-    { 'gx', M.open_url, overrides = true, desc = 'Open the URL or GitHub owner/repo under the cursor in firefox' },
+    {
+      '<leader>wo',
+      function()
+        M.rewrite_line(M.toggle_line)
+      end,
+      desc = 'Expand the env vars in the paths of the line, or write its paths with them ({my_notes_path}, $HOME)',
+    },
+    { 'gx', M.open_url, overrides = true, desc = 'Open the URL or GitHub owner/repo under the cursor in the browser' },
   })
   require('nvconf.core.command').command('ExpandPaths', M.expand_buffer, {
     desc = 'After each line naming a file, insert that file',

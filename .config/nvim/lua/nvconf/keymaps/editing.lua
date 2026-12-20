@@ -70,9 +70,6 @@ function M.setup()
     -- nvim's v_P: the selection replaced, the register kept, right at a line end and on the last
     -- line too (B54, N26)
     { '<leader>p', 'P', mode = F.mode.X, desc = 'Replace the selection with the register, which keeps its text' },
-    -- the old <leader>p, kept until R7 is answered
-    { '<leader>P', 'viw"_dP', desc = 'Replace the word with the register (before the cursor)' },
-    { '<leader>P', '"_dP', mode = F.mode.X, desc = 'Replace the selection with the register (before the cursor)' },
     -- the start of <leader>db / df / dc / di / dw on purpose (B53: the user's choice, R19)
     { '<leader>d', '"_d', prefix = true, desc = 'Delete into the void register (an operator: <leader>dw, <leader>dd)' },
     { '<leader>d', '"_d', mode = F.mode.X, desc = 'Delete the selection into the void register' },
@@ -109,8 +106,6 @@ function M.setup()
   })
 
   keymap.map_list({
-    -- nvim's own Q replays the last recorded register (Ex mode is gQ): kept until R26 is answered
-    { 'Q', '<Nop>', overrides = true, desc = 'Nothing (the old "no Ex mode" map)' },
     { '<F4>', '<Cmd>set cursorline!<CR>', desc = 'Toggle the cursor line highlight' },
     { '<F5>', '<Cmd>setlocal spell! spelllang=en_us<CR>', desc = 'Toggle spell checking (English)' },
     { '<F6>', '<Cmd>setlocal spell! spelllang=sv<CR>', desc = 'Toggle spell checking (Swedish)' },

@@ -62,10 +62,10 @@ end
 function M.setup()
   keymap.map('<leader>dw', M.split_wezterm, { desc = 'A wezterm pane to the right, in the dir of the path under the cursor' })
   keymap.map('<C-w>d', M.save_dir, { overrides = true, desc = 'Save the dir of the path under the cursor to ~/new_wez_dir.txt' })
-  -- the start of the treesj keys <leader>tsm / tsj / tss (B37): kept until R25 is answered
-  keymap.map('<leader>ts', function()
+  -- <leader>tS, not <leader>ts: that one is the start of treesj's <leader>tsm / tsj / tss (B37, R25)
+  keymap.map('<leader>tS', function()
     run(TMUX_SESSIONIZER)
-  end, { prefix = true, desc = 'tmux-sessionizer in a new tmux window' })
+  end, { desc = 'tmux-sessionizer in a new tmux window' })
 end
 
 return M

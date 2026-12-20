@@ -1,5 +1,5 @@
--- nvconf.features.paths: <leader>wp, the <leader>wo engine (toggle_line, mapped after R23), gf's
--- parsing, gx's URLs, the copy keys and :ExpandPaths. Made-up names only.
+-- nvconf.features.paths: <leader>wp, <leader>wo (toggle_line, R23), gf's parsing, gx's URLs and
+-- opener, the copy keys and :ExpandPaths. Made-up names only.
 local t = dofile(vim.env.NVCONF_TESTS .. '/helpers.lua')
 local P = require('nvconf.features.paths')
 local paths = require('nvconf.core.paths')
@@ -44,7 +44,7 @@ t.describe('<leader>wp (B93)', function()
   end)
 end)
 
-t.describe('toggle_line (R23)', function()
+t.describe('<leader>wo (toggle_line, R23)', function()
   t.it("collapses the user's roots, with or without a trailing slash", function()
     t.with_env(ENV, function()
       t.eq('{my_notes_path}', P.toggle_line(notes))
@@ -73,6 +73,18 @@ t.describe('toggle_line (R23)', function()
   t.it('expands every path of a line that holds a variable', function()
     t.with_env(ENV, function()
       t.eq('cp ' .. notes .. '/a ' .. home .. '/dev/b', P.toggle_line('cp {my_notes_path}/a {code_root_dir}/dev/b'))
+    end)
+  end)
+  t.it('rewrites the line under the cursor, there and back (B94)', function()
+    t.with_env(ENV, function()
+      t.buf({ 'cd ' .. notes .. '/x' })
+      t.feed('<leader>wo')
+      t.eq({ 'cd {my_notes_path}/x' }, t.lines())
+      t.feed('<leader>wo')
+      t.eq({ 'cd ' .. notes .. '/x' }, t.lines())
+      t.buf({ home .. '/' })
+      t.feed('<leader>wo')
+      t.eq({ HOME_VAR .. '/' }, t.lines())
     end)
   end)
   t.it('keeps punctuation, quotes and URLs', function()
@@ -148,9 +160,35 @@ t.describe('gx', function()
     t.eq('https://github.com/owner/repo', P.url_of('"owner/repo",'))
     t.eq('github.com/owner/repo', P.url_of('github.com/owner/repo/blob/main/x'))
   end)
+  t.it("opens the URL with the system's opener and warns when it fails (R12)", function()
+    local orig = vim.ui.open
+    local opened
+    vim.ui.open = function(url)
+      opened = url
+      return { wait = function() return { code = 0 } end }, nil
+    end
+    t.buf({ 'see owner/repo' }, { 1, 6 })
+    local ok_msgs = t.notifications(P.open_url)
+    vim.ui.open = function()
+      return { wait = function() return { code = 3, stderr = 'no browser\n' } end }, nil
+    end
+    local fail_msgs = t.notifications(P.open_url)
+    vim.ui.open = function()
+      return nil, 'vim.ui.open: no handler found'
+    end
+    local none_msgs = t.notifications(P.open_url)
+    vim.ui.open = orig
+    t.eq('https://github.com/owner/repo', opened)
+    t.eq(0, #ok_msgs)
+    t.eq('Cannot open https://github.com/owner/repo: no browser', fail_msgs[1] and fail_msgs[1][1])
+    t.eq('Cannot open https://github.com/owner/repo: vim.ui.open: no handler found', none_msgs[1] and none_msgs[1][1])
+  end)
 end)
 
 t.describe('copy keys', function()
+  t.it('<M-C-c> is gone; <leader>- covers it (R11)', function()
+    t.eq('', vim.fn.maparg('<M-C-c>', 'n'))
+  end)
   t.it('copies the path with placeholders, the dir, the name', function()
     t.with_env(ENV, function()
       vim.cmd('edit! ' .. vim.fn.fnameescape(notes .. '/vimtutor.txt'))
