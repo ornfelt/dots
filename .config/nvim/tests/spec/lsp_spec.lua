@@ -115,7 +115,7 @@ t.describe('lsp row check', function()
 end)
 
 t.describe('sqlmini finder (B48)', function()
-  t.it('takes the newest net*/ build by version, not by name', function()
+  t.it('takes the newest net*/ build by version, not by name, one with the program', function()
     local root = t.tmpdir('code_root')
     local build = root .. '/dev/cs/my_csharp/SqlMiniLsp/bin/Debug'
     local exe = platform.is_windows and 'SqlMiniLsp.exe' or 'SqlMiniLsp'
@@ -123,11 +123,20 @@ t.describe('sqlmini finder (B48)', function()
       t.write(build .. '/' .. tfm .. '/' .. exe, { '#!/bin/sh' })
       vim.fn.setfperm(build .. '/' .. tfm .. '/' .. exe, 'rwxr-xr-x')
     end
+    vim.fn.mkdir(build .. '/net11.0', 'p') -- a failed build: no program
     local old = vim.env.code_root_dir
     vim.env.code_root_dir = root
     local found = servers.find_sqlmini()
     vim.env.code_root_dir = old
     t.eq({ build .. '/net10.0/' .. exe }, found)
+  end)
+  t.it('says why when there is no build', function()
+    local old = vim.env.code_root_dir
+    vim.env.code_root_dir = t.tmpdir('no_builds')
+    local found, why = servers.find_sqlmini()
+    vim.env.code_root_dir = old
+    t.eq(nil, found)
+    t.truthy(why:find('no net*/', 1, true), why)
   end)
 end)
 

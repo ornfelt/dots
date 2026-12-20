@@ -104,8 +104,9 @@ local function find_pses()
   return { shell = PS_SHELL, bundle = bundle, script = script }
 end
 
----The newest build of SqlMiniLsp: bin/Debug/net<major>.<minor>/, compared as numbers (B48:
----net10.0 is newer than net9.0).
+---The newest build of SqlMiniLsp: bin/Debug/net<major>.<minor>/<exe>, the versions compared as
+---numbers (B48: net10.0 is newer than net9.0); a dir without the program (a failed build) is
+---passed over.
 ---@return string[]? cmd prefix
 ---@return string? why not
 function M.find_sqlmini()
@@ -114,21 +115,18 @@ function M.find_sqlmini()
   local best, best_ver
   for name, kind in vim.fs.dir(build) do
     local major, minor = name:match(SQLMINI_TFM)
-    if kind == 'directory' and major then
+    local exe = paths.join(build, name, SQLMINI_EXE)
+    if kind == 'directory' and major and platform.executable(exe) then
       local ver = { tonumber(major), tonumber(minor) }
       if not best_ver or ver[1] > best_ver[1] or (ver[1] == best_ver[1] and ver[2] > best_ver[2]) then
-        best, best_ver = name, ver
+        best, best_ver = exe, ver
       end
     end
   end
   if not best then
-    return nil, 'no net*/ build under ' .. build
+    return nil, ('no net*/%s under %s'):format(SQLMINI_EXE, build)
   end
-  local exe = paths.join(build, best, SQLMINI_EXE)
-  if not platform.executable(exe) then
-    return nil, 'no ' .. exe
-  end
-  return { exe }
+  return { best }
 end
 
 ---@return string[]? cmd prefix

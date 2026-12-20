@@ -18,7 +18,7 @@ local ACTIONS = {
   scroll_docs_down = { 'scroll_documentation_down', FALLBACK },
   complete = { 'show', 'show_documentation', 'hide_documentation' },
   abort = { 'hide', FALLBACK },
-  confirm = { 'accept', FALLBACK },
+  confirm = { 'select_and_accept', FALLBACK }, -- the first item when none is selected, as nvim-cmp's
   select_next = { 'select_next', FALLBACK },
   select_prev = { 'select_prev', FALLBACK },
 }
