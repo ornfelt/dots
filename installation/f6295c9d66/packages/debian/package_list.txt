@@ -406,6 +406,7 @@ node-semver
 nodejs
 npm
 obs-studio
+openjdk-25-jdk-headless
 openscenegraph
 openssh-client
 openssl-provider-legacy
@@ -421,6 +422,7 @@ pcmanfm
 perl-base
 perl
 php-mysql
+php8.4-mbstring
 php
 picom
 pkg-config

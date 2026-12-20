@@ -2689,6 +2689,8 @@ openjdk-21-jdk
 openjdk-21-jdk-headless
 openjdk-21-jre
 openjdk-21-jre-headless
+openjdk-25-jdk-headless
+openjdk-25-jre-headless
 openmpi-bin
 openmpi-common
 openscenegraph
@@ -2723,6 +2725,7 @@ php-mysql
 php8.4
 php8.4-cli
 php8.4-common
+php8.4-mbstring
 php8.4-mysql
 php8.4-opcache
 php8.4-readline
