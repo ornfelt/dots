@@ -1,7 +1,10 @@
 -- Every language server of nvconf.lsp.servers that is enabled on this PC, on its project under
 -- tests/fixtures/lsp/: the client attaches, hover at the symbol's last use shows something, and
--- go to definition lands on the symbol's first line. A server that is not enabled here (not
--- installed, off by a setting or the OS) is reported as skipped.
+-- go to definition lands on the symbol's first line; then a child nvim (this run's config and
+-- scratch dirs) opens the same file, waits for the client and quits, and every process it had
+-- started must end soon after (N22: some servers ignored the shutdown and outlived nvim). A
+-- server that is not enabled here (not installed, off by a setting or the OS) is reported as
+-- skipped.
 --
 --   tests/run.sh lsp_servers                          -- all of them
 --   NVCONF_LSP_SERVERS=gopls,clangd tests/run.sh lsp_servers
@@ -13,6 +16,30 @@ local FIXTURES = vim.env.NVCONF_TEST_ROOT .. '/fixtures/lsp'
 local DEFAULT_TIMEOUT_MS = 30000
 local POLL_MS = 200
 local REQUEST_MS = 5000
+-- how long the processes a quit nvim started may take to end
+local GONE_WAIT_MS = 5000
+-- the child nvim of the exit check: its start and quit, on top of the server's attach timeout
+local CHILD_EXTRA_MS = 60000
+-- run by the child nvim: open the file, wait for the client, write the pids of every process
+-- nvim started (children's children too) to a file, quit
+local CHILD_SCRIPT = [[
+local name, path, out = vim.env.EXIT_SERVER, vim.env.EXIT_FILE, vim.env.EXIT_PIDS
+vim.cmd.edit(vim.fn.fnameescape(path))
+local ok = vim.wait(tonumber(vim.env.EXIT_TIMEOUT), function()
+  local c = vim.lsp.get_clients({ bufnr = 0, name = name })[1]
+  return c ~= nil and c.initialized
+end, 200)
+local pids = {}
+local function walk(pid)
+  for _, child in ipairs(vim.api.nvim_get_proc_children(pid)) do
+    table.insert(pids, tostring(child))
+    walk(child)
+  end
+end
+walk(vim.fn.getpid())
+vim.fn.writefile(ok and pids or { 'not attached' }, out)
+vim.cmd('qa!')
+]]
 local ONLY = vim.env.NVCONF_LSP_SERVERS
 
 ---@param name string
@@ -97,6 +124,40 @@ local function has_hover(r)
   return #c > 0
 end
 
+---Whether a process is still there.
+---@param pid integer
+local function alive(pid)
+  return vim.uv.kill(pid, 0) == 0
+end
+
+---A child nvim opens path, waits for the client and quits: the processes it started must end
+---(those left are killed, so the run leaves none behind).
+---@param s nvconf.ServerDef
+---@param path string
+---@param timeout integer
+local function check_exit(s, path, timeout)
+  local dir = t.tmpdir('exit ' .. s.name)
+  local script, out = dir .. '/child.lua', dir .. '/pids'
+  t.write(script, vim.split(CHILD_SCRIPT, '\n'))
+  local env = { EXIT_SERVER = s.name, EXIT_FILE = path, EXIT_PIDS = out, EXIT_TIMEOUT = tostring(timeout) }
+  local r = vim.system({ vim.v.progpath, '--headless', '-c', 'luafile ' .. vim.fn.fnameescape(script) }, { env = env, stdin = '' })
+    :wait(timeout + CHILD_EXTRA_MS)
+  local lines = vim.fn.filereadable(out) == 1 and vim.fn.readfile(out) or { 'no pid file: ' .. vim.inspect(r) }
+  local pids = vim.tbl_map(tonumber, lines)
+  t.truthy(#pids > 0 and pids[1], s.name .. ' in the child nvim: ' .. table.concat(lines, ' '))
+  vim.wait(GONE_WAIT_MS, function()
+    return not vim.iter(pids):any(alive)
+  end, POLL_MS)
+  local left = vim.tbl_filter(alive, pids)
+  local names = {}
+  for _, pid in ipairs(left) do
+    local info = vim.api.nvim_get_proc(pid)
+    table.insert(names, ('%d %s'):format(pid, info and info.name or '?'))
+    vim.uv.kill(pid, 'sigkill')
+  end
+  t.eq({}, names, s.name .. ' outlived nvim (exit_timeout in its after/lsp file)')
+end
+
 ---@param s nvconf.ServerDef
 local function check(s)
   local timeout = s.check.timeout_ms or DEFAULT_TIMEOUT_MS
@@ -140,8 +201,15 @@ local function check(s)
   end
   if client then
     client:stop(true)
+    -- (rpc.is_closing() turns true once the process has exited)
+    vim.wait(GONE_WAIT_MS, client.rpc.is_closing, POLL_MS)
   end
   vim.cmd('silent! bwipeout! ' .. buf)
+  if client then
+    t.it('leaves no process running when nvim quits', function()
+      check_exit(s, path, timeout)
+    end)
+  end
 end
 
 t.describe('lsp servers', function()

@@ -199,6 +199,13 @@ function M.defs()
   return defs.list
 end
 
+---The name of a row's generated command: Toggle<Key>, Cycle<Key>, Set<Key>, or its `command`.
+---@param d nvconf.SettingDef
+---@return string
+function M.command_name(d)
+  return d.command or (PREFIX[d.type] .. d.key)
+end
+
 ---The listing :PrintConfig and :Setting show: every row, its value, its default.
 ---@return string[]
 function M.listing()
@@ -269,7 +276,7 @@ function M.setup()
   vim.g.tabline_show_index = M.get('ShowTabIndex')
   local command = require('nvconf.core.command').command
   for _, d in ipairs(defs.list) do
-    local name = d.command or (PREFIX[d.type] .. d.key)
+    local name = M.command_name(d)
     if d.type == 'boolean' then
       command(name, function()
         report(M.toggle(d.key))

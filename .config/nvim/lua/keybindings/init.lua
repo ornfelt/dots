@@ -3,7 +3,6 @@ require('dbg_log').log_file(debug.getinfo(1, 'S').source)
 local myconfig = require("myconfig")
 
 require("keybindings.ai")
-require("keybindings.commandpicker")
 require("keybindings.compile")
 require("keybindings.diff")
 require("keybindings.filetree")
@@ -11,13 +10,8 @@ require("keybindings.formatting")
 require("keybindings.nav")
 require("keybindings.path_operations")
 require("keybindings.py_exec")
-require("keybindings.qf")
-require("keybindings.replace")
-require("keybindings.restore_tab")
 require("keybindings.session")
-require("keybindings.showbinds")
 require("keybindings.utility")
-require("keybindings.vimgrep")
 
 -- Close tab
 --myconfig.map('n', '<M-q>', ':q<CR>') -- Quit

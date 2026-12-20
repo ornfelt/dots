@@ -28,4 +28,7 @@ local command = ("& '%s' %s -LogLevel '%s' -LogPath '%s' -SessionDetailsPath '%s
 ---@type vim.lsp.Config
 return {
   cmd = { found.shell, '-NoLogo', '-NoProfile', '-ExecutionPolicy', 'Bypass', '-Command', command },
+  -- the server ignores the shutdown nvim sends on exit and kept running after it (N22): stop it
+  -- at once instead (it keeps no state to save)
+  exit_timeout = true,
 }

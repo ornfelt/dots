@@ -12,6 +12,13 @@ local FEATURES = {
   'nvconf.features.git_files',
   'nvconf.features.make',
   'nvconf.features.go_tests',
+  'nvconf.grep',
+  'nvconf.keymaps.qf',
+  'nvconf.keymaps.replace',
+  'nvconf.features.commandpicker',
+  'nvconf.features.showbinds',
+  'nvconf.features.restore_tab',
+  'nvconf.features.remote_ui',
 }
 -- the old modules still loaded as they are, in the old order
 local LEGACY = { 'keybindings', 'autocmds' }
