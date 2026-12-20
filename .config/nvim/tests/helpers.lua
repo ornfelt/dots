@@ -17,10 +17,10 @@ end
 local M = {}
 package.loaded[CACHE_KEY] = M
 
-local PASS, FAIL = 'ok', 'FAIL'
+local PASS, FAIL, SKIP = 'ok', 'FAIL', 'skip'
 local AFTER_STARTUP_MS = 200
 
-local results = { passed = 0, failed = 0, lines = {} }
+local results = { passed = 0, failed = 0, skipped = 0, lines = {} }
 local prefix = {}
 
 ---@param s string
@@ -48,6 +48,15 @@ function M.it(name, fn)
     results.failed = results.failed + 1
     out(('  %s  %s\n%s'):format(FAIL, full, tostring(err):gsub('\n', '\n      ')))
   end
+end
+
+---Reports a test that cannot run here (a program not installed) without failing the run.
+---@param name string
+---@param reason string
+function M.skip(name, reason)
+  local full = table.concat(prefix, ' > ') .. ' > ' .. name
+  results.skipped = results.skipped + 1
+  out(('  %s  %s (%s)'):format(SKIP, full, reason))
 end
 
 ---@param expected any
@@ -133,7 +142,7 @@ function M.run(file)
           results.failed = results.failed + 1
           out(('  %s  loading the spec: %s'):format(FAIL, err))
         end
-        out(('   %d passed, %d failed'):format(results.passed, results.failed))
+        out(('   %d passed, %d failed, %d skipped'):format(results.passed, results.failed, results.skipped))
         vim.cmd(results.failed == 0 and 'qa!' or 'cq!')
       end, AFTER_STARTUP_MS)
     end,

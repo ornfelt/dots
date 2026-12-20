@@ -182,6 +182,8 @@ function M.map(lhs, rhs, opts)
       line = line,
       category = opts.category,
       gate = gate_text(opts),
+      os = opts.os,
+      when = type(opts.when) == 'table' and opts.when or nil,
       legacy = opts.legacy,
     })
     warn_conflicts(e)
@@ -210,6 +212,9 @@ end
 ---@field mode? integer flags.mode bitmask (default flags.mode.N)
 ---@field filetype? string the plugin sets it buffer-local in buffers of this filetype (it may hide
 ---a global map of the same key there: no conflict warning for that)
+---@field set? string the plugin sets it buffer-local in any buffer, as part of this named set (the
+---completion keys): it may hide a global map of the same key, no conflict warning for that
+---@field when? nvconf.Gate the plugin sets it only when this holds
 ---@field category? string
 
 ---Registers a map a plugin sets itself from the config's options (oil's keymaps, a picker's
@@ -226,16 +231,26 @@ function M.declare(lhs, opts)
   local id = ('%s:%d:%s'):format(file, line, lhs)
   if not registered[id] then
     registered[id] = true
+    local scope = 'global'
+    if opts.filetype then
+      scope = 'ft:' .. opts.filetype
+    elseif opts.set then
+      scope = 'buffer'
+    end
     warn_conflicts(registry.add({
       kind = 'map',
       key = lhs,
       desc = opts.desc,
       modes = opts.mode or flags.mode.N,
-      scope = opts.filetype and ('ft:' .. opts.filetype) or 'global',
-      shadows = opts.filetype ~= nil,
+      scope = scope,
+      set = opts.set,
+      shadows = opts.filetype ~= nil or opts.set ~= nil,
       file = file,
       line = line,
       category = opts.category,
+      gate = gate_text(opts),
+      os = opts.os,
+      when = type(opts.when) == 'table' and opts.when or nil,
     }))
   end
   return lhs
@@ -273,6 +288,8 @@ function M.buffer_set(name, defs, opts)
       line = line,
       category = d.category or opts.category,
       gate = gate_text(d),
+      os = d.os,
+      when = type(d.when) == 'table' and d.when or nil,
     })
     assert(e.desc, ('keymap.buffer_set %s: desc is required for %s'):format(name, d[1]))
     warn_conflicts(e)

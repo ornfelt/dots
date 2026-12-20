@@ -50,6 +50,8 @@ local KEY_NAMES = {
 ---@field line integer
 ---@field category string
 ---@field gate string? why it may be off on this PC: 'os:windows', 'setting:AiMode=gp'
+---@field os integer? the flags.os gate, if any
+---@field when { setting: string, value: any }? the setting gate, if any (a function gate is not kept)
 ---@field legacy boolean? from an old module (its -- bind comment still documents it)
 ---@field shadows boolean? a buffer-local map meant to hide a global one there (no conflict)
 ---@field hidden boolean? left out of the export (a plugin's lazy-load stub command)
@@ -153,10 +155,37 @@ function M.normalize_key(lhs)
   return vim.keycode(lhs)
 end
 
+---@param value any a gate's value: one, or a list of them
+---@return any[]
+local function value_list(value)
+  return type(value) == 'table' and value or { value }
+end
+
+---Whether two entries can never be set together: OS gates with no OS in common, or gates on the
+---same setting with no value in common (the cmp and blink keys of CompletionEngine).
+---@param a nvconf.Entry
+---@param b nvconf.Entry
+---@return boolean
+local function exclusive(a, b)
+  if a.os and b.os and not flags.overlaps(a.os, b.os) then
+    return true
+  end
+  if not (a.when and b.when) or a.when.setting ~= b.when.setting then
+    return false
+  end
+  for _, v in ipairs(value_list(a.when.value)) do
+    if vim.tbl_contains(value_list(b.when.value), v) then
+      return false
+    end
+  end
+  return true
+end
+
 ---Map entries the new one clashes with: the same key in overlapping modes and scope (a
 ---buffer-local set clashes with the global maps it shadows, unless one of the two is marked
 ---`shadows`, and with itself); with prefixes, also
----a key that is the start of the other (the shorter one waits 'timeoutlen' for more keys).
+---a key that is the start of the other (the shorter one waits 'timeoutlen' for more keys). Two
+---entries whose gates exclude each other never clash.
 ---@param e nvconf.Entry
 ---@param prefixes? boolean
 ---@return { entry: nvconf.Entry, prefix: boolean }[]
@@ -164,7 +193,7 @@ function M.conflicts(e, prefixes)
   local key = M.normalize_key(e.key)
   local found = {}
   for _, other in ipairs(entries) do
-    if other ~= e and other.kind == 'map' and other.modes and flags.overlaps(other.modes, e.modes or 0) then
+    if other ~= e and other.kind == 'map' and other.modes and flags.overlaps(other.modes, e.modes or 0) and not exclusive(e, other) then
       local same_scope = other.scope == e.scope and other.set == e.set
       local shadows = (other.scope == 'global' or e.scope == 'global') and not (e.shadows or other.shadows)
       if same_scope or shadows then

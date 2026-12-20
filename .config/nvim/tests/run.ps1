@@ -41,7 +41,7 @@ function Write-Cmd([string] $m) { Write-Host $m -ForegroundColor DarkGray }
 $TestsDir = $PSScriptRoot
 $SettingsFile = 'nvim_config.txt'
 $StartupTimeoutS = 120
-$SpecTimeoutS = 300
+$SpecTimeoutS = 900 # the language server checks wait for slow servers (roslyn, jdtls, rust-analyzer)
 $DataSuffix = '-data' # nvim on Windows: <XDG_DATA_HOME>\<appname>-data
 $StartupFixtures = @('sample.lua', 'sample.py', 'sample.c', 'sample.cs', 'sample.go', 'sample.rs', 'sample.sh', 'sample.ps1', 'sample.sql', 'sample.md', 'sample.ts', 'sample.json')
 
@@ -150,6 +150,7 @@ try {
             foreach ($line in ($res.Output -split "`r?`n")) {
                 if ($line -match '  FAIL  ') { Write-Host $line -ForegroundColor Red }
                 elseif ($line -match '  ok  ') { Write-Host $line -ForegroundColor DarkGray }
+                elseif ($line -match '  skip  ') { Write-Host $line -ForegroundColor Yellow }
                 else { Write-Host $line }
             }
             if ($res.Code -ne 0) { Write-Err "$([IO.Path]::GetFileName($f)): exit $($res.Code)"; $failures++ }

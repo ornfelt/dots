@@ -23,6 +23,7 @@ M.PICKERS = { FZF = 'fzf', FZF_LUA = 'fzf_lua', TELESCOPE = 'telescope' }
 M.GREP_BACKENDS = { VIMGREP = 'vimgrep', RIPGREP = 'ripgrep', GITGREP = 'gitgrep', GREP = 'grep' }
 M.AI_MODES = { CHATGPT = 'chatgpt', GP = 'gp' }
 M.PLUGIN_MANAGERS = { PACK = 'pack', LAZY = 'lazy' }
+M.COMPLETION_ENGINES = { CMP = 'cmp', BLINK = 'blink' }
 
 -- what each grep backend needs on PATH; vimgrep is vim's own search and always there
 M.GREP_PROGRAMS = {
@@ -152,6 +153,15 @@ M.list = {
     session = true,
     restart = true,
     desc = "Which plugin manager installs and loads the plugins: nvim's vim.pack or lazy.nvim",
+  },
+  {
+    key = 'CompletionEngine',
+    type = 'choice',
+    default = M.COMPLETION_ENGINES.CMP,
+    values = { M.COMPLETION_ENGINES.CMP, M.COMPLETION_ENGINES.BLINK },
+    session = true,
+    restart = true,
+    desc = 'The completion plugin: nvim-cmp or blink.cmp (same keys; the other one is not loaded)',
   },
   {
     key = 'KeymapExport',

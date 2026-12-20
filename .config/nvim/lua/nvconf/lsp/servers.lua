@@ -1,0 +1,187 @@
+-- The language servers, one row each. nvconf.lsp enables a row's server when its OS flag and
+-- setting gate hold and its program is found (and disables it otherwise, also when a plugin
+-- enabled it). Everything else about a server lives in its config: nvim-lspconfig's
+-- lsp/<name>.lua supplies the defaults, the config's after/lsp/<name>.lua (later on the
+-- runtimepath, so it wins) only what differs; a server with nothing to change has no file.
+--
+-- Adding one: a row here (name = the vim.lsp.config name), after/lsp/<name>.lua when its
+-- defaults need changing, a project under tests/fixtures/lsp/ for its check.
+local paths = require('nvconf.core.paths')
+local platform = require('nvconf.core.platform')
+
+local M = {}
+
+---@class nvconf.ServerCheck what tests/spec/lsp_servers_spec.lua does with the server
+---@field dir string the project under tests/fixtures/lsp/
+---@field file string|string[] the file opened, relative to dir (a list: the first one whose
+---filetype the server takes, as a setting may change that)
+---@field symbol? string hover and go to definition at its last use: the definition is its first
+---line (nil: attach only, the server needs a database or has nothing to show)
+---@field timeout_ms? integer how long attach and the requests may take (default 30 s)
+
+---@class nvconf.ServerDef
+---@field name string the vim.lsp.config name
+---@field exe string|string[]|fun():(any, string?) the program on PATH; or candidates in order (names
+---on PATH, paths with ~ or env vars): a found path replaces the default cmd's first word; or a
+---function returning what it found (read by after/lsp/<name>.lua through nvconf.lsp.found()) or
+---nil and why not
+---@field os? integer flags.os (default any)
+---@field when? nvconf.Gate
+---@field skip_paths? string[] buffers whose path holds one of these (any case) get no client
+---@field check? nvconf.ServerCheck
+
+local DOTNET_TOOLS = '~/.dotnet/tools'
+local DOWNLOADS = '~/Downloads'
+-- roslyn: the dotnet global tool (dotnet tool install --global roslyn-language-server --prerelease),
+-- else the language server's nupkg unpacked in Downloads, run by dotnet
+local ROSLYN_TOOL = 'roslyn-language-server'
+local ROSLYN_TOOL_WINDOWS = { 'roslyn-language-server.exe', 'roslyn-language-server.cmd' }
+local ROSLYN_DLL_ENV = 'ROSLYN_LS_DLL'
+local ROSLYN_DIR = 'Microsoft.CodeAnalysis.LanguageServer'
+local ROSLYN_DLL = 'Microsoft.CodeAnalysis.LanguageServer.dll'
+local ROSLYN_RID = platform.is_windows and 'win-x64' or 'linux-x64'
+-- PowerShellEditorServices unpacked in Downloads (the release zip), on both systems
+local PSES_DIR = 'PowerShellEditorServices'
+local PSES_SCRIPT = 'PowerShellEditorServices/Start-EditorServices.ps1'
+-- Windows PowerShell 5.1 there (as always), PowerShell 7 elsewhere
+local PS_SHELL = platform.is_windows and 'powershell.exe' or 'pwsh'
+-- SqlMiniLsp, the user's own SQL server, built under $code_root_dir
+local SQLMINI_PROJECT = 'dev/cs/my_csharp/SqlMiniLsp'
+local SQLMINI_BUILD = 'bin/Debug'
+local SQLMINI_EXE = platform.is_windows and 'SqlMiniLsp.exe' or 'SqlMiniLsp'
+local SQLMINI_TFM = '^net(%d+)%.(%d+)$'
+local CUSTOM_SQL = { setting = 'UseCustomLspForSql', value = false }
+local SKELETON_STUBS = 'skeleton_stubs'
+-- phpactor on Windows: inside WSL's arch distribution, when wsl is there
+local WSL = 'wsl'
+local WSL_DISTRO = 'arch'
+local PHPACTOR = 'phpactor'
+local SLOW_MS = 120000
+
+---A path with ~ and the env roots expanded.
+---@param p string
+---@return string
+local function expand(p)
+  return paths.resolve(p) --[[@as string]]
+end
+
+---@return string[]? cmd prefix
+---@return string? why not
+local function find_roslyn()
+  local tools = expand(DOTNET_TOOLS)
+  for _, name in ipairs(platform.is_windows and ROSLYN_TOOL_WINDOWS or { ROSLYN_TOOL }) do
+    local p = paths.join(tools, name)
+    if platform.executable(p) then
+      return { p }
+    end
+  end
+  if platform.executable(ROSLYN_TOOL) then
+    return { ROSLYN_TOOL }
+  end
+  local env = paths.env(ROSLYN_DLL_ENV)
+  local dll = env and env:match('%.dll$') and env
+    or paths.join(expand(DOWNLOADS), ROSLYN_DIR, 'content/LanguageServer', ROSLYN_RID, ROSLYN_DLL)
+  if not paths.is_file(dll) then
+    return nil, ('no %s tool, no %s'):format(ROSLYN_TOOL, dll)
+  end
+  if not platform.executable('dotnet') then
+    return nil, 'dotnet not on PATH (for ' .. dll .. ')'
+  end
+  return { 'dotnet', dll }
+end
+
+---@return { shell: string, bundle: string, script: string }?
+---@return string? why not
+local function find_pses()
+  local bundle = paths.join(expand(DOWNLOADS), PSES_DIR)
+  local script = paths.join(bundle, PSES_SCRIPT)
+  if not paths.is_file(script) then
+    return nil, 'no ' .. script
+  end
+  if not platform.executable(PS_SHELL) then
+    return nil, PS_SHELL .. ' not on PATH'
+  end
+  return { shell = PS_SHELL, bundle = bundle, script = script }
+end
+
+---The newest build of SqlMiniLsp: bin/Debug/net<major>.<minor>/, compared as numbers (B48:
+---net10.0 is newer than net9.0).
+---@return string[]? cmd prefix
+---@return string? why not
+function M.find_sqlmini()
+  local base = paths.env('code_root_dir') or paths.roots().home
+  local build = paths.join(base, SQLMINI_PROJECT, SQLMINI_BUILD)
+  local best, best_ver
+  for name, kind in vim.fs.dir(build) do
+    local major, minor = name:match(SQLMINI_TFM)
+    if kind == 'directory' and major then
+      local ver = { tonumber(major), tonumber(minor) }
+      if not best_ver or ver[1] > best_ver[1] or (ver[1] == best_ver[1] and ver[2] > best_ver[2]) then
+        best, best_ver = name, ver
+      end
+    end
+  end
+  if not best then
+    return nil, 'no net*/ build under ' .. build
+  end
+  local exe = paths.join(build, best, SQLMINI_EXE)
+  if not platform.executable(exe) then
+    return nil, 'no ' .. exe
+  end
+  return { exe }
+end
+
+---@return string[]? cmd prefix
+---@return string? why not
+local function find_phpactor()
+  if platform.is_windows and platform.executable(WSL) then
+    return { WSL, '-d', WSL_DISTRO, PHPACTOR }
+  end
+  if platform.executable(PHPACTOR) then
+    return { vim.fn.exepath(PHPACTOR) }
+  end
+  return nil, PHPACTOR .. ' not on PATH' .. (platform.is_windows and ', no ' .. WSL or '')
+end
+
+---@type nvconf.ServerDef[]
+M.list = {
+  { name = 'luals', exe = 'lua-language-server', check = { dir = 'lua', file = 'main.lua', symbol = 'greet' } },
+  { name = 'pyright', exe = 'pyright-langserver', check = { dir = 'python', file = 'main.py', symbol = 'greet' } },
+  { name = 'clangd', exe = 'clangd', check = { dir = 'c', file = 'main.c', symbol = 'greet' } },
+  { name = 'gopls', exe = 'gopls', check = { dir = 'go', file = 'main.go', symbol = 'greet' } },
+  { name = 'rust_analyzer', exe = 'rust-analyzer', check = { dir = 'rust', file = 'src/main.rs', symbol = 'greet', timeout_ms = SLOW_MS } },
+  {
+    name = 'roslyn',
+    exe = find_roslyn,
+    skip_paths = { SKELETON_STUBS },
+    check = { dir = 'cs', file = 'Program.cs', symbol = 'Greet', timeout_ms = SLOW_MS },
+  },
+  { name = 'jdtls', exe = 'jdtls', check = { dir = 'java', file = 'src/main/java/demo/Main.java', symbol = 'greet', timeout_ms = SLOW_MS } },
+  { name = 'ts_ls', exe = 'typescript-language-server', check = { dir = 'ts', file = 'main.ts', symbol = 'greet' } },
+  { name = 'bashls', exe = 'bash-language-server', check = { dir = 'sh', file = 'main.sh', symbol = 'greet' } },
+  { name = 'yamlls', exe = 'yaml-language-server', check = { dir = 'yaml', file = 'main.yaml' } },
+  { name = 'phpactor', exe = find_phpactor, check = { dir = 'php', file = 'main.php', symbol = 'greet' } },
+  {
+    name = 'fsautocomplete',
+    exe = { 'fsautocomplete', DOTNET_TOOLS .. '/fsautocomplete' },
+    check = { dir = 'fsharp', file = 'main.fsx', symbol = 'greet', timeout_ms = SLOW_MS },
+  },
+  { name = 'powershell_es', exe = find_pses, check = { dir = 'ps1', file = 'main.ps1', symbol = 'Get-Greeting', timeout_ms = SLOW_MS } },
+  -- the SQL servers: sqls, or with UseCustomLspForSql the user's SqlMiniLsp for sql buffers
+  -- (otherwise SqlMiniLsp serves only *.csql files, for trying it out)
+  { name = 'sqls', exe = 'sqls', when = CUSTOM_SQL, check = { dir = 'sql', file = 'main.sql' } },
+  { name = 'sqlmini', exe = M.find_sqlmini, check = { dir = 'sql', file = { 'main.sql', 'main.csql' } } },
+}
+
+---@param name string
+---@return nvconf.ServerDef?
+function M.get(name)
+  for _, s in ipairs(M.list) do
+    if s.name == name then
+      return s
+    end
+  end
+  return nil
+end
+
+return M

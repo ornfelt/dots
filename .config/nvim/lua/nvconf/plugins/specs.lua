@@ -33,6 +33,9 @@ local TELESCOPE = gh('nvim-telescope/telescope.nvim')
 local TROUBLE = gh('folke/trouble.nvim')
 local DIFFVIEW = gh('dlyongemallo/diffview.nvim')
 local TREESITTER_BRANCH = 'main'
+local ENGINES = require('nvconf.settings').COMPLETION_ENGINES
+local WITH_CMP = { setting = 'CompletionEngine', value = ENGINES.CMP }
+local WITH_BLINK = { setting = 'CompletionEngine', value = ENGINES.BLINK }
 
 -- nvim's bundled plugins the config does without, as lazy.nvim's performance.rtp.disabled_plugins
 -- did: each guard variable stops its plugin file (oil replaces netrw)
@@ -56,13 +59,15 @@ M.list = {
   { src = TELESCOPE, deps = { PLENARY }, legacy = 'config.telescope' },
   { src = gh('stevearc/oil.nvim'), deps = { DEVICONS }, config = 'nvconf.plugins.setup.oil' },
 
-  -- LSP and completion
+  -- LSP and completion (nvconf.lsp, nvconf.completion: set up after the plugin setups)
   { src = gh('neovim/nvim-lspconfig') },
-  { src = gh('hrsh7th/nvim-cmp') },
-  { src = gh('hrsh7th/cmp-buffer') },
-  { src = gh('hrsh7th/cmp-cmdline') },
-  { src = gh('hrsh7th/cmp-nvim-lsp') },
-  { src = gh('hrsh7th/cmp-path') },
+  { src = gh('hrsh7th/nvim-cmp'), when = WITH_CMP },
+  { src = gh('hrsh7th/cmp-buffer'), when = WITH_CMP },
+  { src = gh('hrsh7th/cmp-cmdline'), when = WITH_CMP },
+  { src = gh('hrsh7th/cmp-nvim-lsp'), when = WITH_CMP },
+  { src = gh('hrsh7th/cmp-path'), when = WITH_CMP },
+  -- 1.x: the releases its prebuilt fuzzy matcher is downloaded for
+  { src = gh('saghen/blink.cmp'), version = vim.version.range('1'), deps = { gh('rafamadriz/friendly-snippets') }, when = WITH_BLINK },
   { src = gh('nanotee/sqls.nvim') },
   -- its plugin/roslyn.lua enables the roslyn server for cs buffers; setup() only takes options
   { src = gh('seblyng/roslyn.nvim'), main = 'roslyn', opts = {} },

@@ -48,8 +48,9 @@ function M.setup()
   o.softtabstop = -1
   o.shiftround = true
 
-  -- search: case-insensitive (no smartcase)
+  -- search: any case, unless the pattern has a capital (B2, R15); \C / \c override either way
   o.ignorecase = true
+  o.smartcase = true
 
   -- the system clipboard for every yank and put
   o.clipboard = 'unnamedplus'

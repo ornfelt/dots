@@ -151,7 +151,7 @@ t.describe('options', function()
     t.eq(500, vim.o.updatetime)
     t.eq(false, vim.o.wrap)
     t.eq(true, vim.o.ignorecase)
-    t.eq(false, vim.o.smartcase)
+    t.eq(true, vim.o.smartcase) -- R15
     t.eq('tabpages,winsize', vim.o.sessionoptions)
     t.eq(50, vim.o.history)
     t.eq(true, vim.o.autochdir)

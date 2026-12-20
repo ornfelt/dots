@@ -35,7 +35,7 @@ log_cmd() { printf '%s%s%s\n' "$C_DIM" "$*" "$C_OFF"; }
 TESTS_DIR=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
 SETTINGS_FILE=nvim_config.txt
 STARTUP_TIMEOUT_S=120
-SPEC_TIMEOUT_S=300
+SPEC_TIMEOUT_S=900 # the language server checks wait for slow servers (roslyn, jdtls, rust-analyzer)
 # the fixtures each startup check opens, one per main filetype
 STARTUP_FIXTURES=(sample.lua sample.py sample.c sample.cs sample.go sample.rs sample.sh sample.ps1 sample.sql sample.md sample.ts sample.json)
 
@@ -158,6 +158,7 @@ if [[ $specs -eq 1 ]]; then
       case "$line" in
         *'  FAIL  '*) printf '%s%s%s\n' "$C_ERR" "$line" "$C_OFF" ;;
         *'  ok  '*) printf '%s%s%s\n' "$C_DIM" "$line" "$C_OFF" ;;
+        *'  skip  '*) printf '%s%s%s\n' "$C_WARN" "$line" "$C_OFF" ;;
         *) printf '%s\n' "$line" ;;
       esac
     done <<< "$output"
