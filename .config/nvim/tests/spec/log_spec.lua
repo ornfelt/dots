@@ -12,7 +12,7 @@ t.describe('load log', function()
     t.truthy(text:find(cfg .. '/lua/nvconf/core/log.lua', 1, true), 'log.lua')
     t.truthy(text:find(cfg .. '/lua/nvconf/core/constants.lua', 1, true), 'constants.lua')
     t.truthy(text:find(cfg .. '/lua/nvconf/options.lua', 1, true), 'nvconf/options.lua')
-    t.truthy(text:find(cfg .. '/lua/keybindings/init.lua', 1, true), 'an old module (keybindings/init.lua)')
+    t.truthy(text:find(cfg .. '/lua/keybindings/ai.lua', 1, true), 'an old module (keybindings/ai.lua)')
     -- read by vim.lsp.enable, reported by nvconf.lsp
     t.truthy(text:find(cfg .. '/after/lsp/luals.lua', 1, true), 'after/lsp/luals.lua')
     t.truthy(text:match('%d%d%d%d%-%d%d%-%d%d %d%d:%d%d:%d%d  /'), 'line format')

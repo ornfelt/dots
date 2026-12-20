@@ -80,9 +80,9 @@ M.list = {
   -- Nice to have
   { src = gh('catgoose/nvim-colorizer.lua'), main = 'colorizer', opts = {} },
   { src = DIFFVIEW },
-  { src = gh('ornfelt/gitgraph.nvim'), deps = { DIFFVIEW }, main = 'gitgraph', opts = {} },
+  { src = gh('ornfelt/gitgraph.nvim'), deps = { DIFFVIEW }, main = 'gitgraph', opts = {}, lazy = true, config = 'nvconf.plugins.setup.gitgraph' },
   { src = TROUBLE, main = 'trouble', opts = {} },
-  { src = gh('aznhe21/actions-preview.nvim'), main = 'actions-preview', opts = {} },
+  { src = gh('aznhe21/actions-preview.nvim'), main = 'actions-preview', opts = {}, lazy = true, config = 'nvconf.plugins.setup.actions_preview' },
   { src = gh('ornfelt/Comment.nvim'), config = 'nvconf.plugins.setup.comment' },
   { src = gh('jiaoshijie/undotree'), deps = { PLENARY }, lazy = true, config = 'nvconf.plugins.setup.undotree' },
   -- off until their command is run: installed and loaded then

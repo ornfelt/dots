@@ -72,7 +72,8 @@ end
 function M.setup()
   local keymap = require('nvconf.core.keymap')
   for _, k in ipairs(M.KEYS) do
-    keymap.declare(k[1], { mode = k.mode, set = SET_NAME, desc = k.desc })
+    -- in place of nvim's insert keys (and its snippet <Tab> / <S-Tab>) on purpose
+    keymap.declare(k[1], { mode = k.mode, set = SET_NAME, desc = k.desc, overrides = true })
   end
   vim.o.completeopt = COMPLETEOPT
   local ok, err = xpcall(function()

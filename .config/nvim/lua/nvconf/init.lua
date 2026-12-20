@@ -22,9 +22,28 @@ local FEATURES = {
   'nvconf.treesitter',
   'nvconf.features.ts_async',
   'nvconf.features.preproc_match',
+  'nvconf.keymaps.editing',
+  'nvconf.keymaps.search',
+  'nvconf.keymaps.windows',
+  'nvconf.keymaps.terminal',
+  'nvconf.keymaps.nav',
+  'nvconf.features.paths',
+  'nvconf.features.mux',
+  'nvconf.features.filetree',
 }
--- the old modules still loaded as they are, in the old order
-local LEGACY = { 'keybindings', 'autocmds' }
+-- the old modules still loaded as they are, in the old order (keybindings/init.lua required the
+-- keybindings ones)
+local LEGACY = {
+  'keybindings.ai',
+  'keybindings.compile',
+  'keybindings.diff',
+  'keybindings.formatting',
+  'keybindings.path_operations',
+  'keybindings.py_exec',
+  'keybindings.session',
+  'keybindings.utility',
+  'autocmds',
+}
 
 ---Requires a module (and runs its setup() with setup); a failure is logged and the rest load.
 ---@param name string

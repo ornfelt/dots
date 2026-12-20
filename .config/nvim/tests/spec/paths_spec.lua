@@ -6,23 +6,7 @@ local platform = require('nvconf.core.platform')
 local SERVER = 'fileserver.corp.example'
 local PROFILE = [[Microsoft.PowerShell.Core\FileSystem::\\]] .. SERVER .. [[\homedir$\user-01\My Documents\WindowsPowerShell]]
 
----Runs fn with env vars set (nil unsets), the roots recomputed, then restores both.
-local function with_env(vars, fn)
-  local saved = {}
-  for k, v in pairs(vars) do
-    saved[k] = vim.env[k] or false
-    vim.env[k] = v or nil
-  end
-  paths.reset()
-  local ok, err = pcall(fn)
-  for k, v in pairs(saved) do
-    vim.env[k] = v or nil
-  end
-  paths.reset()
-  if not ok then
-    error(err, 0)
-  end
-end
+local with_env = t.with_env
 
 t.describe('paths.normalize', function()
   t.it('turns backslashes into slashes and collapses doubles', function()
@@ -136,19 +120,45 @@ t.describe('paths.resolve', function()
 end)
 
 t.describe('paths.collapse', function()
+  local home_var = paths.shell_var(platform.is_windows and 'USERPROFILE' or 'HOME')
   t.it('uses the longest root and the chosen style', function()
-    with_env({ HOME = '/h', my_notes_path = '/h/Documents/my_notes', code_root_dir = '/h' }, function()
+    -- the user's env vars end in a slash; a path names the dir with or without one
+    with_env({ HOME = '/h', my_notes_path = '/h/Documents/my_notes/', code_root_dir = '/h', ps_profile_path = false, conf_dir = '/elsewhere' }, function()
       t.eq('{my_notes_path}/a', paths.collapse('/h/Documents/my_notes/a'))
-      t.eq('{code_root_dir}/b', paths.collapse('/h/b'))
+      t.eq('{my_notes_path}/', paths.collapse('/h/Documents/my_notes/'), 'the dir with a trailing slash')
+      t.eq('{my_notes_path}', paths.collapse('/h/Documents/my_notes'), 'the dir without one')
       t.eq('$my_notes_path/a', paths.collapse('/h/Documents/my_notes/a', { style = 'sh' }))
       t.eq('$env:my_notes_path', paths.collapse('/h/Documents/my_notes', { style = 'ps' }))
-      t.eq('{code_root_dir}/Documents/my_notesX', paths.collapse('/h/Documents/my_notesX'), 'not my_notes_path')
+      t.eq(home_var .. '/Documents/my_notesX', paths.collapse('/h/Documents/my_notesX'), 'not my_notes_path')
     end)
   end)
-  t.it('collapses the home dir when no root matches', function()
+  t.it('writes {code_root_dir} only for the code dirs below it', function()
+    with_env({ HOME = '/h', my_notes_path = false, code_root_dir = '/h', ps_profile_path = false, conf_dir = '/elsewhere' }, function()
+      t.eq('{code_root_dir}/dev/x', paths.collapse('/h/dev/x'))
+      t.eq('{code_root_dir}/code', paths.collapse('/h/code'))
+      t.eq(home_var .. '/b', paths.collapse('/h/b'), 'the home dir is not {code_root_dir}')
+      t.eq(home_var .. '/devices/x', paths.collapse('/h/devices/x'), 'a whole segment only')
+    end)
+  end)
+  t.it('prefers the user roots on equal length, in their order', function()
+    with_env({ HOME = '/h', my_notes_path = '/h/n', code_root_dir = false, ps_profile_path = false, conf_dir = '/h/n' }, function()
+      t.eq('{my_notes_path}/x', paths.collapse('/h/n/x'))
+    end)
+  end)
+  t.it('collapses the home dir as the shell writes it when no root matches', function()
     with_env({ HOME = '/h', my_notes_path = false, code_root_dir = false, ps_profile_path = false, conf_dir = '/elsewhere' }, function()
-      t.eq('{HOME}/x', paths.collapse('/h/x'))
+      t.eq(home_var .. '/x', paths.collapse('/h/x'))
       t.eq('/h/x', paths.collapse('/h/x', { home = false }))
+    end)
+  end)
+  t.it('collapses the system dirs only when asked', function()
+    local var = platform.is_windows and 'LOCALAPPDATA' or 'XDG_CONFIG_HOME'
+    with_env({ HOME = '/h', my_notes_path = false, code_root_dir = false, ps_profile_path = false, conf_dir = '/elsewhere', [var] = '/h/.sys' }, function()
+      t.eq(home_var .. '/.sys/nvim', paths.collapse('/h/.sys/nvim'))
+      t.eq(paths.shell_var(var) .. '/nvim', paths.collapse('/h/.sys/nvim', { system = true }))
+    end)
+    with_env({ HOME = '/h', my_notes_path = false, code_root_dir = false, ps_profile_path = false, conf_dir = '/h/.sys', [var] = '/h/.sys' }, function()
+      t.eq('{conf_dir}/nvim', paths.collapse('/h/.sys/nvim', { system = true }), 'a user root wins a tie')
     end)
   end)
 end)

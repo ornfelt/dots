@@ -14,6 +14,9 @@ M.is_mac = vim.fn.has('mac') == 1
 M.is_linux = not M.is_windows and not M.is_mac
 M.is_wsl = vim.fn.has('wsl') == 1
 M.path_sep = M.is_windows and '\\' or '/'
+-- the terminal nvim runs in, lower case ('wezterm', 'tmux', ...; '' when unknown): $TERM_PROGRAM,
+-- which vim.fn.getenv() would give as vim.NIL when unset (B92)
+M.term_program = (vim.env.TERM_PROGRAM or ''):lower()
 
 ---@class nvconf.RunResult
 ---@field code integer exit code (-1: not started)
@@ -58,6 +61,7 @@ end
 ---@field env? table<string,string>
 ---@field stdin? string|string[]
 ---@field timeout? integer ms, run() only (default 10 s)
+---@field detach? boolean run_async() only: the program keeps running after nvim exits (a browser)
 ---@field on_output? fun(lines: string[]) run_async() only: stdout and stderr as they come, whole
 ---lines, on the main loop (the result's stdout / stderr are then empty)
 
@@ -111,7 +115,7 @@ end
 ---@return vim.SystemObj?
 function M.run_async(cmd, opts, on_exit)
   opts = opts or {}
-  local sopts = { cwd = opts.cwd, env = opts.env, stdin = opts.stdin, text = true }
+  local sopts = { cwd = opts.cwd, env = opts.env, stdin = opts.stdin, text = true, detach = opts.detach }
   local flushes = {}
   if opts.on_output then
     local out, flush_out = line_stream(opts.on_output)

@@ -6,6 +6,7 @@
 --   keymap.map('J', ":m '>+1<CR>gv=gv", { mode = F.mode.X, desc = 'Move the lines down' })
 --   keymap.map('<C-z>', detach, { os = F.os.WINDOWS, desc = 'Detach the UI' })
 --   keymap.map('<M-->', ask, { when = { setting = 'AiMode', value = 'gp' }, desc = '...' })
+--   keymap.map('<C-w>h', left, { term = F.term.MUX, desc = '...' })     -- in wezterm and tmux only
 --
 -- Buffer-local maps are declared once, at load time, as a named set and applied per buffer, so
 -- the registry and the conflict check see them on every PC:
@@ -17,7 +18,9 @@
 -- Every map is registered (core.registry) even when its gate is off on this PC. Warnings, each a
 -- setting: a key the registry already holds in an overlapping mode and scope
 -- (KeymapWarnConflicts, on); a key nvim or a plugin already maps, or a builtin command key from
--- $VIMRUNTIME/doc/index.txt (KeymapWarnBuiltin, off).
+-- $VIMRUNTIME/doc/index.txt (KeymapWarnBuiltin, off). A map marked `overrides` replaces nvim's
+-- key on purpose (no builtin warning); one marked `prefix` is the start of longer maps on purpose
+-- (they wait 'timeoutlen'; no conflict warning for that).
 local bit = require('bit')
 local flags = require('nvconf.core.flags')
 local registry = require('nvconf.core.registry')
@@ -48,7 +51,11 @@ local INDEX_SECTIONS = {
 ---@field remap? boolean
 ---@field replace_keycodes? boolean
 ---@field os? integer flags.os gate: set only on these systems
+---@field term? integer flags.term gate: set only in these terminals
 ---@field when? nvconf.Gate set only when this holds at load (settings.holds)
+---@field overrides? boolean replaces nvim's own key on purpose: no KeymapWarnBuiltin warning
+---@field prefix? boolean the start of longer maps on purpose (they wait 'timeoutlen'): no conflict
+---warning for that
 ---@field category? string the export's heading (default: the defining module's area)
 ---@field legacy? boolean from an old module through the myconfig shim: no desc needed
 ---@field _level? integer internal: frames up to the defining call
@@ -68,7 +75,10 @@ local registered = {}
 local function gate_text(opts)
   local parts = {}
   if opts.os then
-    table.insert(parts, 'os:' .. opts.os)
+    table.insert(parts, 'os:' .. flags.os_names(opts.os))
+  end
+  if opts.term then
+    table.insert(parts, 'term:' .. flags.term_names(opts.term))
   end
   if type(opts.when) == 'table' then
     table.insert(parts, ('setting:%s=%s'):format(opts.when.setting, vim.inspect(opts.when.value)))
@@ -81,7 +91,7 @@ end
 ---@param opts nvconf.MapOpts
 ---@return boolean
 local function gate_open(opts)
-  return flags.os_allows(opts.os) and require('nvconf.settings').holds(opts.when)
+  return flags.os_allows(opts.os) and flags.term_allows(opts.term) and require('nvconf.settings').holds(opts.when)
 end
 
 local builtin_keys ---@type table<string, integer>? key -> modes, from index.txt
@@ -124,11 +134,15 @@ local function warn_conflicts(e)
   if settings.get(CONFLICT_SETTING) then
     for _, c in ipairs(registry.conflicts(e, true)) do
       local o = c.entry
-      local what = c.prefix and 'waits for a longer key' or 'is already mapped'
-      log.warn(('map %s (%s) at %s:%d %s at %s:%d: %s (%s)'):format(e.key, flags.mode_names(e.modes), e.file, e.line, what, o.file, o.line, o.key, o.desc or ''))
+      -- the shorter key of a prefix pair, marked as meant to be one
+      local shorter = #registry.normalize_key(o.key) < #registry.normalize_key(e.key) and o or e
+      if not (c.prefix and shorter.prefix) then
+        local what = c.prefix and 'waits for a longer key' or 'is already mapped'
+        log.warn(('map %s (%s) at %s:%d %s at %s:%d: %s (%s)'):format(e.key, flags.mode_names(e.modes), e.file, e.line, what, o.file, o.line, o.key, o.desc or ''))
+      end
     end
   end
-  if settings.get(BUILTIN_SETTING) and not e.prompt then
+  if settings.get(BUILTIN_SETTING) and not (e.prompt or e.overrides) then
     local key = registry.normalize_key(e.key)
     local b = builtins()[key]
     if b and flags.overlaps(b, e.modes) then
@@ -183,8 +197,11 @@ function M.map(lhs, rhs, opts)
       category = opts.category,
       gate = gate_text(opts),
       os = opts.os,
+      term = opts.term,
       when = type(opts.when) == 'table' and opts.when or nil,
       legacy = opts.legacy,
+      overrides = opts.overrides,
+      prefix = opts.prefix,
     })
     warn_conflicts(e)
   end
@@ -217,6 +234,7 @@ end
 ---@field when? nvconf.Gate the plugin sets it only when this holds
 ---@field prompt? boolean the key works in a plugin's prompt (a picker's list), not on nvim's own
 ---buffers: the builtin-key check skips it
+---@field overrides? boolean replaces nvim's own key on purpose: the builtin-key check skips it
 ---@field category? string
 ---@field _level? integer internal: frames up to the defining call (a helper that declares for its caller)
 
@@ -249,6 +267,7 @@ function M.declare(lhs, opts)
       set = opts.set,
       shadows = opts.filetype ~= nil or opts.set ~= nil,
       prompt = opts.prompt,
+      overrides = opts.overrides,
       file = file,
       line = line,
       category = opts.category,
@@ -293,7 +312,10 @@ function M.buffer_set(name, defs, opts)
       category = d.category or opts.category,
       gate = gate_text(d),
       os = d.os,
+      term = d.term,
       when = type(d.when) == 'table' and d.when or nil,
+      overrides = d.overrides,
+      prefix = d.prefix,
     })
     assert(e.desc, ('keymap.buffer_set %s: desc is required for %s'):format(name, d[1]))
     warn_conflicts(e)
@@ -320,6 +342,13 @@ function M.apply(name, buf)
     if gate_open(d) then
       set(d[1], d[2], d, buf)
     end
+  end
+end
+
+---Leaves visual mode (a map's function that works on the selection marks: '< and '> are set then).
+function M.exit_visual()
+  if vim.fn.mode():match('^[vV\22]') then
+    vim.cmd('normal! \27')
   end
 end
 

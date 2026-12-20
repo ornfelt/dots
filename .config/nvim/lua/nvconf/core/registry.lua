@@ -51,15 +51,24 @@ local KEY_NAMES = {
 ---@field category string
 ---@field gate string? why it may be off on this PC: 'os:windows', 'setting:AiMode=gp'
 ---@field os integer? the flags.os gate, if any
+---@field term integer? the flags.term gate, if any
 ---@field when { setting: string, value: any }? the setting gate, if any (a function gate is not kept)
 ---@field legacy boolean? from an old module (its -- bind comment still documents it)
 ---@field shadows boolean? a buffer-local map meant to hide a global one there (no conflict)
+---@field overrides boolean? replaces nvim's own key on purpose (no builtin-key warning)
+---@field prefix boolean? the start of longer maps on purpose (no prefix conflict warning)
 ---@field prompt boolean? a key of a plugin's prompt (a picker's list): no builtin-key warning
 ---@field hidden boolean? left out of the export (a plugin's lazy-load stub command)
 ---@field seq integer? definition order
+---@field nkey string? a map's key as nvim reads it (normalize_key), set by add()
 
 ---@type nvconf.Entry[]
 local entries = {}
+-- the map entries by their key as nvim reads it, and by every proper start of it: the conflict
+-- check looks a new key up instead of comparing it with every entry (that grew with each group
+-- moved into the registry and cost ~9 ms at startup by run 8)
+local by_key = {} ---@type table<string, nvconf.Entry[]>
+local by_start = {} ---@type table<string, nvconf.Entry[]>
 local config_dir ---@type string
 
 ---@return string
@@ -84,8 +93,8 @@ function M.caller(level)
 end
 
 ---The category of a defining file: lua/nvconf/features/diff.lua -> Diff, lua/nvconf/lsp/init.lua
-----> Lsp, lua/nvconf/plugins/setup/treesj.lua -> Treesj, an old module (lua/keybindings/nav.lua)
-----> Nav.
+----> Lsp, lua/nvconf/plugins/setup/treesj.lua -> Treesj, an old module (lua/keybindings/diff.lua)
+----> Diff.
 ---@param file string relative to the config dir
 ---@return string
 function M.category_of(file)
@@ -124,6 +133,17 @@ function M.add(e)
   e.category = e.category or M.category_of(e.file)
   table.insert(entries, e)
   e.seq = #entries
+  if e.kind == 'map' then
+    local key = M.normalize_key(e.key)
+    e.nkey = key
+    by_key[key] = by_key[key] or {}
+    table.insert(by_key[key], e)
+    for i = 1, #key - 1 do
+      local start = key:sub(1, i)
+      by_start[start] = by_start[start] or {}
+      table.insert(by_start[start], e)
+    end
+  end
   return e
 end
 
@@ -146,7 +166,7 @@ end
 
 ---Removes every entry (tests).
 function M.clear()
-  entries = {}
+  entries, by_key, by_start = {}, {}, {}
 end
 
 ---A key as vim compares it (<leader> expanded, <C-a> and <c-A> the same).
@@ -162,13 +182,16 @@ local function value_list(value)
   return type(value) == 'table' and value or { value }
 end
 
----Whether two entries can never be set together: OS gates with no OS in common, or gates on the
----same setting with no value in common (the cmp and blink keys of CompletionEngine).
+---Whether two entries can never be set together: OS or terminal gates with nothing in common, or
+---gates on the same setting with no value in common (the cmp and blink keys of CompletionEngine).
 ---@param a nvconf.Entry
 ---@param b nvconf.Entry
 ---@return boolean
 local function exclusive(a, b)
   if a.os and b.os and not flags.overlaps(a.os, b.os) then
+    return true
+  end
+  if a.term and b.term and not flags.overlaps(a.term, b.term) then
     return true
   end
   if not (a.when and b.when) or a.when.setting ~= b.when.setting then
@@ -191,19 +214,26 @@ end
 ---@param prefixes? boolean
 ---@return { entry: nvconf.Entry, prefix: boolean }[]
 function M.conflicts(e, prefixes)
-  local key = M.normalize_key(e.key)
+  local key = e.nkey or M.normalize_key(e.key)
+  -- the same key, then (prefixes) the shorter keys it starts with and the longer ones starting
+  -- with it
+  local candidates = vim.list_slice(by_key[key] or {})
+  if prefixes then
+    for i = 1, #key - 1 do
+      vim.list_extend(candidates, by_key[key:sub(1, i)] or {})
+    end
+    vim.list_extend(candidates, by_start[key] or {})
+  end
+  table.sort(candidates, function(a, b)
+    return a.seq < b.seq
+  end)
   local found = {}
-  for _, other in ipairs(entries) do
-    if other ~= e and other.kind == 'map' and other.modes and flags.overlaps(other.modes, e.modes or 0) and not exclusive(e, other) then
+  for _, other in ipairs(candidates) do
+    if other ~= e and other.modes and flags.overlaps(other.modes, e.modes or 0) and not exclusive(e, other) then
       local same_scope = other.scope == e.scope and other.set == e.set
       local shadows = (other.scope == 'global' or e.scope == 'global') and not (e.shadows or other.shadows)
       if same_scope or shadows then
-        local okey = M.normalize_key(other.key)
-        if okey == key then
-          table.insert(found, { entry = other, prefix = false })
-        elseif prefixes and (vim.startswith(okey, key) or vim.startswith(key, okey)) then
-          table.insert(found, { entry = other, prefix = true })
-        end
+        table.insert(found, { entry = other, prefix = other.nkey ~= key })
       end
     end
   end
@@ -267,13 +297,22 @@ end
 local function export_line(e)
   local where = ('%s:%d'):format(e.file, e.line)
   local desc = e.desc or ''
+  local key = e.kind == 'map' and M.export_key(e.key) or e.key
   if e.kind == 'map' then
-    local key = M.export_key(e.key)
     if e.scope == 'ft' or (e.scope and e.scope:match('^ft:')) then
       desc = desc .. ' [' .. e.scope:gsub('^ft:', '') .. ']'
     elseif e.scope == 'buffer' and e.set then
       desc = desc .. ' [' .. e.set .. ']'
     end
+  end
+  -- set only on some systems or terminals: say where
+  if e.os then
+    desc = desc .. ' [' .. flags.os_names(e.os) .. ']'
+  end
+  if e.term then
+    desc = desc .. ' [' .. flags.term_names(e.term) .. ']'
+  end
+  if e.kind == 'map' then
     return ('%s | %s (%s) | %s'):format(key, desc, flags.mode_names(e.modes), where)
   elseif e.kind == 'command' then
     return ('cmd %s | %s | %s'):format(e.key, desc, where)

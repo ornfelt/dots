@@ -1,4 +1,5 @@
--- Bit flags, like a C# [Flags] enum: modes for maps, OS gates for maps, commands and servers.
+-- Bit flags, like a C# [Flags] enum: modes for maps, OS gates for maps, commands and servers,
+-- terminal gates for maps.
 -- Combine with bit.bor (or +, as no flag repeats), test with has().
 --
 --   local F = require('nvconf.core.flags')
@@ -45,6 +46,21 @@ M.os = {
   UNIX = 0x01 + 0x04,
   ANY = 0x01 + 0x02 + 0x04,
 }
+
+-- The terminal nvim runs in, from $TERM_PROGRAM: wezterm keeps Alt+hjkl for its own panes, so the
+-- window keys differ there (nvconf.keymaps.windows).
+---@enum nvconf.Term
+M.term = {
+  WEZTERM = 0x01,
+  TMUX = 0x02,
+  OTHER = 0x04, -- any other terminal, or none known
+  MUX = 0x01 + 0x02, -- a multiplexer with its own pane keys
+  NOT_WEZTERM = 0x02 + 0x04,
+  ANY = 0x01 + 0x02 + 0x04,
+}
+
+-- $TERM_PROGRAM values (lower case) and their flag
+local TERM_PROGRAMS = { wezterm = M.term.WEZTERM, tmux = M.term.TMUX }
 
 -- single mode bits in the order maps list them, with vim's letter
 local MODE_LETTERS = {
@@ -155,6 +171,49 @@ end
 ---@return boolean
 function M.os_allows(gate)
   return gate == nil or M.overlaps(gate, M.current_os())
+end
+
+---The flag of the terminal nvim runs in.
+---@return integer
+function M.current_term()
+  return TERM_PROGRAMS[require('nvconf.core.platform').term_program] or M.term.OTHER
+end
+
+---Whether a terminal gate allows the running terminal (nil allows every one).
+---@param gate integer?
+---@return boolean
+function M.term_allows(gate)
+  return gate == nil or M.overlaps(gate, M.current_term())
+end
+
+---Short names of a terminal gate for lists and the export: 'tmux,wezterm'.
+---@param gate integer
+---@return string
+function M.term_names(gate)
+  local names = {}
+  for name, flag in pairs(TERM_PROGRAMS) do
+    if M.has(gate, flag) then
+      table.insert(names, name)
+    end
+  end
+  if M.has(gate, M.term.OTHER) then
+    table.insert(names, 'other terminals')
+  end
+  table.sort(names)
+  return table.concat(names, ',')
+end
+
+---Short names of an OS gate: 'windows', 'linux,mac'.
+---@param gate integer
+---@return string
+function M.os_names(gate)
+  local names = {}
+  for _, pair in ipairs({ { M.os.LINUX, 'linux' }, { M.os.MAC, 'mac' }, { M.os.WINDOWS, 'windows' } }) do
+    if M.has(gate, pair[1]) then
+      table.insert(names, pair[2])
+    end
+  end
+  return table.concat(names, ',')
 end
 
 return M

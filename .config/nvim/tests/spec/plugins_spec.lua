@@ -37,9 +37,19 @@ t.describe('plugins at startup', function()
   t.it('ran the setups after the colorscheme: plugin highlights stay', function()
     t.eq('gruvbox', vim.g.colors_name)
     local st = state()
-    for _, name in ipairs({ 'Comment.nvim', 'gitgraph.nvim', 'trouble.nvim', 'oil.nvim', 'nvim-colorizer.lua' }) do
+    for _, name in ipairs({ 'Comment.nvim', 'trouble.nvim', 'oil.nvim', 'nvim-colorizer.lua' }) do
       t.truthy(st[name].set_up, name .. ' set up')
     end
+  end)
+  t.it('loads gitgraph and actions-preview on their first key, highlights kept', function()
+    local st = state()
+    for _, name in ipairs({ 'gitgraph.nvim', 'actions-preview.nvim' }) do
+      t.eq(false, st[name].set_up, name .. ' not set up at startup')
+    end
+    t.truthy(vim.fn.maparg('<leader>gl', 'n') ~= '', '<leader>gl mapped')
+    t.truthy(vim.fn.maparg('<leader>ca', 'x') ~= '', '<leader>ca mapped in visual mode')
+    require('nvconf.plugins.manager').load('gitgraph.nvim')
+    t.truthy(state()['gitgraph.nvim'].set_up, 'gitgraph set up when loaded')
     t.truthy(next(vim.api.nvim_get_hl(0, { name = 'GitGraphHash' })), 'GitGraphHash defined')
   end)
   t.it('stops the builtin plugins by their real guards (B15)', function()

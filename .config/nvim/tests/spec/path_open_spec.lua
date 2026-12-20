@@ -1,4 +1,4 @@
--- gf / gF (open_file_with_env in the old keybindings/path_operations.lua, revamped in group 7)
+-- gf / gF (nvconf.features.paths, the old keybindings/path_operations.lua's open_file_with_env)
 -- on paths myconfig.normalize_path used to break (B133)
 local t = dofile(vim.env.NVCONF_TESTS .. '/helpers.lua')
 
@@ -10,7 +10,7 @@ local function gf(text)
   vim.api.nvim_buf_set_lines(0, 0, -1, false, { text })
   vim.api.nvim_win_set_cursor(0, { 1, 2 })
   local tabs = vim.fn.tabpagenr('$')
-  open_file_with_env()
+  require('nvconf.features.paths').open_under_cursor()
   local opened = vim.fn.tabpagenr('$') > tabs and vim.api.nvim_buf_get_name(0) or nil
   if opened then vim.cmd('tabclose') end
   return opened

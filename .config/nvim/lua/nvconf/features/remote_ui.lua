@@ -29,7 +29,7 @@ function M.is_headless()
 end
 
 function M.setup()
-  keymap.map('<C-z>', '<Cmd>detach<CR>', { os = flags.os.WINDOWS, desc = 'Detach the UI; the nvim server keeps running' })
+  keymap.map('<C-z>', '<Cmd>detach<CR>', { os = flags.os.WINDOWS, overrides = true, desc = 'Detach the UI; the nvim server keeps running' })
   command.command('NvimServerInfo', function()
     print('Remote UI:       ' .. tostring(M.is_remote_ui()))
     print('Headless server: ' .. tostring(M.is_headless()))

@@ -129,6 +129,76 @@ function M.read(path)
   return vim.fn.filereadable(path) == 1 and vim.fn.readfile(path) or {}
 end
 
+---Feeds keys as typed, maps applied (<leader> and other <> names work), and waits for them.
+---@param keys string
+function M.feed(keys)
+  vim.api.nvim_feedkeys(vim.keycode(keys), 'mx', false)
+end
+
+---A fresh scratch buffer holding lines, the cursor at pos ({ line, col }, col 0-based; default
+---the start).
+---@param lines string[]
+---@param pos? integer[]
+function M.buf(lines, pos)
+  vim.cmd('enew!')
+  vim.bo.bufhidden = 'wipe'
+  vim.api.nvim_buf_set_lines(0, 0, -1, false, lines)
+  vim.api.nvim_win_set_cursor(0, pos or { 1, 0 })
+end
+
+---@return string[]
+function M.lines()
+  return vim.api.nvim_buf_get_lines(0, 0, -1, false)
+end
+
+---Swaps the clipboard provider for one in memory (the + and * registers work headless); returns
+---its store: store['+'] = { lines, regtype }.
+---@return table<string, table>
+function M.fake_clipboard()
+  local store = { ['+'] = { { '' }, 'v' }, ['*'] = { { '' }, 'v' } }
+  local function copy(reg)
+    return function(lines, regtype)
+      store[reg] = { lines, regtype }
+    end
+  end
+  local function paste(reg)
+    return function()
+      return store[reg]
+    end
+  end
+  vim.g.clipboard = {
+    name = 'nvconf-test',
+    copy = { ['+'] = copy('+'), ['*'] = copy('*') },
+    paste = { ['+'] = paste('+'), ['*'] = paste('*') },
+    cache_enabled = 0,
+  }
+  vim.g.loaded_clipboard_provider = nil
+  vim.cmd('runtime autoload/provider/clipboard.vim')
+  return store
+end
+
+---Sets env vars (false unsets) while fn runs, then puts the old values back; core.paths' cached
+---roots are dropped both times.
+---@param vars table<string, string|false>
+---@param fn fun()
+function M.with_env(vars, fn)
+  local paths = require('nvconf.core.paths')
+  local old = {}
+  for k, v in pairs(vars) do
+    old[k] = vim.env[k] or false
+    vim.env[k] = v or nil
+  end
+  paths.reset()
+  local ok, err = pcall(fn)
+  for k, v in pairs(old) do
+    vim.env[k] = v or nil
+  end
+  paths.reset()
+  if not ok then
+    error(err, 0)
+  end
+end
+
 ---Runs a spec file after startup, prints the summary and quits (exit 1 on a failure).
 ---@param file string
 function M.run(file)

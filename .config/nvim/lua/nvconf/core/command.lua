@@ -59,7 +59,7 @@ function M.command(name, fn, opts)
       file = file,
       line = line,
       category = opts.category,
-      gate = opts.os and ('os:' .. opts.os) or nil,
+      gate = opts.os and ('os:' .. flags.os_names(opts.os)) or nil,
       hidden = opts.hidden,
     })
   end

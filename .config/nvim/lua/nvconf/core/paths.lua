@@ -22,6 +22,20 @@ local UNC_LONG_PREFIX = '^//%?/UNC/' -- \\?\UNC\server\share from a realpath
 local LONG_PREFIX = '^//%?/' -- \\?\C:\...
 -- the user's own path roots, in the order collapse() prefers when two have the same length
 local ROOT_VARS = { 'my_notes_path', 'code_root_dir', 'ps_profile_path', 'conf_dir' }
+-- {code_root_dir} stands only for the code dirs below it ({code_root_dir}/dev/x, {code_root_dir}/code/x):
+-- on Linux it is the home dir, which must not collapse to it as a whole
+local CODE_ROOT_VAR = 'code_root_dir'
+M.CODE_ROOT_SUBDIRS = { 'code', 'dev' }
+-- the system dirs collapse({ system = true }) writes paths with, per OS (longest value first)
+local SYSTEM_VARS = {
+  windows = { 'LOCALAPPDATA', 'APPDATA', 'TEMP', 'ProgramData', 'ProgramFiles', 'OneDrive', 'SystemRoot' },
+  unix = { 'XDG_CONFIG_HOME', 'XDG_DATA_HOME', 'XDG_STATE_HOME', 'XDG_CACHE_HOME' },
+}
+-- the var collapse() writes the home dir with: nvim's own ~ is not understood by shells
+local HOME_VAR = { windows = 'USERPROFILE', unix = 'HOME' }
+-- a mapped home drive's share, on a Windows domain PC (\\server\homes$\user)
+local HOME_SHARE_VAR = 'HOMESHARE'
+local HOME_DRIVE_VAR = 'HOMEDRIVE'
 -- HOME first, as nvim expands ~ (on Windows it is often unset: USERPROFILE then)
 local HOME_VARS = { 'HOME', 'USERPROFILE' }
 -- the env-var forms resolve() expands, tried in this order at each $, { or %
@@ -265,41 +279,80 @@ function M.resolve(text, opts)
 end
 
 ---@class nvconf.CollapseOpts
----@field style? 'brace'|'sh'|'ps' {name}/x (default), $name/x, $env:name/x
----@field home? boolean also collapse the home dir (default true)
+---@field style? 'brace'|'sh'|'ps' how the user's roots are written: {name}/x (default), $name/x, $env:name/x
+---@field home? boolean also the home dir, as the OS's shell writes it: $HOME, on Windows
+---$env:USERPROFILE (default true)
+---@field system? boolean also the system dirs (SYSTEM_VARS: $env:LOCALAPPDATA, $XDG_CONFIG_HOME, ...),
+---as the OS's shell writes them (default false)
 
----Writes path with the longest root it starts with as a placeholder: {my_notes_path}/x. The
+---A var as the running OS's shell writes it: $NAME, on Windows $env:NAME.
+---@param name string
+---@return string
+function M.shell_var(name)
+  return (platform.is_windows and '$env:' or '$') .. name
+end
+
+---The roots collapse() tries, longest value first; equal lengths keep this order: the user's
+---roots, the system dirs, the home dir.
+---@param opts nvconf.CollapseOpts
+---@return { value: string, text: string }[]
+local function collapse_candidates(opts)
+  local roots = M.roots()
+  local style = opts.style or 'brace'
+  local list = {}
+  local function add(value, text)
+    table.insert(list, { value = value, text = text, rank = #list })
+  end
+  for _, var in ipairs(ROOT_VARS) do
+    local value = roots[var]
+    if value then
+      local text = style == 'sh' and ('$' .. var) or style == 'ps' and ('$env:' .. var) or ('{' .. var .. '}')
+      if var == CODE_ROOT_VAR then
+        for _, sub in ipairs(M.CODE_ROOT_SUBDIRS) do
+          add(value .. '/' .. sub, text .. '/' .. sub)
+        end
+      else
+        add(value, text)
+      end
+    end
+  end
+  local os_key = platform.is_windows and 'windows' or 'unix'
+  if opts.system then
+    for _, var in ipairs(SYSTEM_VARS[os_key]) do
+      local value = M.env(var)
+      if value and M.is_absolute(value) then
+        add(M.strip_slash(M.normalize(value) --[[@as string]]), M.shell_var(var))
+      end
+    end
+  end
+  if opts.home ~= false then
+    add(roots.home, M.shell_var(HOME_VAR[os_key]))
+  end
+  table.sort(list, function(a, b)
+    if #a.value ~= #b.value then
+      return #a.value > #b.value
+    end
+    return a.rank < b.rank
+  end)
+  return list
+end
+
+---Writes path with the longest root it starts with as a placeholder: {my_notes_path}/x, $HOME/x.
+---A root matches a whole path segment (my_notes_path is not the start of .../my_notesX); the
 ---comparison ignores case on Windows. Paths under no root come back normalized.
 ---@param path string
 ---@param opts? nvconf.CollapseOpts
 ---@return string
 function M.collapse(path, opts)
-  opts = opts or {}
   local p = M.normalize(path) --[[@as string]]
-  local roots = M.roots()
-  local candidates = {}
-  for _, var in ipairs(ROOT_VARS) do
-    if roots[var] then
-      table.insert(candidates, { var, roots[var] })
-    end
-  end
-  if opts.home ~= false then
-    table.insert(candidates, { 'HOME', roots.home })
-  end
-  table.sort(candidates, function(a, b)
-    return #a[2] > #b[2]
-  end)
   local fold = platform.is_windows and string.lower or function(s)
     return s
   end
-  for _, c in ipairs(candidates) do
-    local name, value = c[1], c[2]
-    local head = p:sub(1, #value)
-    local next_char = p:sub(#value + 1, #value + 1)
-    if fold(head) == fold(value) and (next_char == '/' or next_char == '') then
-      local style = opts.style or 'brace'
-      local placeholder = style == 'sh' and ('$' .. name) or style == 'ps' and ('$env:' .. name) or ('{' .. name .. '}')
-      return placeholder .. p:sub(#value + 1)
+  for _, c in ipairs(collapse_candidates(opts or {})) do
+    local head = p:sub(1, #c.value)
+    local next_char = p:sub(#c.value + 1, #c.value + 1)
+    if fold(head) == fold(c.value) and (next_char == '/' or next_char == '') then
+      return c.text .. p:sub(#c.value + 1)
     end
   end
   return p
@@ -383,18 +436,19 @@ end
 ---@type { drive: string, unc: string }[]?
 local drive_map
 
----The drive letters mapped to network shares: $HOMEDRIVE's target, read once from the drive's
----real path (Windows only; empty elsewhere). set_drive_map() replaces it (tests).
+---The drive letters mapped to network shares: $HOMEDRIVE's target, read once from $HOMESHARE or
+---the drive's real path (Windows only; empty elsewhere). set_drive_map() replaces it (tests).
 ---@return { drive: string, unc: string }[]
 function M.drive_map()
   if drive_map then
     return drive_map
   end
   drive_map = {}
-  local drive = platform.is_windows and M.env('HOMEDRIVE')
+  local drive = platform.is_windows and M.env(HOME_DRIVE_VAR)
   if drive then
     drive = drive:sub(1, 1):upper() .. ':'
-    local real = vim.uv.fs_realpath(drive .. '/')
+    -- a domain PC names the share in $HOMESHARE; else the drive's real path may tell
+    local real = M.env(HOME_SHARE_VAR) or vim.uv.fs_realpath(drive .. '/')
     real = real and M.normalize(real)
     if real and real:match(UNC_LONG_PREFIX) then
       real = '//' .. real:gsub(UNC_LONG_PREFIX, '')

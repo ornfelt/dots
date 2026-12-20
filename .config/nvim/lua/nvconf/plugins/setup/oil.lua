@@ -10,17 +10,17 @@ local FILETYPE = 'oil'
 function M.setup()
   require('oil').setup({
     keymaps = {
-      [keymap.declare('<C-s>', { filetype = FILETYPE, desc = 'Oil: open the entry in a vertical split' })] = {
+      [keymap.declare('<C-s>', { filetype = FILETYPE, overrides = true, desc = 'Oil: open the entry in a vertical split' })] = {
         'actions.select',
         opts = { vertical = true, close = true },
         desc = 'Open the entry in a vertical split',
       },
-      [keymap.declare('<C-h>', { filetype = FILETYPE, desc = 'Oil: open the entry in a horizontal split' })] = {
+      [keymap.declare('<C-h>', { filetype = FILETYPE, overrides = true, desc = 'Oil: open the entry in a horizontal split' })] = {
         'actions.select',
         opts = { horizontal = true, close = true },
         desc = 'Open the entry in a horizontal split',
       },
-      [keymap.declare('<C-t>', { filetype = FILETYPE, desc = 'Oil: open the entry in a new tab' })] = {
+      [keymap.declare('<C-t>', { filetype = FILETYPE, overrides = true, desc = 'Oil: open the entry in a new tab' })] = {
         'actions.select',
         opts = { tab = true, close = true },
         desc = 'Open the entry in new tab',
