@@ -65,6 +65,8 @@ local DECLARE_LEVEL = 3
 ---@field git? boolean the tracked files when cwd is in a git work tree (telescope, fzf-lua)
 ---@field hidden? boolean telescope: hidden files too (fzf-lua's and fzf's own defaults apply)
 ---@field title? string
+---@field on_choice? fun(path: string) Enter: gets the chosen file's absolute path instead of opening it
+---@field popup? boolean fzf: a centered popup instead of the whole window
 
 ---Declares the extra keys of a picker at load time (the keymap export lists them under the
 ---feature, in the set 'picker: <name>'); returns the actions for pick().
@@ -154,7 +156,8 @@ function M.pick(items, opts)
   M.adapter(opts.command).pick(list, opts)
 end
 
----Lists the files under opts.cwd; the choice opens as the picker opens files (Enter: here).
+---Lists the files under opts.cwd; the choice opens as the picker opens files (Enter: here), or
+---goes to opts.on_choice.
 ---@param opts nvconf.FilesOpts
 function M.files(opts)
   M.adapter().files(opts)

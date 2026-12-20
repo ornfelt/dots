@@ -5,8 +5,11 @@ local M = {}
 local PLUGIN = 'fzf'
 local FZF_PROGRAM = 'fzf'
 local POPUP = { width = 0.6, height = 0.6, border = 'rounded' }
--- :FZF's own options for a file list (the fzf plugin's s:cmd)
-local FILE_OPTIONS = { '--multi', '--scheme', 'path' }
+-- :FZF's own options for a file list (the fzf plugin's s:cmd): several files, path scoring
+local MULTI = '--multi'
+local PATH_SCHEME = { '--scheme', 'path' }
+-- the prompt on top (a list filling the window)
+local REVERSE = '--reverse'
 -- how much narrower than the screen a dir must be to be the prompt (:FZF's rule)
 local PROMPT_MARGIN = 20
 local DEFAULT_PROMPT = '> '
@@ -40,10 +43,10 @@ function M.pick(items, opts)
 
   local options = { '--prompt', opts.title .. '> ' }
   if opts.multi then
-    table.insert(options, '--multi')
+    table.insert(options, MULTI)
   end
   if not opts.popup then
-    table.insert(options, '--reverse')
+    table.insert(options, REVERSE)
   end
   if #keys > 0 then
     vim.list_extend(options, { '--expect', table.concat(keys, ',') })
@@ -80,8 +83,23 @@ end
 function M.files(opts)
   local dir = vim.fn.fnamemodify(opts.cwd, ':~'):gsub('/*$', '/')
   local prompt = vim.fn.strwidth(dir) < vim.o.columns - PROMPT_MARGIN and dir or DEFAULT_PROMPT
-  local options = vim.list_extend(vim.list_slice(FILE_OPTIONS), { '--prompt', prompt })
-  vim.g[WRAP_VAR] = { dir = opts.cwd, options = options }
+  local options = vim.list_extend(vim.list_slice(PATH_SCHEME), { '--prompt', prompt })
+  if opts.on_choice then
+    -- fzf#run with a Lua sink works (only fzf#wrap's dict does not, see WRAP_VAR); one file
+    local on_choice = opts.on_choice
+    vim.fn['fzf#run']({
+      dir = opts.cwd,
+      options = vim.list_extend(options, opts.popup and {} or { REVERSE }),
+      window = opts.popup and POPUP or nil,
+      sinklist = function(lines)
+        if lines and lines[1] then
+          on_choice(require('nvconf.core.paths').join(opts.cwd, lines[1]))
+        end
+      end,
+    })
+    return
+  end
+  vim.g[WRAP_VAR] = { dir = opts.cwd, options = vim.list_extend({ MULTI }, options) }
   vim.cmd(WRAP_RUN:format(WRAP_VAR))
   vim.g[WRAP_VAR] = nil
 end

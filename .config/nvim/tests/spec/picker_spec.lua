@@ -212,6 +212,98 @@ t.describe('telescope adapter', function()
   end)
 end)
 
+t.describe('files() with on_choice (<leader>di)', function()
+  local dir = t.tmpdir('files choice #1')
+  t.write(dir .. '/01.txt', { 'one' })
+  t.write(dir .. '/_init.lua', { 'init' })
+  t.it('telescope: Enter hands the absolute path back, nothing opens', function()
+    local got
+    local buf = vim.api.nvim_get_current_buf()
+    picker.files({
+      cwd = dir,
+      on_choice = function(path)
+        got = path
+      end,
+    })
+    wait_prompt()
+    feed('01')
+    feed('<CR>')
+    vim.wait(WAIT_MS, function()
+      return got ~= nil
+    end)
+    t.eq(dir .. '/01.txt', got)
+    t.eq(buf, vim.api.nvim_get_current_buf(), 'not opened')
+  end)
+  t.it('fzf-lua: the entry without its icon, joined to cwd (B74)', function()
+    local fzf = require('fzf-lua')
+    local orig = fzf.files
+    local seen
+    fzf.files = function(opts)
+      seen = opts
+    end
+    local got
+    local ok, err = pcall(with_setting, PICKER_SETTING, 'fzf_lua', function()
+      picker.files({
+        cwd = dir,
+        on_choice = function(path)
+          got = path
+        end,
+      })
+    end)
+    fzf.files = orig
+    assert(ok, err)
+    local nbsp = require('fzf-lua.utils').nbsp
+    seen.actions.enter({ 'X' .. nbsp .. '_init.lua' }, { cwd = dir })
+    t.eq(dir .. '/_init.lua', got)
+  end)
+  t.it('fzf: fzf#run in the dir, a popup when asked, the line joined to cwd', function()
+    local orig = vim.fn['fzf#run']
+    local spec
+    vim.fn['fzf#run'] = function(s)
+      spec = s
+    end
+    local got
+    local ok, err = pcall(with_setting, PICKER_SETTING, 'fzf', function()
+      picker.files({
+        cwd = dir,
+        popup = true,
+        on_choice = function(path)
+          got = path
+        end,
+      })
+    end)
+    vim.fn['fzf#run'] = orig
+    assert(ok, err)
+    t.eq(dir, spec.dir)
+    t.truthy(spec.window, 'popup')
+    t.truthy(not vim.list_contains(spec.options, '--multi'), 'one file')
+    spec.sinklist({ '01.txt' })
+    t.eq(dir .. '/01.txt', got)
+  end)
+  t.it('vim.ui.select: the file listed, its path handed back', function()
+    local orig = vim.ui.select
+    vim.ui.select = function(items, _, cb)
+      for _, it in ipairs(items) do
+        if it.text == '01.txt' then
+          cb(it)
+        end
+      end
+    end
+    local got
+    local ok, err = pcall(function()
+      require('nvconf.picker.select').files({
+        cwd = dir,
+        on_choice = function(path)
+          got = path
+        end,
+      })
+    end)
+    vim.ui.select = orig
+    assert(ok, err)
+    t.eq(dir .. '/01.txt', got)
+  end)
+end)
+
 t.describe('fzf-lua adapter', function()
   t.it('maps Enter and the action keys, hands back the chosen items', function()
     local fzf = require('fzf-lua')

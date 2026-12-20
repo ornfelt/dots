@@ -184,26 +184,20 @@ function M.changed(root)
 end
 
 ---Shows the HEAD version of a repo file (left) and the working file (right) in diff mode, in a
----new tab; the same file again goes back to its tab (B76). No temp file: the HEAD version is a
----scratch buffer.
+---new tab; the same file again goes back to its tab (B76). No temp file: the HEAD version is
+---git_tab's version buffer HEAD:<file>.
 ---@param root string
 ---@param rel string
 function M.diff_head(root, rel)
-  local name = HEAD_REF .. ':' .. rel
-  local res = platform.run(git({ '-C', root, 'show', name }))
-  if not res.ok then
-    require('nvconf.core.log').warn('Could not retrieve HEAD version of ' .. rel)
+  local buf = require('nvconf.features.git_tab').buffer(root, HEAD_REF, rel)
+  if not buf then
     return
   end
-  local buf = buffers.find(name)
-  local wins = buf and vim.fn.win_findbuf(buf) or {}
-  if buf and #wins > 0 then
-    vim.fn.win_gotoid(wins[1])
-    buffers.set(buf, res.lines)
+  if buffers.focus(buf) then
     vim.cmd.diffupdate()
     return
   end
-  buffers.scratch(name, res.lines, { open = buffers.OPEN.TAB, filetype = vim.filetype.match({ filename = rel }) })
+  buffers.show(buf, buffers.OPEN.TAB)
   vim.cmd.diffthis()
   paths.open(paths.join(root, rel), paths.OPEN.VDIFF)
 end

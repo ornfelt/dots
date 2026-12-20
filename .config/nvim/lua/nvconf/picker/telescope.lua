@@ -134,6 +134,22 @@ end
 function M.files(opts)
   local builtin = require('telescope.builtin')
   local args = { cwd = opts.cwd, previewer = true, prompt_title = opts.title }
+  if opts.on_choice then
+    args.attach_mappings = function(bufnr)
+      local actions = require('telescope.actions')
+      actions.select_default:replace(function()
+        local e = require('telescope.actions.state').get_selected_entry()
+        actions.close(bufnr)
+        if e then
+          local path = e.path or require('nvconf.core.paths').join(opts.cwd, e.value)
+          require('nvconf.picker').after_close(function()
+            opts.on_choice(path)
+          end)
+        end
+      end)
+      return true
+    end
+  end
   if opts.git and require('nvconf.core.paths').git_root(opts.cwd) then
     builtin.git_files(args)
   else

@@ -46,7 +46,12 @@ function M.files(opts)
   M.pick(require('nvconf.picker').items(files), {
     title = opts.title or opts.cwd,
     on_choice = function(items)
-      paths.open(paths.join(opts.cwd, items[1].text))
+      local path = paths.join(opts.cwd, items[1].text)
+      if opts.on_choice then
+        opts.on_choice(path)
+      else
+        paths.open(path)
+      end
     end,
   })
 end

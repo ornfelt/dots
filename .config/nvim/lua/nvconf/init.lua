@@ -30,13 +30,14 @@ local FEATURES = {
   'nvconf.features.paths',
   'nvconf.features.mux',
   'nvconf.features.filetree',
+  'nvconf.features.git_tab',
+  'nvconf.features.diff',
 }
 -- the old modules still loaded as they are, in the old order (keybindings/init.lua required the
 -- keybindings ones)
 local LEGACY = {
   'keybindings.ai',
   'keybindings.compile',
-  'keybindings.diff',
   'keybindings.formatting',
   'keybindings.py_exec',
   'keybindings.session',

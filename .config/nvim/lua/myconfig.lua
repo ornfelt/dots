@@ -11,10 +11,6 @@ local M = {}
 
 -- frames from registry.caller() to the old module's call: keymap.map, then M.map, then it
 local LEGACY_MAP_LEVEL = 3
--- what the old ps_profile_path was on a PC without the variable (tostring(nil) .. '/'); the old
--- modules use it (diff.lua), so it stays until they move to nvconf.core.paths,
--- whose roots() gives nil (B6)
-local UNSET_PS_PROFILE = 'nil/'
 
 local roots = paths.roots()
 
@@ -27,7 +23,6 @@ end
 M.home_dir = slashed(roots.home)
 M.my_notes_path = slashed(roots.my_notes_path)
 M.code_root_dir = slashed(roots.code_root_dir)
-M.ps_profile_path = roots.ps_profile_path and (roots.ps_profile_path .. '/') or UNSET_PS_PROFILE
 M.user_domain = roots.user_domain or roots.home
 
 M.FilePicker = settings.PICKERS
@@ -37,22 +32,6 @@ M.GrepBackend = settings.GREP_BACKENDS
 ---@return string?
 function M.normalize_path(path)
   return paths.normalize(path)
-end
-
----The repo root of the cwd and true, or the cwd and false.
----@return string, boolean
-function M.get_git_root()
-  local cwd = paths.cwd()
-  local root = paths.git_root(cwd)
-  if root then
-    return root, true
-  end
-  return cwd, false
-end
-
----@return string
-function M.get_conf_dir()
-  return roots.conf_dir
 end
 
 ---@param file string
@@ -123,29 +102,12 @@ function M.get_file_picker()
   return settings.get('SelectedFilePicker')
 end
 
-function M.get_available_grep_backends()
-  return settings.available_grep_backends()
-end
-
-function M.get_grep_backend()
-  return settings.get('GrepBackend')
-end
-
 function M.get_llama_url_override()
   return settings.get('LlamaUrl')
 end
 
 function M.get_ollama_url_override()
   return settings.get('OllamaUrl')
-end
-
----@param key string
----@param value string?
-function M.set_config(key, value)
-  local ok, err = settings.set(key, value or '', { quiet = true })
-  if not ok then
-    require('nvconf.core.log').error(err --[[@as string]])
-  end
 end
 
 return M

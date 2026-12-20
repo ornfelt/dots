@@ -51,11 +51,23 @@ end
 ---@param opts nvconf.FilesOpts
 function M.files(opts)
   local fzf = require('fzf-lua')
+  local fopts = { cwd = opts.cwd }
+  if opts.on_choice then
+    fopts.actions = {
+      [ENTER] = function(selected, o)
+        if selected and selected[1] then
+          -- the entry without its icon, joined to cwd (B74: the old code cut every name at its first letter)
+          opts.on_choice(require('fzf-lua.path').entry_to_file(selected[1], o).path)
+        end
+      end,
+    }
+  end
   if opts.git and require('nvconf.core.paths').git_root(opts.cwd) then
     local cmd = vim.list_extend(vim.list_slice(require('nvconf.core.constants').GIT), GIT_FILES_ARGS)
-    fzf.git_files({ cwd = opts.cwd, cmd = table.concat(cmd, ' ') })
+    fopts.cmd = table.concat(cmd, ' ')
+    fzf.git_files(fopts)
   else
-    fzf.files({ cwd = opts.cwd })
+    fzf.files(fopts)
   end
 end
 

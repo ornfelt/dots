@@ -70,6 +70,26 @@ function M.find(name)
   return nil
 end
 
+---Shows buf in a new window that an M.OPEN command opens (the empty buffer it made is dropped).
+---@param buf integer
+---@param open string an M.OPEN command
+function M.show(buf, open)
+  vim.cmd(open)
+  local empty = vim.api.nvim_get_current_buf()
+  vim.api.nvim_win_set_buf(0, buf)
+  if empty ~= buf and vim.api.nvim_buf_is_valid(empty) and vim.api.nvim_buf_get_name(empty) == '' then
+    pcall(vim.api.nvim_buf_delete, empty, { force = true })
+  end
+end
+
+---Goes to a window showing buf, in any tab page; false when none does.
+---@param buf integer
+---@return boolean
+function M.focus(buf)
+  local wins = vim.fn.win_findbuf(buf)
+  return #wins > 0 and vim.fn.win_gotoid(wins[1]) == 1
+end
+
 ---A scratch buffer holding lines, named name (reused when it exists), shown by opts.open.
 ---@param name? string
 ---@param lines? string[]
@@ -95,12 +115,7 @@ function M.scratch(name, lines, opts)
   vim.bo[buf].modifiable = opts.modifiable == true
   local open = opts.open == nil and M.OPEN.SPLIT or opts.open
   if open and #vim.fn.win_findbuf(buf) == 0 then
-    vim.cmd(open)
-    local empty = vim.api.nvim_get_current_buf()
-    vim.api.nvim_win_set_buf(0, buf)
-    if empty ~= buf and vim.api.nvim_buf_is_valid(empty) and vim.api.nvim_buf_get_name(empty) == '' then
-      pcall(vim.api.nvim_buf_delete, empty, { force = true })
-    end
+    M.show(buf, open)
   end
   return buf
 end
