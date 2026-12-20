@@ -124,6 +124,12 @@ t.describe(':GoLangTestFiles', function()
   t.it('runs only the test functions of the file, in its package (B20)', function()
     t.eq({ 'go', 'test', '-v', '-run', '^(TestAdd|TestAdd2)$', '.' }, go.test_command(repo .. '/add_test.go'))
   end)
+  t.it('has <C-e> as its only extra key (R18: <leader>T gone)', function()
+    local keys = vim.tbl_map(function(e)
+      return e.key
+    end, require('nvconf.core.registry').list({ set = 'picker: go test files' }))
+    t.eq({ '<C-e>' }, keys)
+  end)
   t.it('warns outside a git repo (B21)', function()
     vim.cmd.cd(paths.ex(repo))
     local seen = t.notifications(function()
@@ -203,6 +209,13 @@ t.describe('files.json list', function()
     local arr = dir .. '/arr.json'
     t.write(arr, { vim.json.encode({ '{NVCONF_SPEC_DIR}/a b.txt' }) })
     t.eq(1, #list.load(false, arr))
+  end)
+  t.it('opens on <leader>q / <leader>Q, <leader>w left to the <leader>w* maps (R17, B83)', function()
+    for _, lhs in ipairs({ '<leader>q', '<leader>Q' }) do
+      t.truthy(vim.fn.maparg(lhs, 'n', false, true).desc:match('files%.json'), lhs)
+    end
+    local w = vim.fn.maparg('<leader>w', 'n', false, true)
+    t.truthy(not (w.desc or ''):match('files%.json'), '<leader>w is not the list')
   end)
 end)
 

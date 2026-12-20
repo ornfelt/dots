@@ -4,7 +4,6 @@
 -- the file's dir, so the rest of its package compiles with them (B20); the output is printed.
 local constants = require('nvconf.core.constants')
 local command = require('nvconf.core.command')
-local F = require('nvconf.core.flags')
 local paths = require('nvconf.core.paths')
 local platform = require('nvconf.core.platform')
 local picker = require('nvconf.picker')
@@ -142,7 +141,6 @@ local KEYS = picker.actions('go test files', {
     keep_open = true,
     desc = "Run the file's tests (its package's other files compiled too) and mark it",
   },
-  { '<leader>T', open, mode = F.mode.N, desc = 'Open the file (as Enter)' },
 })
 
 ---Picks among the repo's Go test files.

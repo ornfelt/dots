@@ -105,7 +105,7 @@ function M.by_text(items)
 end
 
 ---A vim key in fzf's notation (fzf's --expect, fzf-lua's actions): <C-t> -> ctrl-t, <M-x> ->
----alt-x; nil for a key fzf cannot take (<leader>T) or an action not in insert mode (fzf has no
+---alt-x; nil for a key fzf cannot take (<leader>x) or an action not in insert mode (fzf has no
 ---modes: its prompt is always typing).
 ---@param action nvconf.PickAction
 ---@return string?

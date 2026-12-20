@@ -2,6 +2,7 @@
 -- placeholders so one list works on every PC (the same rules as up.ps1, up.sh and my_notes'
 -- scripts/files/files_json_common.py; core.paths resolves them, I54). The picker shows each entry
 -- as written and opens the path it resolves to; Enter opens the chosen files, <C-t> in tabs.
+-- <leader>q / <leader>Q (R17: on <leader>w the list waited for the <leader>w* maps, B83).
 local keymap = require('nvconf.core.keymap')
 local paths = require('nvconf.core.paths')
 local picker = require('nvconf.picker')
@@ -115,10 +116,10 @@ function M.open(include_missing)
 end
 
 function M.setup()
-  keymap.map('<leader>w', function()
+  keymap.map('<leader>q', function()
     M.open(false)
   end, { desc = 'Open a file of {my_notes_path}/files.json' })
-  keymap.map('<leader>W', function()
+  keymap.map('<leader>Q', function()
     M.open(true)
   end, { desc = 'Open a file of {my_notes_path}/files.json, also ones missing on this PC' })
 end
