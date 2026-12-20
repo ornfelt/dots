@@ -1,6 +1,7 @@
 -- nvim-treesitter-textobjects: text objects from the textobjects / locals queries, in visual and
 -- operator-pending mode: af / if (a function, linewise / its body), ac / ic (a class, linewise /
--- its body), as (the local scope: the innermost block around the cursor). With lookahead, outside
+-- its body), aS (the local scope: the innermost block around the cursor; on aS, not as, so nvim's
+-- "a sentence" stays, B28 / R22). With lookahead, outside
 -- an object the next one after the cursor is taken. A linewise object takes the blank lines after
 -- it (else before it), as `ap` does; a charwise one the whitespace around it. The plugin sets no
 -- maps of its own.
@@ -17,7 +18,7 @@ local OBJECTS = {
   { 'if', '@function.inner', desc = 'Text object: the function body' },
   { 'ac', '@class.outer', desc = 'Text object: a class, linewise with the blank lines around it' },
   { 'ic', '@class.inner', desc = 'Text object: the class body' },
-  { 'as', '@local.scope', group = 'locals', desc = 'Text object: the local scope around the cursor (locals query)' },
+  { 'aS', '@local.scope', group = 'locals', desc = 'Text object: the local scope around the cursor (locals query)' },
 }
 
 ---@param row integer

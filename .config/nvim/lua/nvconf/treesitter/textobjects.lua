@@ -1,12 +1,13 @@
--- The config's own treesitter selections, on nvim's built-in treesitter (no plugin):
---   vif / vaf   select the function under the cursor linewise: its body (without the brace
---               lines, with the comments before the body) or all of it
---   vic / vac   select the class / struct / interface / ... under the cursor linewise: its body
---               (braces included) or all of it
---   <leader>tso / <leader>tsi   select the parent / child treesitter node (or grow / shrink the
---               LSP selection range without a parser)
--- The query text objects (af, if, ac, ic, as) come from nvim-treesitter-textobjects
--- (nvconf.plugins.setup.textobjects).
+-- The config's own treesitter text objects, on nvim's built-in treesitter (no plugin), in visual
+-- and operator-pending mode, always linewise (R6: they were the normal-mode maps vif / vaf / vic /
+-- vac, which made every `v` wait):
+--   iF / aF   the function under the cursor: its body (without the brace lines, with the
+--             comments before the body) or all of it
+--   iC / aC   the class / struct / interface / ... under the cursor: its body (braces included)
+--             or all of it
+-- The query text objects (af, if, ac, ic, aS) come from nvim-treesitter-textobjects
+-- (nvconf.plugins.setup.textobjects); growing the selection by syntax node is nvim's own `an` /
+-- `in` (R5 dropped <leader>tso / <leader>tsi).
 local F = require('nvconf.core.flags')
 local keymap = require('nvconf.core.keymap')
 local ts = require('nvconf.treesitter')
@@ -93,7 +94,8 @@ local function info(msg)
   require('nvconf.core.log').info(msg)
 end
 
----Selects rows first..last (0-based) linewise; from normal, visual or operator-pending mode.
+---Selects rows first..last (0-based) linewise; from normal, visual or operator-pending mode (the
+---operator then works on the selection).
 ---@param first integer
 ---@param last integer
 function M.select_lines(first, last)
@@ -152,7 +154,7 @@ function M.class_rows(inner)
   local lang = ts.lang()
   local kinds = lang and CLASSES[lang]
   if not kinds then
-    require('nvconf.core.log').warn('vic/vac: unsupported filetype: ' .. vim.bo.filetype)
+    require('nvconf.core.log').warn('iC/aC: unsupported filetype: ' .. vim.bo.filetype)
     return
   end
   local node = ts.ancestor(ts.node_at(), kinds)
@@ -184,33 +186,13 @@ local function selector(rows, inner)
   end
 end
 
----@param child boolean
----@return fun()
-local function incremental(child)
-  return function()
-    local count = vim.v.count1
-    if vim.treesitter.get_parser(nil, nil, { error = false }) then
-      local select = require('vim.treesitter._select')
-      if child then
-        select.select_child(count)
-      else
-        select.select_parent(count)
-      end
-    else
-      vim.lsp.buf.selection_range(child and -count or count)
-    end
-  end
-end
-
 function M.setup()
   keymap.map_list({
-    { 'vif', selector(M.function_rows, true), desc = 'Select the function body linewise (no brace lines)' },
-    { 'vaf', selector(M.function_rows, false), desc = 'Select the whole function linewise' },
-    { 'vic', selector(M.class_rows, true), desc = 'Select the class body linewise (braces included)' },
-    { 'vac', selector(M.class_rows, false), desc = 'Select the whole class linewise' },
-    { '<leader>tso', incremental(false), mode = F.mode.NXO, desc = 'Select parent treesitter node or outer incremental lsp selections' },
-    { '<leader>tsi', incremental(true), mode = F.mode.NXO, desc = 'Select child treesitter node or inner incremental lsp selections' },
-  })
+    { 'iF', selector(M.function_rows, true), desc = 'Text object: the function body, linewise (no brace lines)' },
+    { 'aF', selector(M.function_rows, false), desc = 'Text object: the whole function, linewise' },
+    { 'iC', selector(M.class_rows, true), desc = 'Text object: the class body, linewise (braces included)' },
+    { 'aC', selector(M.class_rows, false), desc = 'Text object: the whole class, linewise' },
+  }, { mode = F.mode.XO })
 end
 
 return M
