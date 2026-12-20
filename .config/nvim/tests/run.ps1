@@ -77,6 +77,7 @@ function Get-TestEnv([string] $root) {
         NVIM_CONFIG_STORE  = Join-Path $root "data\$AppName$DataSuffix\$SettingsFile"
         NVIM_KEYMAP_EXPORT = Join-Path $root 'keymap_export.txt'
         NVIM_LOAD_LOG      = Join-Path $root 'load.log'
+        NVIM_TS_CHECK      = '0'
         NVCONF_TESTS       = $TestsDir -replace '\\', '/'
         NVCONF_TEST_ROOT   = $root -replace '\\', '/'
     }

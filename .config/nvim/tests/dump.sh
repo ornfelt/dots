@@ -88,7 +88,7 @@ dump_in() {
     local root=$1 file=$2 wait=$3
     local lua="lua dofile('$TESTS_DIR/dump_state.lua').on_enter({ out = '$file', fixtures = '$root/fixtures', lsp_wait_ms = $wait })"
     local cmd=(env NVIM_APPNAME="$appname" XDG_DATA_HOME="$root/data" XDG_STATE_HOME="$root/state"
-        XDG_CACHE_HOME="$root/cache" NVIM_CONFIG_STORE="$root/data/$appname/$SETTINGS_FILE"
+        XDG_CACHE_HOME="$root/cache" NVIM_CONFIG_STORE="$root/data/$appname/$SETTINGS_FILE" NVIM_TS_CHECK=0
         "${nvim_bin[@]}" --headless --cmd "set verbose=1 verbosefile=$root/verbose.log" -c "$lua")
     if [ $debug -eq 1 ]; then
         log_cmd "$(printf '%q ' "${cmd[@]}") < /dev/null"
@@ -156,7 +156,7 @@ if [ $startuptime -eq 1 ]; then
     log_step "Startup time (median of $STARTUP_RUNS starts)"
     make_root "$scratch/st" "$settings"
     st_env=(env NVIM_APPNAME="$appname" XDG_DATA_HOME="$scratch/st/data" XDG_STATE_HOME="$scratch/st/state"
-        XDG_CACHE_HOME="$scratch/st/cache" NVIM_CONFIG_STORE="$scratch/st/data/$appname/$SETTINGS_FILE")
+        XDG_CACHE_HOME="$scratch/st/cache" NVIM_CONFIG_STORE="$scratch/st/data/$appname/$SETTINGS_FILE" NVIM_TS_CHECK=0)
     if [ $debug -eq 1 ]; then
         log_cmd "$(printf '%q ' "${st_env[@]}" "${nvim_bin[@]}") --headless --startuptime <file> +qa < /dev/null   # x$STARTUP_RUNS, after one warm-up"
     else

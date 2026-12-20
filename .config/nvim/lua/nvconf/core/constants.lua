@@ -10,6 +10,9 @@ M.ENV = {
   SETTINGS_STORE = 'NVIM_CONFIG_STORE', -- the settings file (default stdpath('data')/SETTINGS_FILE)
   KEYMAP_EXPORT = 'NVIM_KEYMAP_EXPORT', -- the keymap export (default stdpath('state')/KEYMAP_EXPORT_FILE)
   LOAD_LOG = 'NVIM_LOAD_LOG', -- the load log (default stdpath('cache')/LOAD_LOG_FILE)
+  -- '0' turns off the parser check after startup (nvconf.plugins.setup.treesitter): the tests share
+  -- the real parser dir
+  TS_CHECK = 'NVIM_TS_CHECK',
 }
 
 M.SETTINGS_FILE = 'nvim_config.txt'

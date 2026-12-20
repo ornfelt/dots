@@ -111,7 +111,7 @@ nvim_env() {
   local root=$1
   printf '%s\n' env NVIM_APPNAME="$appname" XDG_DATA_HOME="$root/data" XDG_STATE_HOME="$root/state" \
     XDG_CACHE_HOME="$root/cache" NVIM_CONFIG_STORE="$root/data/$appname/$SETTINGS_FILE" \
-    NVIM_KEYMAP_EXPORT="$root/keymap_export.txt" NVIM_LOAD_LOG="$root/load.log" \
+    NVIM_KEYMAP_EXPORT="$root/keymap_export.txt" NVIM_LOAD_LOG="$root/load.log" NVIM_TS_CHECK=0 \
     NVCONF_TESTS="$TESTS_DIR" NVCONF_TEST_ROOT="$root" NVIM_VARIANT=system nvim
 }
 

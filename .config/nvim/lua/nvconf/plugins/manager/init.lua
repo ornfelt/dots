@@ -29,7 +29,6 @@ local STUB_DESC = 'Loads %s, then runs the command'
 ---@field main? string
 ---@field opts? table
 ---@field config? string
----@field legacy? string
 ---@field lazy? boolean
 ---@field cmd? string[]
 ---@field optional? boolean
@@ -135,7 +134,7 @@ function M.resolve(list)
   end
 end
 
----Runs a plugin's setup: main.setup(opts), its config module's setup(), or its legacy module.
+---Runs a plugin's setup: main.setup(opts), then its config module's setup().
 ---@param p nvconf.Plugin
 local function run_setup(p)
   if p.set_up or not p.spec then
@@ -152,9 +151,6 @@ local function run_setup(p)
       if mod.setup then
         mod.setup()
       end
-    end
-    if spec.legacy then
-      require(spec.legacy)
     end
   end, debug.traceback)
   if not ok then

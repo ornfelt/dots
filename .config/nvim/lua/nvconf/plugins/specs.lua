@@ -10,7 +10,6 @@
 --   main/opts on load: require(main).setup(opts)
 --   config    an nvconf.plugins.setup module: init(plugin) at startup (maps, commands), setup()
 --             on load
---   legacy    an old module of the config required on load, until its group is revamped
 --   lazy      load on first use: a map from config's init, a cmd
 --   cmd       commands that load the plugin (a stub loads it and runs the command again)
 --   optional  not installed at startup at all; its cmd installs and loads it (implies lazy)
@@ -72,9 +71,9 @@ M.list = {
   -- its plugin/roslyn.lua enables the roslyn server for cs buffers; setup() only takes options
   { src = gh('seblyng/roslyn.nvim'), main = 'roslyn', opts = {} },
 
-  -- Treesitter
-  { src = TREESITTER, version = TREESITTER_BRANCH, build = ':TSUpdate', legacy = 'config.treesitter' },
-  { src = gh('nvim-treesitter/nvim-treesitter-textobjects'), version = TREESITTER_BRANCH, deps = { TREESITTER } },
+  -- Treesitter (highlighting and the config's treesitter features: nvconf.treesitter)
+  { src = TREESITTER, version = TREESITTER_BRANCH, build = ':TSUpdate', config = 'nvconf.plugins.setup.treesitter' },
+  { src = gh('nvim-treesitter/nvim-treesitter-textobjects'), version = TREESITTER_BRANCH, deps = { TREESITTER }, config = 'nvconf.plugins.setup.textobjects' },
   { src = gh('aaronik/treewalker.nvim'), cmd = { 'Treewalker' }, config = 'nvconf.plugins.setup.treewalker' },
   { src = gh('Wansmer/treesj'), deps = { TREESITTER }, cmd = { 'TSJToggle', 'TSJSplit', 'TSJJoin' }, config = 'nvconf.plugins.setup.treesj' },
 

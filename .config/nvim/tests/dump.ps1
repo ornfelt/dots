@@ -72,6 +72,7 @@ function Get-RootEnv([string] $root) {
         XDG_STATE_HOME    = Join-Path $root 'state'
         XDG_CACHE_HOME    = Join-Path $root 'cache'
         NVIM_CONFIG_STORE = Join-Path $root "data\$AppName$DataSuffix\$SettingsFile"
+        NVIM_TS_CHECK     = '0'
     }
 }
 

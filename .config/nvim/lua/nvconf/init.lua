@@ -19,6 +19,9 @@ local FEATURES = {
   'nvconf.features.showbinds',
   'nvconf.features.restore_tab',
   'nvconf.features.remote_ui',
+  'nvconf.treesitter',
+  'nvconf.features.ts_async',
+  'nvconf.features.preproc_match',
 }
 -- the old modules still loaded as they are, in the old order
 local LEGACY = { 'keybindings', 'autocmds' }
