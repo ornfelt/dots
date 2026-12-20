@@ -34,9 +34,11 @@ local NAME = '%s/%s'
 local RECORD = '\30'
 local FIELD = '\31'
 local LOG_FORMAT = '--format=' .. RECORD .. '%H' .. FIELD .. '%ai' .. FIELD .. '%s'
--- what git branch lists that is not a branch: a detached HEAD ("(HEAD detached at 1a2b3c)");
--- origin/HEAD lists as "origin" and stays (a ref that works)
-local NOT_A_BRANCH = 'HEAD'
+-- git branch's lines: a branch's short name, an empty line for a symbolic ref (origin/HEAD,
+-- which would list as "origin"); what is no branch comes in parentheses ("(HEAD detached at
+-- 1a2b3c)", "(no branch, rebasing x)"). The old filter dropped every name holding HEAD (N30).
+local BRANCH_FORMAT = '--format=%(if)%(symref)%(then)%(else)%(refname:short)%(end)'
+local NOT_A_BRANCH = '^%('
 -- the default branch of the upstream remote: its HEAD when set (I31: no network), else these
 local UPSTREAM = 'upstream'
 local UPSTREAM_HEAD = 'refs/remotes/' .. UPSTREAM .. '/HEAD'
@@ -153,29 +155,43 @@ function M.open(root, ref, path)
   return buf
 end
 
+---The branches git branch lists with extra args, the newest commit first.
+---@param root string
+---@param args string[]
+---@return string[]
+local function list_branches(root, args)
+  local res = run(root, vim.list_extend({ 'branch', '--sort=-committerdate', BRANCH_FORMAT }, args))
+  return vim.tbl_filter(function(b)
+    return b ~= '' and not b:match(NOT_A_BRANCH)
+  end, res.ok and res.lines or {})
+end
+
 ---Every branch, local and remote, the newest commit first.
 ---@param root string
 ---@return string[]
 function M.branches(root)
-  local res = run(root, { 'branch', '-a', '--sort=-committerdate', '--format=%(refname:short)' })
-  return vim.tbl_filter(function(b)
-    return b ~= '' and not b:find(NOT_A_BRANCH, 1, true)
-  end, res.ok and res.lines or {})
+  return list_branches(root, { '-a' })
+end
+
+---Whether a ref exists, read locally.
+---@param root string
+---@param ref string a full ref name (refs/remotes/origin/main)
+---@return boolean
+local function has_ref(root, ref)
+  return run(root, { 'rev-parse', '--verify', '-q', ref }).ok
 end
 
 ---The local branches, the newest commit first (the current one too), then origin/<b> for each
----local default branch (main, master).
+---local default branch (master, then main, as before) that origin has (N31: listed without it).
 ---@param root string
 ---@return string[]
 function M.local_branches(root)
-  local res = run(root, { 'branch', '--sort=-committerdate', '--format=%(refname:short)' })
-  local list = vim.tbl_filter(function(b)
-    return b ~= '' and not b:find(NOT_A_BRANCH, 1, true)
-  end, res.ok and res.lines or {})
+  local list = list_branches(root, {})
   for i = #DEFAULT_BRANCHES, 1, -1 do
     local b = DEFAULT_BRANCHES[i]
-    if vim.list_contains(list, b) then
-      table.insert(list, ORIGIN .. '/' .. b)
+    local remote = ORIGIN .. '/' .. b
+    if vim.list_contains(list, b) and has_ref(root, 'refs/remotes/' .. remote) then
+      table.insert(list, remote)
     end
   end
   return list
@@ -192,7 +208,7 @@ function M.default_branch(root)
   end
   for _, b in ipairs(DEFAULT_BRANCHES) do
     local ref = UPSTREAM .. '/' .. b
-    if run(root, { 'rev-parse', '--verify', '-q', 'refs/remotes/' .. ref }).ok then
+    if has_ref(root, 'refs/remotes/' .. ref) then
       return ref
     end
   end
