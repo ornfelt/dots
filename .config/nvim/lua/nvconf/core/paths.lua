@@ -33,7 +33,18 @@ local VAR_FORMS = {
   '^%%([%w_]+)%%', -- %name%
 }
 local VAR_START = '[%${%%]'
+local BRACE_START = '{'
+local BRACE_FORM = '^{([%w_]+)}'
 local GIT_MARKER = '.git'
+-- placeholder names with a per-OS default for when their env var is unset (the files.json rules,
+-- shared with up.ps1, up.sh and my_notes' scripts/files/files_json_common.py): home relative
+-- dirs, or absolute ones
+local DEFAULT_DIRS = {
+  home_dir = { linux = '', windows = '' },
+  downloads_dir = { linux = 'Downloads', windows = 'Downloads' },
+  wezterm_dir = { linux = '.config/wezterm', windows = '.wezterm' },
+  local_dir = { linux = 'Documents/local', windows = 'C:/local' },
+}
 
 ---The value of an env var, trimmed; nil when unset or empty.
 ---@param name string
@@ -101,6 +112,16 @@ end
 ---@return string
 function M.ex(path)
   return vim.fn.fnameescape(M.normalize(path) --[[@as string]])
+end
+
+-- the Ex commands open() takes
+M.OPEN = { EDIT = 'edit', TAB = 'tabedit', SPLIT = 'split', VSPLIT = 'vsplit', VDIFF = 'vert diffsplit' }
+
+---Opens a file with an Ex command (default :edit), the path escaped.
+---@param path string
+---@param cmd? string an M.OPEN command
+function M.open(path, cmd)
+  vim.cmd((cmd or M.OPEN.EDIT) .. ' ' .. M.ex(path))
 end
 
 ---Quotes a path for a shell command string; prefer platform.run's list form, which needs none.
@@ -178,36 +199,54 @@ local function placeholder_value(name)
     end
   end
   local v = M.env(name)
-  return v and M.normalize(v) or nil
+  if v then
+    return M.strip_slash(M.normalize(v) --[[@as string]])
+  end
+  local default = DEFAULT_DIRS[lname]
+  if default then
+    local dir = platform.is_windows and default.windows or default.linux
+    return M.is_absolute(dir == '' and '.' or dir) and dir or M.join(roots.home, dir)
+  end
+  return nil
 end
 
 ---@class nvconf.ResolveOpts
----@field missing? 'keep'|'empty' an unset variable stays as written (default) or becomes ''
+---@field missing? 'keep'|'empty'|'fail' an unset variable stays as written (default), becomes '',
+---or makes resolve() return nil and the variable's name
+---@field braces? boolean only {name} placeholders (files.json): no $, % or ~ forms
 
 ---Expands the env-var forms in text: {name}, $env:name, ${name}, $name, %name%, and a leading ~.
----Unset variables stay as written (opts.missing = 'empty' drops them). The result is normalized.
+---A placeholder name without its env var may have a default (home_dir, downloads_dir,
+---wezterm_dir, local_dir, conf_dir). Unset variables stay as written (opts.missing: 'empty' drops
+---them, 'fail' gives nil and the name). The result is normalized.
 ---@param text string
 ---@param opts? nvconf.ResolveOpts
----@return string
+---@return string?, string?
 function M.resolve(text, opts)
-  local keep = not opts or opts.missing ~= 'empty'
-  if text:match('^~[/\\]') or text == '~' then
+  opts = opts or {}
+  local keep = opts.missing == nil or opts.missing == 'keep'
+  local forms = opts.braces and { BRACE_FORM } or VAR_FORMS
+  local start = opts.braces and BRACE_START or VAR_START
+  if not opts.braces and (text:match('^~[/\\]') or text == '~') then
     text = M.roots().home .. text:sub(2)
   end
   -- one left-to-right pass, so a value holding a $ or % is never expanded again
   local out, i = {}, 1
   while i <= #text do
-    local j = text:find(VAR_START, i)
+    local j = text:find(start, i, opts.braces)
     if not j then
       table.insert(out, text:sub(i))
       break
     end
     table.insert(out, text:sub(i, j - 1))
     local stop, value
-    for _, form in ipairs(VAR_FORMS) do
+    for _, form in ipairs(forms) do
       local _, e, name = text:find(form, j)
       if e then
         stop, value = e, placeholder_value(name)
+        if value == nil and opts.missing == 'fail' then
+          return nil, name
+        end
         if value == nil and keep then
           value = text:sub(j, e)
         end

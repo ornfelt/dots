@@ -24,4 +24,8 @@ M.AFTER_STARTUP_MS = 1500
 
 M.LOG_LEVELS = vim.log.levels
 
+-- git with paths printed as they are: core.quotePath quotes names with non-ASCII bytes
+-- ("\303\266.txt") in ls-files / status / log output (B77, N17)
+M.GIT = { 'git', '-c', 'core.quotePath=false' }
+
 return M

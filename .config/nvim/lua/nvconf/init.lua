@@ -5,12 +5,27 @@
 -- ledger's queue in my_notes' scripts/vim/nvim_mds/STATUS.md).
 local M = {}
 
+-- the revamped areas: each module's setup() sets its maps, commands and autocmds
+local FEATURES = {
+  'nvconf.features.files',
+  'nvconf.features.file_list',
+  'nvconf.features.git_files',
+  'nvconf.features.make',
+  'nvconf.features.go_tests',
+}
 -- the old modules still loaded as they are, in the old order
 local LEGACY = { 'keybindings', 'autocmds' }
 
+---Requires a module (and runs its setup() with setup); a failure is logged and the rest load.
 ---@param name string
-local function require_logged(name)
-  local ok, err = xpcall(require, debug.traceback, name)
+---@param setup? boolean
+local function require_logged(name, setup)
+  local ok, err = xpcall(function()
+    local mod = require(name)
+    if setup then
+      mod.setup()
+    end
+  end, debug.traceback)
   if not ok then
     require('nvconf.core.log').error(('loading %s failed: %s'):format(name, err))
   end
@@ -34,6 +49,9 @@ function M.setup()
   require('nvconf.completion').setup()
   require('nvconf.lsp').setup()
 
+  for _, name in ipairs(FEATURES) do
+    require_logged(name, true)
+  end
   for _, name in ipairs(LEGACY) do
     require_logged(name)
   end

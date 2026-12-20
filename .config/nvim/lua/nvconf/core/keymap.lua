@@ -128,7 +128,7 @@ local function warn_conflicts(e)
       log.warn(('map %s (%s) at %s:%d %s at %s:%d: %s (%s)'):format(e.key, flags.mode_names(e.modes), e.file, e.line, what, o.file, o.line, o.key, o.desc or ''))
     end
   end
-  if settings.get(BUILTIN_SETTING) then
+  if settings.get(BUILTIN_SETTING) and not e.prompt then
     local key = registry.normalize_key(e.key)
     local b = builtins()[key]
     if b and flags.overlaps(b, e.modes) then
@@ -215,7 +215,10 @@ end
 ---@field set? string the plugin sets it buffer-local in any buffer, as part of this named set (the
 ---completion keys): it may hide a global map of the same key, no conflict warning for that
 ---@field when? nvconf.Gate the plugin sets it only when this holds
+---@field prompt? boolean the key works in a plugin's prompt (a picker's list), not on nvim's own
+---buffers: the builtin-key check skips it
 ---@field category? string
+---@field _level? integer internal: frames up to the defining call (a helper that declares for its caller)
 
 ---Registers a map a plugin sets itself from the config's options (oil's keymaps, a picker's
 ---keys), so the export and the conflict check see it; nothing is mapped here. Returns lhs, so it
@@ -227,7 +230,7 @@ end
 ---@return string
 function M.declare(lhs, opts)
   assert(type(opts) == 'table' and opts.desc, 'keymap.declare: desc is required for ' .. tostring(lhs))
-  local file, line = registry.caller(CALLER_LEVEL)
+  local file, line = registry.caller(opts._level or CALLER_LEVEL)
   local id = ('%s:%d:%s'):format(file, line, lhs)
   if not registered[id] then
     registered[id] = true
@@ -245,6 +248,7 @@ function M.declare(lhs, opts)
       scope = scope,
       set = opts.set,
       shadows = opts.filetype ~= nil or opts.set ~= nil,
+      prompt = opts.prompt,
       file = file,
       line = line,
       category = opts.category,

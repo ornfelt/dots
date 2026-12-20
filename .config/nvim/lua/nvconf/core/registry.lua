@@ -54,6 +54,7 @@ local KEY_NAMES = {
 ---@field when { setting: string, value: any }? the setting gate, if any (a function gate is not kept)
 ---@field legacy boolean? from an old module (its -- bind comment still documents it)
 ---@field shadows boolean? a buffer-local map meant to hide a global one there (no conflict)
+---@field prompt boolean? a key of a plugin's prompt (a picker's list): no builtin-key warning
 ---@field hidden boolean? left out of the export (a plugin's lazy-load stub command)
 ---@field seq integer? definition order
 

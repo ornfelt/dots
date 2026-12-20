@@ -98,7 +98,7 @@ function M.notifications(fn)
   vim.notify = function(msg, level)
     table.insert(seen, { msg, level })
   end
-  local ok, err = pcall(fn)
+  local ok, err = pcall(fn, seen) -- fn may wait on seen
   vim.notify = orig
   if not ok then
     error(err, 2)

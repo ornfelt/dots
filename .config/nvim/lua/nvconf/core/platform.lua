@@ -58,6 +58,8 @@ end
 ---@field env? table<string,string>
 ---@field stdin? string|string[]
 ---@field timeout? integer ms, run() only (default 10 s)
+---@field on_output? fun(lines: string[]) run_async() only: stdout and stderr as they come, whole
+---lines, on the main loop (the result's stdout / stderr are then empty)
 
 ---Runs a command and waits for it. A program that is not installed gives code -1 and its error
 ---in stderr instead of raising.
@@ -73,14 +75,54 @@ function M.run(cmd, opts)
   return result(proc:wait(opts.timeout or DEFAULT_TIMEOUT_MS))
 end
 
----Runs a command without blocking; on_exit gets the result on the main loop (safe for any API).
+---A vim.system stream handler that hands whole lines to on_lines on the main loop, and a flush
+---for the last partial line.
+---@param on_lines fun(lines: string[])
+---@return fun(err: string?, data: string?), fun()
+local function line_stream(on_lines)
+  local partial = ''
+  local function emit(lines)
+    if #lines > 0 then
+      vim.schedule(function()
+        on_lines(lines)
+      end)
+    end
+  end
+  return function(_, data)
+    if not data then
+      return
+    end
+    local lines = vim.split(partial .. data:gsub('\r', ''), '\n', { plain = true })
+    partial = table.remove(lines)
+    emit(lines)
+  end, function()
+    if partial ~= '' then
+      emit({ partial })
+      partial = ''
+    end
+  end
+end
+
+---Runs a command without blocking; on_exit gets the result on the main loop (safe for any API),
+---after the last opts.on_output call.
 ---@param cmd string[]
 ---@param opts? nvconf.RunOpts
 ---@param on_exit fun(res: nvconf.RunResult)
 ---@return vim.SystemObj?
 function M.run_async(cmd, opts, on_exit)
   opts = opts or {}
-  local ok, proc = pcall(vim.system, cmd, { cwd = opts.cwd, env = opts.env, stdin = opts.stdin, text = true }, function(res)
+  local sopts = { cwd = opts.cwd, env = opts.env, stdin = opts.stdin, text = true }
+  local flushes = {}
+  if opts.on_output then
+    local out, flush_out = line_stream(opts.on_output)
+    local err, flush_err = line_stream(opts.on_output)
+    sopts.stdout, sopts.stderr = out, err
+    flushes = { flush_out, flush_err }
+  end
+  local ok, proc = pcall(vim.system, cmd, sopts, function(res)
+    for _, flush in ipairs(flushes) do
+      flush()
+    end
     vim.schedule(function()
       on_exit(result(res))
     end)
