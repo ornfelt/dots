@@ -63,12 +63,19 @@ purpose), and upstream repos (only my own local edits there, never commit). Comm
 pulling first. A CMake build dir whose cache the move cleared needs a configure before its next build
 (`reconfigure_builds.py -n --show-cmd` prints the command).
 
-# Secrets in env.ps1 (Windows)
+# Secrets in env.ps1 (Windows) and ~/.bash_profile (Linux)
 
-On Windows, `{ps_profile_path}/env.ps1` (gitignored, dot-sourced by the PowerShell profile) sets this PC's env vars:
-GitHub tokens (`GITHUB_TOKEN`, `ALT_GITHUB_TOKEN`), API keys and the like. **Never read, print or show its contents or
-the values of the env vars it sets** - no `cat` / `Get-Content` / Read of the file, no content-mode grep over it or
-over the dir that holds it (use names-only output, e.g. `files_with_matches` / `grep -l`, or exclude `env.ps1`), no
-`echo $env:GITHUB_TOKEN`, `Get-ChildItem Env:` with values, `gci env:`, `set` or `env` dumps. Checking that a var is set
-is fine by name and length only; a script that needs a value reads it from the environment itself (e.g. a git
-credential helper reading `$GITHUB_TOKEN`), and any output that could contain one is redacted before it is shown.
+Each PC keeps its secret env vars - GitHub tokens (`GITHUB_TOKEN`, `ALT_GITHUB_TOKEN`), API keys, passwords and the
+like - in a file no repo holds:
+
+- Windows: `{ps_profile_path}/env.ps1` (gitignored, dot-sourced by the PowerShell profile).
+- Linux: `$HOME/.bash_profile` (`export KEY="value"` lines, sourced by `.zshrc`, so every zsh has them). The dotfiles
+  repo keeps only a blank template of it, which `update_dots.sh` rewrites with the keys empty.
+
+**Never read, print or show these files' contents or the values of the env vars they set** - no `cat` /
+`Get-Content` / Read of the file, no content-mode grep over it or over the dir that holds it (`$HOME` on Linux; use
+names-only output, e.g. `files_with_matches` / `grep -l`, or exclude `env.ps1` / `.bash_profile`), no
+`echo $env:GITHUB_TOKEN` / `echo $GITHUB_TOKEN`, `Get-ChildItem Env:` with values, `gci env:`, `set`, `env`,
+`printenv` or `export -p` dumps. Checking that a var is set is fine by name and length only; a script that needs a
+value reads it from the environment itself (e.g. a git credential helper reading `$GITHUB_TOKEN`), and any output that
+could contain one is redacted before it is shown.
