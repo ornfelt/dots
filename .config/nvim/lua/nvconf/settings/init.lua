@@ -22,6 +22,7 @@ local PREFIX = { boolean = 'Toggle', choice = 'Cycle', string = 'Set' }
 M.PICKERS = defs.PICKERS
 M.GREP_BACKENDS = defs.GREP_BACKENDS
 M.AI_MODES = defs.AI_MODES
+M.PLUGIN_MANAGERS = defs.PLUGIN_MANAGERS
 M.available_grep_backends = defs.available_grep_backends
 
 ---@type table<string, nvconf.SettingDef> by lower-cased key
@@ -169,6 +170,26 @@ function M.cycle(key)
     end
   end
   return M.set(d.key, list[index % #list + 1])
+end
+
+---@alias nvconf.Gate (fun():boolean)|{ setting: string, value: any }
+
+---Whether a gate holds: a function's result, or a setting's value equal to `value` (one of them
+---when `value` is a list). nil always holds.
+---@param when nvconf.Gate?
+---@return boolean
+function M.holds(when)
+  if when == nil then
+    return true
+  end
+  if type(when) == 'function' then
+    return when() and true or false
+  end
+  local value = M.get(when.setting)
+  if type(when.value) == 'table' then
+    return vim.tbl_contains(when.value, value)
+  end
+  return value == when.value
 end
 
 ---The rows (for listings and completion).

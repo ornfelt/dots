@@ -17,8 +17,8 @@ local EXPORT_HEADER = {
 }
 local EXPORT_SETTING = 'KeymapExport'
 local CATEGORY_GENERAL = 'General'
--- dirs whose files are each their own category; elsewhere the dir under lua/nvconf/ is
-local FILE_AREAS = { features = true, keymaps = true }
+-- dirs (under lua/nvconf/) whose files are each their own category; elsewhere the first dir is
+local FILE_AREAS = { 'features/', 'keymaps/', 'plugins/setup/' }
 -- key names in the export's notation (lower case, as the tool's notation mostly is)
 local KEY_NAMES = {
   leader = 'leader',
@@ -51,6 +51,8 @@ local KEY_NAMES = {
 ---@field category string
 ---@field gate string? why it may be off on this PC: 'os:windows', 'setting:AiMode=gp'
 ---@field legacy boolean? from an old module (its -- bind comment still documents it)
+---@field shadows boolean? a buffer-local map meant to hide a global one there (no conflict)
+---@field hidden boolean? left out of the export (a plugin's lazy-load stub command)
 ---@field seq integer? definition order
 
 ---@type nvconf.Entry[]
@@ -79,7 +81,8 @@ function M.caller(level)
 end
 
 ---The category of a defining file: lua/nvconf/features/diff.lua -> Diff, lua/nvconf/lsp/init.lua
-----> Lsp, an old module (lua/keybindings/nav.lua) -> Nav.
+----> Lsp, lua/nvconf/plugins/setup/treesj.lua -> Treesj, an old module (lua/keybindings/nav.lua)
+----> Nav.
 ---@param file string relative to the config dir
 ---@return string
 function M.category_of(file)
@@ -87,9 +90,13 @@ function M.category_of(file)
   local name
   if rel then
     local parts = vim.split(rel, '/', { plain = true })
+    local in_file_area = false
+    for _, area in ipairs(FILE_AREAS) do
+      in_file_area = in_file_area or vim.startswith(rel, area)
+    end
     if #parts == 1 then
       name = parts[1]
-    elseif FILE_AREAS[parts[1]] then
+    elseif in_file_area then
       name = parts[#parts] == 'init' and parts[#parts - 1] or parts[#parts]
     else
       name = parts[1]
@@ -147,7 +154,8 @@ function M.normalize_key(lhs)
 end
 
 ---Map entries the new one clashes with: the same key in overlapping modes and scope (a
----buffer-local set clashes with the global maps it shadows, and with itself); with prefixes, also
+---buffer-local set clashes with the global maps it shadows, unless one of the two is marked
+---`shadows`, and with itself); with prefixes, also
 ---a key that is the start of the other (the shorter one waits 'timeoutlen' for more keys).
 ---@param e nvconf.Entry
 ---@param prefixes? boolean
@@ -158,7 +166,7 @@ function M.conflicts(e, prefixes)
   for _, other in ipairs(entries) do
     if other ~= e and other.kind == 'map' and other.modes and flags.overlaps(other.modes, e.modes or 0) then
       local same_scope = other.scope == e.scope and other.set == e.set
-      local shadows = other.scope == 'global' or e.scope == 'global'
+      local shadows = (other.scope == 'global' or e.scope == 'global') and not (e.shadows or other.shadows)
       if same_scope or shadows then
         local okey = M.normalize_key(other.key)
         if okey == key then
@@ -244,12 +252,12 @@ local function export_line(e)
 end
 
 ---The export's lines: categories sorted, entries in definition order (file, line). Legacy
----entries are left out: the tool still reads their comments.
+---entries are left out (the tool still reads their comments), and hidden ones.
 ---@return string[]
 function M.export_lines()
   local by_cat = {}
   for _, e in ipairs(entries) do
-    if not e.legacy then
+    if not (e.legacy or e.hidden) then
       by_cat[e.category] = by_cat[e.category] or {}
       table.insert(by_cat[e.category], e)
     end

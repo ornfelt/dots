@@ -22,6 +22,7 @@ local M = {}
 M.PICKERS = { FZF = 'fzf', FZF_LUA = 'fzf_lua', TELESCOPE = 'telescope' }
 M.GREP_BACKENDS = { VIMGREP = 'vimgrep', RIPGREP = 'ripgrep', GITGREP = 'gitgrep', GREP = 'grep' }
 M.AI_MODES = { CHATGPT = 'chatgpt', GP = 'gp' }
+M.PLUGIN_MANAGERS = { PACK = 'pack', LAZY = 'lazy' }
 
 -- what each grep backend needs on PATH; vimgrep is vim's own search and always there
 M.GREP_PROGRAMS = {
@@ -142,6 +143,15 @@ M.list = {
       vim.g.tabline_show_index = value
       vim.cmd.redrawtabline()
     end,
+  },
+  {
+    key = 'PluginManager',
+    type = 'choice',
+    default = M.PLUGIN_MANAGERS.PACK,
+    values = { M.PLUGIN_MANAGERS.PACK, M.PLUGIN_MANAGERS.LAZY },
+    session = true,
+    restart = true,
+    desc = "Which plugin manager installs and loads the plugins: nvim's vim.pack or lazy.nvim",
   },
   {
     key = 'KeymapExport',

@@ -40,10 +40,6 @@
       "rev": "ab9617d6f61075aec53d648416d61aa9c0b1f8cf",
       "src": "https://github.com/ibhagwan/fzf-lua"
     },
-    "gen.nvim": {
-      "rev": "c8e1f574d4a3a839dde73a87bdc319a62ee1e559",
-      "src": "https://github.com/David-Kunz/gen.nvim"
-    },
     "gitgraph.nvim": {
       "rev": "9cf2b2337b2c07dad8c9f2822adfba339263d001",
       "src": "https://github.com/ornfelt/gitgraph.nvim"
@@ -92,7 +88,7 @@
     },
     "nvim-web-devicons": {
       "rev": "ff24e6b2dca4468aceb55418aa6938273dadb8eb",
-      "src": "https://github.com/kyazdani42/nvim-web-devicons"
+      "src": "https://github.com/nvim-tree/nvim-web-devicons"
     },
     "oil.nvim": {
       "rev": "a4f13bead0adbae0744ed8b9920144c9852e8a0f",
@@ -105,14 +101,6 @@
     "roslyn.nvim": {
       "rev": "13103877cd3adcc395e80740fa5de104457eb22b",
       "src": "https://github.com/seblyng/roslyn.nvim"
-    },
-    "screenkey.nvim": {
-      "rev": "740e238d1f143cb5f3a9d932f9c5142d3581b986",
-      "src": "https://github.com/NStefan002/screenkey.nvim"
-    },
-    "smear-cursor.nvim": {
-      "rev": "f6cb57c342268177f719acc3968b9d8de3ecc969",
-      "src": "https://github.com/sphamba/smear-cursor.nvim"
     },
     "sqls.nvim": {
       "rev": "eaecd949e082b96e66533034adde60828c828990",
@@ -137,10 +125,6 @@
     "undotree": {
       "rev": "3fa4a39342f328f08695167c498f08d5fdb9d078",
       "src": "https://github.com/jiaoshijie/undotree"
-    },
-    "vim-emoji": {
-      "rev": "72c8bc4fe1a3a27e7a488a897b141599a6a7f385",
-      "src": "https://github.com/junegunn/vim-emoji"
     }
   }
 }

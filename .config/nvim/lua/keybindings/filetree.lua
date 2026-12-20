@@ -7,21 +7,7 @@ local has_mini_files = pcall(require, 'mini.files')
 
 -- File tree
 if has_oil then
-  require('oil').setup({
-    keymaps = {
-      ["<C-s>"] = { "actions.select", opts = { vertical = true, close = true }, desc = "Open the entry in a vertical split" },
-      ["<C-h>"] = { "actions.select", opts = { horizontal = true, close = true }, desc = "Open the entry in a horizontal split" },
-      ["<C-t>"] = { "actions.select", opts = { tab = true, close = true }, desc = "Open the entry in new tab" },
-    },
-    view_options = {
-      show_hidden = true,
-    },
-    -- Skip the confirmation popup for simple operations (:help oil.skip_confirm_for_simple_edits)
-    skip_confirm_for_simple_edits = false,
-    -- Selecting a new/moved/renamed file or directory will prompt you to save changes first
-    -- (:help prompt_save_on_select_new_entry)
-    prompt_save_on_select_new_entry = true,
-  })
+  -- oil's setup (with its keymaps) is nvconf.plugins.setup.oil
   -- myconfig.map('n', '<M-w>', ':leftabove vsplit | vertical resize 40 | Oil ~/ <CR>')
   -- myconfig.map('n', '<M-w>', ':Oil ~/ <CR>')
   -- bind m-w: toggle Oil file explorer (n)

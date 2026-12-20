@@ -48,7 +48,7 @@ local INDEX_SECTIONS = {
 ---@field remap? boolean
 ---@field replace_keycodes? boolean
 ---@field os? integer flags.os gate: set only on these systems
----@field when? (fun():boolean)|{ setting: string, value: any } set only when this holds at load
+---@field when? nvconf.Gate set only when this holds at load (settings.holds)
 ---@field category? string the export's heading (default: the defining module's area)
 ---@field legacy? boolean from an old module through the myconfig shim: no desc needed
 ---@field _level? integer internal: frames up to the defining call
@@ -62,21 +62,6 @@ local sets = {}
 ---@type table<string, boolean> file:line:lhs of runtime buffer maps already registered
 local registered = {}
 
----@param when (fun():boolean)|{ setting: string, value: any }|nil
----@return boolean
-local function when_holds(when)
-  if when == nil then
-    return true
-  end
-  if type(when) == 'function' then
-    return when() and true or false
-  end
-  local value = require('nvconf.settings').get(when.setting)
-  if type(when.value) == 'table' then
-    return vim.tbl_contains(when.value, value)
-  end
-  return value == when.value
-end
 
 ---@param opts nvconf.MapOpts
 ---@return string?
@@ -96,7 +81,7 @@ end
 ---@param opts nvconf.MapOpts
 ---@return boolean
 local function gate_open(opts)
-  return flags.os_allows(opts.os) and when_holds(opts.when)
+  return flags.os_allows(opts.os) and require('nvconf.settings').holds(opts.when)
 end
 
 local builtin_keys ---@type table<string, integer>? key -> modes, from index.txt
@@ -218,6 +203,42 @@ function M.map_list(defs, defaults)
     opts._level = CALLER_LEVEL + 1
     M.map(d[1], d[2], opts)
   end
+end
+
+---@class nvconf.DeclareOpts
+---@field desc string
+---@field mode? integer flags.mode bitmask (default flags.mode.N)
+---@field filetype? string the plugin sets it buffer-local in buffers of this filetype (it may hide
+---a global map of the same key there: no conflict warning for that)
+---@field category? string
+
+---Registers a map a plugin sets itself from the config's options (oil's keymaps, a picker's
+---keys), so the export and the conflict check see it; nothing is mapped here. Returns lhs, so it
+---can stand where the plugin's option takes the key:
+---
+---  keymaps = { [keymap.declare('<C-t>', { filetype = 'oil', desc = 'Open in a new tab' })] = ... }
+---@param lhs string
+---@param opts nvconf.DeclareOpts
+---@return string
+function M.declare(lhs, opts)
+  assert(type(opts) == 'table' and opts.desc, 'keymap.declare: desc is required for ' .. tostring(lhs))
+  local file, line = registry.caller(CALLER_LEVEL)
+  local id = ('%s:%d:%s'):format(file, line, lhs)
+  if not registered[id] then
+    registered[id] = true
+    warn_conflicts(registry.add({
+      kind = 'map',
+      key = lhs,
+      desc = opts.desc,
+      modes = opts.mode or flags.mode.N,
+      scope = opts.filetype and ('ft:' .. opts.filetype) or 'global',
+      shadows = opts.filetype ~= nil,
+      file = file,
+      line = line,
+      category = opts.category,
+    }))
+  end
+  return lhs
 end
 
 ---Removes a map this config set.

@@ -1,18 +1,12 @@
--- Loads the config in order: the load log, the settings, the shared core's commands, then the
--- areas. Areas not revamped yet are the old modules, required as before; each moves here as it
--- is rewritten (the ledger's queue in my_notes' scripts/vim/nvim_mds/STATUS.md).
+-- Loads the config in order: the load log, the settings, the shared core's commands, the plugins
+-- (installed and on the runtimepath), the options and the colorscheme, the plugin setups, the
+-- tabline and statusline, then the areas. Areas not revamped yet are the old modules, required
+-- as before; each moves here as it is rewritten (the ledger's queue in my_notes'
+-- scripts/vim/nvim_mds/STATUS.md).
 local M = {}
 
--- the old modules still loaded as they are, in the old order; the custom statusline only when
--- its setting is on
-local LEGACY = {
-  { 'pack_plugins' },
-  { 'options' },
-  { 'custom_statusline', setting = 'UseCustomStatusline' },
-  { 'lsp' },
-  { 'keybindings' },
-  { 'autocmds' },
-}
+-- the old modules still loaded as they are, in the old order
+local LEGACY = { 'lsp', 'keybindings', 'autocmds' }
 
 ---@param name string
 local function require_logged(name)
@@ -25,14 +19,21 @@ end
 function M.setup()
   local log = require('nvconf.core.log')
   log.start({ vim.env.MYVIMRC or '', debug.getinfo(1, 'S').source })
-  local settings = require('nvconf.settings')
-  settings.setup()
+  require('nvconf.settings').setup()
   log.setup_autocmds()
   require('nvconf.core.registry').setup()
-  for _, mod in ipairs(LEGACY) do
-    if not mod.setting or settings.get(mod.setting) then
-      require_logged(mod[1])
-    end
+
+  local plugins = require('nvconf.plugins.manager')
+  plugins.setup()
+  require('nvconf.options').setup()
+  require('nvconf.ui.colorscheme').setup()
+  -- after the colorscheme, so the highlights a plugin defines stay
+  plugins.run_setups()
+  require('nvconf.ui.tabline').setup()
+  require('nvconf.ui.statusline').setup()
+
+  for _, name in ipairs(LEGACY) do
+    require_logged(name)
   end
 end
 

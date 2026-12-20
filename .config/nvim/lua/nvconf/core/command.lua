@@ -20,8 +20,9 @@ local CALLER_LEVEL = 2 -- registry.caller() -> command() -> the defining call
 ---@field desc string
 ---@field buffer? integer|boolean buffer-local (true / 0: the current buffer)
 ---@field os? integer flags.os gate
----@field when? (fun():boolean)|{ setting: string, value: any }
+---@field when? nvconf.Gate created only when this holds (settings.holds)
 ---@field category? string
+---@field hidden? boolean registered but left out of the export (a lazy-load stub)
 ---@field nargs? string|integer
 ---@field range? boolean|string|integer
 ---@field count? boolean|integer
@@ -37,17 +38,6 @@ local CALLER_LEVEL = 2 -- registry.caller() -> command() -> the defining call
 ---@type table<string, boolean>
 local registered = {}
 
----@param when (fun():boolean)|{ setting: string, value: any }|nil
----@return boolean
-local function when_holds(when)
-  if when == nil then
-    return true
-  end
-  if type(when) == 'function' then
-    return when() and true or false
-  end
-  return require('nvconf.settings').get(when.setting) == when.value
-end
 
 ---Creates a user command. Returns whether it was created (false: its gate is off).
 ---@param name string
@@ -70,9 +60,10 @@ function M.command(name, fn, opts)
       line = line,
       category = opts.category,
       gate = opts.os and ('os:' .. opts.os) or nil,
+      hidden = opts.hidden,
     })
   end
-  if not (flags.os_allows(opts.os) and when_holds(opts.when)) then
+  if not (flags.os_allows(opts.os) and require('nvconf.settings').holds(opts.when)) then
     return false
   end
   local copts = { desc = opts.desc }

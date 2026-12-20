@@ -32,7 +32,6 @@ M.user_domain = roots.user_domain or roots.home
 
 M.FilePicker = settings.PICKERS
 M.GrepBackend = settings.GREP_BACKENDS
-M.show_tab_index = settings.get('ShowTabIndex')
 
 ---@param path string?
 ---@return string?
@@ -98,10 +97,6 @@ end
 
 function M.use_file_picker_for_commands()
   return settings.get('UseFilePickerForCommands')
-end
-
-function M.should_use_custom_statusline()
-  return settings.get('UseCustomStatusline')
 end
 
 function M.should_use_custom_lsp_for_sql()

@@ -155,9 +155,9 @@ else
     "yaml",
   }
 
-  require("nvim-treesitter").setup({
-    install_dir = vim.fn.stdpath("data") .. "/site",
-  })
+  -- the default install_dir (stdpath('data')/site, already on the runtimepath): passing it makes
+  -- nvim-treesitter prepend it to the runtimepath a second time (N7)
+  require("nvim-treesitter").setup({})
 
   -- main-branch replacement for ensure_installed/auto_install.
   -- It will no-op for already-installed parsers.
