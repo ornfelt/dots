@@ -54,8 +54,8 @@ end
 function M.setup()
   keymap.map_list({
     -- insert mode, as in a shell
-    { '<C-E>', '<Esc>A', mode = F.mode.I, overrides = true, desc = 'Move to the end of the line (as in a shell)' },
-    { '<C-A>', '<Esc>I', mode = F.mode.I, overrides = true, desc = 'Move to the start of the line (as in a shell)' },
+    { '<C-e>', '<Esc>A', mode = F.mode.I, overrides = true, desc = 'Move to the end of the line (as in a shell)' },
+    { '<C-a>', '<Esc>I', mode = F.mode.I, overrides = true, desc = 'Move to the start of the line (as in a shell)' },
     -- a literal insert is still CTRL-Q; the text goes in as typed, not auto-indented (B57)
     { '<C-v>', '<C-r><C-o>+', mode = F.mode.I, overrides = true, desc = 'Paste the clipboard, staying in insert mode' },
     -- the primary selection, as xterm's Shift-Insert (B57: it pasted at the line start, then

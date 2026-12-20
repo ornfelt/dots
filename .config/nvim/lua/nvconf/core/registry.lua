@@ -260,8 +260,13 @@ function M.export_key(lhs)
       local lkey = key:lower()
       local name = KEY_NAMES[lkey] or (lkey:match('^f%d+$') and lkey)
       if not name then
+        -- an upper-case letter means Shift with Alt (<M-A>), not with Ctrl alone: vim reads
+        -- <C-E> as <C-e>
+        local ctrl_only = #mods == 1 and mods[1] == 'c'
         if #key == 1 and key:match('%u') and #mods > 0 then
-          table.insert(mods, 's')
+          if not ctrl_only then
+            table.insert(mods, 's')
+          end
           name = key:lower()
         else
           name = #key == 1 and key or lkey
