@@ -48,6 +48,8 @@
 # theirs that are on no remote still are.
 # A fetch that takes longer than $GIT_CHECK_TIMEOUT seconds (default 60) is
 # stopped and warned about.
+# Worktrees of one repo (benilla-trimmed is one of benilla's) share its refs, so
+# they're fetched once, through the first of them.
 # Exits with 1 if any repo has something to commit, push or pull, and with 2 on
 # an unknown option, category or directory.
 
@@ -451,7 +453,13 @@ pull_repo() {
 
 # Fetch all repos in parallel, so the ahead/behind counts match the remotes
 if $fetch; then
+    # worktrees of one repo share its refs, and two fetches into the same refs at
+    # once fail ("cannot lock ref"), so each git dir is fetched once
+    declare -A fetched_git_dirs=()
     for repo in "${repos[@]}"; do
+        common_dir=$(git -C "$repo" rev-parse --path-format=absolute --git-common-dir)
+        [ -n "${fetched_git_dirs[$common_dir]+x}" ] && continue
+        fetched_git_dirs[$common_dir]=1
         fetch_repo "$repo" &
     done
     wait
