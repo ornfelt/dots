@@ -19,6 +19,8 @@ package.loaded[CACHE_KEY] = M
 
 local PASS, FAIL, SKIP = 'ok', 'FAIL', 'skip'
 local AFTER_STARTUP_MS = 200
+local FAKE_LSP_NAME = 'fake'
+local FAKE_LSP_WAIT_MS = 2000
 
 local results = { passed = 0, failed = 0, skipped = 0, lines = {} }
 local prefix = {}
@@ -197,6 +199,54 @@ function M.with_env(vars, fn)
   if not ok then
     error(err, 0)
   end
+end
+
+---Starts an in-process language server on buf. It answers initialize with capabilities, a method
+---in handlers with what its function returns for the params (nil reaches the client as a JSON
+---null) and shutdown with nil. Returns the initialized client and the methods it was asked, in
+---order.
+---@param buf integer
+---@param capabilities table
+---@param handlers? table<string, fun(params: table): any>
+---@return vim.lsp.Client, string[]
+function M.fake_lsp(buf, capabilities, handlers)
+  local asked = {}
+  local id = vim.lsp.start({
+    name = FAKE_LSP_NAME,
+    cmd = function(dispatchers)
+      local closing = false
+      return {
+        request = function(method, params, callback)
+          table.insert(asked, method)
+          if method == 'initialize' then
+            callback(nil, { capabilities = capabilities })
+          elseif handlers and handlers[method] then
+            callback(nil, handlers[method](params))
+          elseif method == 'shutdown' then
+            callback(nil, nil)
+          end
+          return true, #asked
+        end,
+        notify = function(method)
+          if method == 'exit' then
+            dispatchers.on_exit(0, 15)
+          end
+          return true
+        end,
+        is_closing = function()
+          return closing
+        end,
+        terminate = function()
+          closing = true
+        end,
+      }
+    end,
+  }, { bufnr = buf })
+  local client = assert(vim.lsp.get_client_by_id(assert(id)))
+  M.truthy(vim.wait(FAKE_LSP_WAIT_MS, function()
+    return client.initialized
+  end), 'fake server initialized')
+  return client, asked
 end
 
 ---Runs a spec file after startup, prints the summary and quits (exit 1 on a failure).

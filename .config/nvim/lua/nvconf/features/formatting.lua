@@ -2,7 +2,7 @@
 -- zero-width spaces and control characters, typographic characters (quotes, arrows, dashes, ...)
 -- and math characters to ASCII; <leader>gu (visual) capitalizes every word on the selected lines;
 -- <leader>= formats a JSON / XML buffer with an external tool, replacing the buffer only when the
--- tool succeeds.
+-- tool succeeds, and any other buffer through its language server when one attached can format.
 local flags = require('nvconf.core.flags')
 local keymap = require('nvconf.core.keymap')
 local log = require('nvconf.core.log')
@@ -13,8 +13,8 @@ local M = {}
 -- :substitute patterns (vim's default 'magic')
 local TRAILING_WHITESPACE = [[\s\+$]]
 local ZERO_WIDTH_SPACE = [[\%u200b]]
--- every ASCII control character, the Tab included (B84, R28: \t\@![[:cntrl:]] would keep Tabs)
-local CONTROL_CHARS = '[[:cntrl:]]'
+-- every ASCII control character but the Tab (B84: [[:cntrl:]] took the Tabs too)
+local CONTROL_CHARS = [=[\t\@![[:cntrl:]]]=]
 local WORD_START = [[\<.]]
 local UPPER_MATCH = [[\u&]]
 local WHOLE_FILE = '%'
@@ -41,14 +41,21 @@ M.TYPOGRAPHY = {
 ---@type nvconf.CharMap
 M.MATH = { { '²', '^2' }, { '³', '^3' }, { 'ⁿ', '^n' }, { '√', 'sqrt' } }
 
--- the reports of <leader>wa / <leader>wm; the number is the kinds of character found (B88, R28)
+-- the reports of <leader>wa / <leader>wm: how many characters get replaced (B88: the kinds found),
+-- with DebugPrint the kinds and each one's count; MSG_NONE names the list
 local MSG_FOUND = 'Total characters expected to be replaced: %d'
-local MSG_FOUND_DEBUG = 'Total characters expected to be replaced (tbl_count): %d'
+local MSG_FOUND_KINDS = 'Kinds of character found: %d'
 local MSG_FOUND_CHAR = "  '%s' -> %d occurrence(s)"
-local MSG_NONE = 'No typographic characters found'
+local MSG_NONE = 'No %s characters found'
+local TYPOGRAPHY_NAME = 'typographic'
+local MATH_NAME = 'math'
 local MSG_UNSUPPORTED = 'Unsupported file type!'
 local MSG_NO_TOOL = 'No %s formatter available!'
 local MSG_TOOL_FAILED = '%s failed (exit %d): %s'
+
+local LSP_FORMATTING = 'textDocument/formatting'
+-- how long <leader>= waits for the language server's edits (vim.lsp.buf.format's default is 1000)
+local LSP_FORMAT_TIMEOUT_MS = 3000
 
 -- python is python3 on Linux; on Windows python3 may be the store's stub that only says how to
 -- install it, so python goes first there
@@ -120,17 +127,23 @@ function M.replace_chars(list)
   return counts, found
 end
 
----Replaces the characters and says how many kinds were found (each one's count with DebugPrint).
+---Replaces the characters and says how many were found (the kinds and each one's count with
+---DebugPrint).
 ---@param list nvconf.CharMap
-local function replace_and_report(list)
+---@param name string the list's name in the nothing-found message
+local function replace_and_report(list, name)
   local counts, found = M.replace_chars(list)
   if #found == 0 then
-    log.info(MSG_NONE)
+    log.info(MSG_NONE:format(name))
     return
   end
-  log.info(MSG_FOUND:format(#found))
+  local total = 0
+  for _, n in pairs(counts) do
+    total = total + n
+  end
+  log.info(MSG_FOUND:format(total))
   log.debug(function()
-    local lines = { MSG_FOUND_DEBUG:format(#found) }
+    local lines = { MSG_FOUND_KINDS:format(#found) }
     for _, ch in ipairs(found) do
       table.insert(lines, MSG_FOUND_CHAR:format(ch, counts[ch]))
     end
@@ -146,23 +159,33 @@ function M.capitalize_lines()
   vim.cmd.nohlsearch()
 end
 
+---Formats the buffer through the language servers attached to it that can format (I38); false
+---when there is none.
+---@return boolean
+local function lsp_format()
+  if #vim.lsp.get_clients({ bufnr = 0, method = LSP_FORMATTING }) == 0 then
+    return false
+  end
+  vim.lsp.buf.format({ bufnr = 0, timeout_ms = LSP_FORMAT_TIMEOUT_MS })
+  return true
+end
+
 ---<leader>=: formats the buffer with its filetype's tool; on a failure the buffer is unchanged and
----the tool's error shown (B87: the filter put the error into the buffer).
+---the tool's error shown (B87: the filter put the error into the buffer). A filetype without a
+---tool here, or whose tools are not installed, is formatted by its language server if one can.
 function M.format_file()
   local fmt = M.FORMATTERS[vim.bo.filetype]
-  if not fmt then
-    log.info(MSG_UNSUPPORTED)
-    return
-  end
   local tool ---@type string[]?
-  for _, t in ipairs(fmt.tools) do
+  for _, t in ipairs(fmt and fmt.tools or {}) do
     if platform.executable(t[1]) then
       tool = t
       break
     end
   end
   if not tool then
-    log.info(MSG_NO_TOOL:format(fmt.label))
+    if not lsp_format() then
+      log.info(fmt and MSG_NO_TOOL:format(fmt.label) or MSG_UNSUPPORTED)
+    end
     return
   end
   local res = platform.run(tool, { stdin = vim.api.nvim_buf_get_lines(0, 0, -1, false) })
@@ -184,18 +207,18 @@ function M.setup()
   end, { desc = 'Remove the zero-width spaces (U+200B) in the file' })
   keymap.map('<leader>wb', function()
     M.substitute(WHOLE_FILE, CONTROL_CHARS, '')
-  end, { desc = 'Remove the control characters (Tabs too, ^M, NUL, ...) in the file' })
+  end, { desc = 'Remove the control characters but Tabs (^M, NUL, ...) in the file' })
   keymap.map('<leader>wq', function()
     M.replace_chars(M.QUOTES)
   end, { desc = 'Replace the typographic quotes ’ ‘ “ ” with ASCII quotes' })
   keymap.map('<leader>wa', function()
-    replace_and_report(M.TYPOGRAPHY)
+    replace_and_report(M.TYPOGRAPHY, TYPOGRAPHY_NAME)
   end, { desc = 'Replace typographic characters (→ ← “ ” ’ ‘ … – — ≈ ·) with ASCII' })
   keymap.map('<leader>wm', function()
-    replace_and_report(M.MATH)
+    replace_and_report(M.MATH, MATH_NAME)
   end, { desc = 'Replace the math characters ² ³ ⁿ √ with ^2 ^3 ^n sqrt' })
   keymap.map('<leader>gu', M.capitalize_lines, { mode = flags.mode.X, desc = 'Capitalize every word on the selected lines' })
-  keymap.map('<leader>=', M.format_file, { desc = 'Format the JSON / XML file (jq / xmllint, else python)' })
+  keymap.map('<leader>=', M.format_file, { desc = 'Format the file: JSON / XML by jq / xmllint (else python), others by the LSP' })
 end
 
 return M

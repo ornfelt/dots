@@ -11,50 +11,16 @@ local registry = require('nvconf.core.registry')
 local platform = require('nvconf.core.platform')
 local OTHER_OS = platform.is_windows and F.os.LINUX or F.os.WINDOWS
 
----Starts an in-process server for buf; hover answers `hover` (nil: no information). Returns the
----client and the list of methods it was asked.
+---Starts the fake server with hover and definition; hover answers with hover (nil: a JSON null).
 ---@param buf integer
 ---@param hover? string
 ---@return vim.lsp.Client, string[]
 local function fake_server(buf, hover)
-  local asked = {}
-  local id = vim.lsp.start({
-    name = 'fake',
-    cmd = function(dispatchers)
-      local closing = false
-      return {
-        request = function(method, _, callback)
-          table.insert(asked, method)
-          if method == 'initialize' then
-            callback(nil, { capabilities = { hoverProvider = true, definitionProvider = true } })
-          elseif method == 'textDocument/hover' then
-            -- a JSON null reaches the handlers as nil
-            callback(nil, hover and { contents = { kind = 'plaintext', value = hover } } or nil)
-          elseif method == 'shutdown' then
-            callback(nil, nil)
-          end
-          return true, #asked
-        end,
-        notify = function(method)
-          if method == 'exit' then
-            dispatchers.on_exit(0, 15)
-          end
-          return true
-        end,
-        is_closing = function()
-          return closing
-        end,
-        terminate = function()
-          closing = true
-        end,
-      }
+  return t.fake_lsp(buf, { hoverProvider = true, definitionProvider = true }, {
+    ['textDocument/hover'] = function()
+      return hover and { contents = { kind = 'plaintext', value = hover } } or nil
     end,
-  }, { bufnr = buf })
-  local client = assert(vim.lsp.get_client_by_id(assert(id)))
-  t.truthy(vim.wait(2000, function()
-    return client.initialized
-  end), 'fake server initialized')
-  return client, asked
+  })
 end
 
 ---@param mode string

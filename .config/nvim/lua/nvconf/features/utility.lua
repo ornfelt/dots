@@ -22,6 +22,7 @@ local HISTORY_NAMES = { 'cmd', 'search', 'expr', 'input', 'debug', ':', '/', '='
 local MSG_CALC_ERROR = 'E15: Invalid expression: %s'
 local MSG_COPIED = 'Copied to clipboard: %s'
 local MSG_COUNT = 'Character count: %d'
+local MSG_COUNT_BYTES = 'Character count: %d (%d bytes)'
 local MSG_HISTORY_COPIED = 'Copied %d history items to clipboard'
 local MSG_NO_HISTORY = 'No history items found'
 
@@ -105,10 +106,13 @@ function M.run_line()
   end
 end
 
----<leader>cc: the length of the word under the cursor or the selection, in bytes (B105, R28).
+---<leader>cc: the length of the word under the cursor or the selection in characters, the bytes too
+---when they differ (B105: only the bytes, so Malmö was 6). A linewise selection counts its line
+---breaks.
 function M.count()
   local text = selected_text() or vim.fn.expand('<cword>')
-  log.info(MSG_COUNT:format(#text))
+  local chars = vim.fn.strchars(text)
+  log.info(chars == #text and MSG_COUNT:format(chars) or MSG_COUNT_BYTES:format(chars, #text))
 end
 
 ---:CopyHist [N] [type]: the last N (default 50) entries of a history (cmd / :, search / /, expr,
