@@ -107,9 +107,12 @@ function M.setup()
     end,
     desc = 'Indent with 2 spaces',
   })
+  -- sorted, so the keymap export lists them the same way on every start (N48)
+  local build_filetypes = vim.tbl_keys(M.BUILD_DIRS)
+  table.sort(build_filetypes)
   au.autocmd('FileType', {
     group = group,
-    pattern = vim.tbl_keys(M.BUILD_DIRS),
+    pattern = build_filetypes,
     callback = function(ev)
       M.hide_build_dirs(ev.match)
     end,

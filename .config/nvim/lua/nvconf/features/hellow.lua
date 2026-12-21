@@ -81,10 +81,13 @@ function M.read()
 end
 
 function M.setup()
+  -- sorted, so the keymap export lists them the same way on every start (N48)
+  local filetypes = vim.tbl_keys(M.TEMPLATES)
+  table.sort(filetypes)
   keymap.buffer_set('hellow', {
     -- insert mode ends first (the cursor moves left, as <Esc> does), then the text goes in
     { TRIGGER, LEAVE_AND_READ, mode = F.mode.I, desc = "Insert the filetype's hello world below the line" },
-  }, { filetypes = vim.tbl_keys(M.TEMPLATES) })
+  }, { filetypes = filetypes })
 end
 
 return M
