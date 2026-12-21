@@ -59,6 +59,7 @@ php-mysql
 php8.4-mbstring
 php
 picom
+pipx
 pkg-config
 poppler-utils
 portaudio19-dev

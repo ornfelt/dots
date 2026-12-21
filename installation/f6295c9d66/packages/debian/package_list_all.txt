@@ -49,6 +49,7 @@ bind9-dnsutils
 bind9-host
 bind9-libs
 binutils
+binutils-arm-none-eabi
 binutils-common
 binutils-x86-64-linux-gnu
 bison
@@ -115,6 +116,7 @@ default-libmysqlclient-dev
 designer-qt6
 desktop-file-utils
 dex
+dfu-util
 dh-autoreconf
 dh-strip-nondeterminism
 dhcpcd-base
@@ -154,6 +156,8 @@ eject
 emacsen-common
 emscripten
 eslint
+evemu-tools
+evtest
 exfatprogs
 exo-utils
 fakeroot
@@ -207,6 +211,7 @@ gcc-14
 gcc-14-base
 gcc-14-base
 gcc-14-x86-64-linux-gnu
+gcc-arm-none-eabi
 gcc-x86-64-linux-gnu
 gcr
 gcr4
@@ -813,6 +818,7 @@ libev-perl
 libev4t64
 libevdev-dev
 libevdev2
+libevemu3t64
 libevent-2.1-7t64
 libevent-core-2.1-7t64
 libevent-dev
@@ -1358,6 +1364,8 @@ libnetfilter-conntrack3
 libnetpbm11t64
 libnettle8t64
 libnettle8t64
+libnewlib-arm-none-eabi
+libnewlib-dev
 libnewt0.52
 libnfnetlink0
 libnfs14
@@ -1798,6 +1806,8 @@ libstartup-notification0
 libstb-dev
 libstb0t64
 libstdc++-14-dev
+libstdc++-arm-none-eabi-dev
+libstdc++-arm-none-eabi-newlib
 libstdc++6
 libstdc++6
 libstemmer0d
@@ -2732,6 +2742,7 @@ php8.4-readline
 picom
 pinentry-curses
 pinentry-gnome3
+pipx
 pkg-config
 pkgconf
 pkgconf-bin
@@ -2773,6 +2784,7 @@ python3-certifi
 python3-cffi-backend
 python3-chardet
 python3-charset-normalizer
+python3-click
 python3-comm
 python3-contourpy
 python3-coverage
@@ -2848,6 +2860,7 @@ python3-pexpect
 python3-pil
 python3-pil.imagetk
 python3-pip
+python3-pip-whl
 python3-pkg-resources
 python3-platformdirs
 python3-pooch
@@ -2871,6 +2884,7 @@ python3-rpds-py
 python3-scipy
 python3-send2trash
 python3-setuptools
+python3-setuptools-whl
 python3-smbc
 python3-soupsieve
 python3-stack-data
@@ -2889,6 +2903,8 @@ python3-ufolib2
 python3-unicodedata2
 python3-uritemplate
 python3-urllib3
+python3-userpath
+python3-venv
 python3-wcwidth
 python3-webcolors
 python3-webencodings
@@ -2905,6 +2921,7 @@ python3.13
 python3.13-dev
 python3.13-minimal
 python3.13-tk
+python3.13-venv
 qdbus-qt6
 qdoc-qt6
 qmake6

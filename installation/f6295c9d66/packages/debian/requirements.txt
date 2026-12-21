@@ -130,6 +130,7 @@ patch-ng==1.18.1
 perf==0.1
 pexpect==4.9.0
 pillow==11.1.0
+pipx==1.7.1
 platformdirs==4.3.7
 plotext==5.3.2
 pluggy==1.6.0
@@ -379,6 +380,7 @@ unicodedata2==15.1.0
 uritemplate==4.1.1
 urllib3==2.3.0
 ursina==8.3.0
+userpath==1.9.2
 visidata==3.0.2
 wcwidth==0.2.13
 webcolors==1.13

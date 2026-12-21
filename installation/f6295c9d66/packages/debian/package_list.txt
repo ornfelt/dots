@@ -52,6 +52,7 @@ debianutils
 default-jdk
 default-jre
 default-libmysqlclient-dev
+dfu-util
 dhcpcd-base
 diffutils
 dmidecode
@@ -65,6 +66,7 @@ dpkg
 dunst
 e2fsprogs
 emscripten
+evtest
 fakeroot
 fastfetch
 fd-find
@@ -88,6 +90,7 @@ freeglut3-dev
 fzf
 g++
 gcc-14-base
+gcc-arm-none-eabi
 gcc
 gdb
 gettext-base
@@ -252,6 +255,7 @@ libmygui-dev
 libncurses-dev
 libncursesw6
 libnettle8t64
+libnewlib-arm-none-eabi
 libnewt0.52
 libnftables1
 libnftnl11
@@ -425,6 +429,7 @@ php-mysql
 php8.4-mbstring
 php
 picom
+pipx
 pkg-config
 poppler-utils
 portaudio19-dev

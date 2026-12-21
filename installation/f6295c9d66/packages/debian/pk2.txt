@@ -1,3 +1,4 @@
+libedit2
 libegl1
 libelf1t64
 libenet-dev
@@ -69,6 +70,7 @@ libmygui-dev
 libncurses-dev
 libncursesw6
 libnettle8t64
+libnewlib-arm-none-eabi
 libnewt0.52
 libnftables1
 libnftnl11
