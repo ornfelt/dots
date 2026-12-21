@@ -204,6 +204,14 @@ function M.roots()
   return roots_cache
 end
 
+---The dir the user's code lives in: $code_root_dir, else the home dir. Its dev/ and code/ hold
+---the projects (dev/sql/my_sql, dev/x/utils, ...).
+---@return string
+function M.code_root()
+  local roots = M.roots()
+  return roots.code_root_dir or roots.home
+end
+
 ---Forgets the cached roots (tests, or after changing an env var with :let $x = ...).
 function M.reset()
   roots_cache = nil

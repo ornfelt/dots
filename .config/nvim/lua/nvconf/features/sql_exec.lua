@@ -60,8 +60,7 @@ local MSG_NONE = 'SqlExec: no build found under %s'
 
 ---@return string
 local function sql_dir()
-  local roots = paths.roots()
-  return paths.join(roots.code_root_dir or roots.home, SQL_DIR)
+  return paths.join(paths.code_root(), SQL_DIR)
 end
 
 ---@param rel string

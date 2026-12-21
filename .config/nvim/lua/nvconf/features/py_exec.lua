@@ -29,8 +29,7 @@ local MSG_FAILED = '%s.py: exit %d'
 ---The scripts dir.
 ---@return string
 function M.scripts_dir()
-  local roots = paths.roots()
-  return paths.join(roots.code_root_dir or roots.home, SCRIPTS)
+  return paths.join(paths.code_root(), SCRIPTS)
 end
 
 ---Writes the buffer; false (and E32 or the like reported) when it cannot be written.

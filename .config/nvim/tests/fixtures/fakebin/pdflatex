@@ -1,0 +1,15 @@
+#!/usr/bin/env bash
+# A stand-in pdflatex for the specs: logs its args and dir to $FAKE_PDFLATEX_LOG when set
+# ("[a][b] <dir>" a line; its own var, so a spec's other stand-ins' log stays theirs), waits
+# $FAKE_SLEEP seconds, then prints a -file-line-error style error and exits $FAKE_EXIT when that
+# is not 0.
+if [[ -n "${FAKE_PDFLATEX_LOG:-}" ]]; then
+  printf '[%s]' "$@" >> "$FAKE_PDFLATEX_LOG"
+  printf ' %s\n' "$PWD" >> "$FAKE_PDFLATEX_LOG"
+fi
+sleep "${FAKE_SLEEP:-0}"
+if [[ "${FAKE_EXIT:-0}" != 0 ]]; then
+  echo "This is a stand-in pdflatex"
+  echo "./${!#}:3: Undefined control sequence."
+fi
+exit "${FAKE_EXIT:-0}"

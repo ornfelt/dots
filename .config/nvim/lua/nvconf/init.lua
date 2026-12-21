@@ -40,10 +40,15 @@ local FEATURES = {
   'nvconf.ai',
   'nvconf.features.compile',
   'nvconf.features.py_exec',
+  'nvconf.autocmds',
+  'nvconf.features.latex',
+  'nvconf.features.hellow',
+  'nvconf.features.snippets',
+  'nvconf.features.sql',
 }
--- the old modules still loaded as they are
+-- the old modules still loaded, each with its setup()
 local LEGACY = {
-  'autocmds',
+  'autocmds.md_sync',
 }
 
 ---Requires a module (and runs its setup() with setup); a failure is logged and the rest load.
@@ -83,7 +88,7 @@ function M.setup()
     require_logged(name, true)
   end
   for _, name in ipairs(LEGACY) do
-    require_logged(name)
+    require_logged(name, true)
   end
 end
 

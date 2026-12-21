@@ -201,18 +201,49 @@ function M.with_env(vars, fn)
   end
 end
 
+---Gives a setting a value while fn runs, also a session row (whose running value set() leaves
+---alone): settings.get answers it, the store is not written.
+---@param key string
+---@param value boolean|string
+---@param fn fun()
+function M.with_setting(key, value, fn)
+  local settings = require('nvconf.settings')
+  local get = settings.get
+  settings.get = function(k)
+    if k == key then
+      return value
+    end
+    return get(k)
+  end
+  local ok, err = pcall(fn)
+  settings.get = get
+  if not ok then
+    error(err, 0)
+  end
+end
+
+---Turns every configured language server's auto-start off, for a spec that sets filetypes on
+---many short-lived buffers (a start scheduled for a wiped buffer errors, and an error inside a
+---mapping flushes the keys still to be typed).
+function M.no_servers()
+  for _, s in ipairs(require('nvconf.lsp.servers').list) do
+    pcall(vim.lsp.enable, s.name, false)
+  end
+end
+
 ---Starts an in-process language server on buf. It answers initialize with capabilities, a method
 ---in handlers with what its function returns for the params (nil reaches the client as a JSON
 ---null) and shutdown with nil. Returns the initialized client and the methods it was asked, in
----order.
+---order. name stands in for a real server's (default 'fake').
 ---@param buf integer
 ---@param capabilities table
 ---@param handlers? table<string, fun(params: table): any>
+---@param name? string
 ---@return vim.lsp.Client, string[]
-function M.fake_lsp(buf, capabilities, handlers)
+function M.fake_lsp(buf, capabilities, handlers, name)
   local asked = {}
   local id = vim.lsp.start({
-    name = FAKE_LSP_NAME,
+    name = name or FAKE_LSP_NAME,
     cmd = function(dispatchers)
       local closing = false
       return {

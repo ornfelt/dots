@@ -124,14 +124,36 @@ local function builtins()
   return builtin_keys
 end
 
+---The two warn settings, read once while the config loads (a settings read stats the store, and
+---several hundred maps are declared then); after VimEnter they are read for every map again, so a
+---toggle applies at once.
+---@type { conflicts: boolean, builtin: boolean }?
+local startup_warn
+
+---@return { conflicts: boolean, builtin: boolean }
+local function warn_settings()
+  if startup_warn then
+    if vim.v.vim_did_enter == 0 then
+      return startup_warn
+    end
+    startup_warn = nil
+  end
+  local settings = require('nvconf.settings')
+  local w = { conflicts = settings.get(CONFLICT_SETTING) == true, builtin = settings.get(BUILTIN_SETTING) == true }
+  if vim.v.vim_did_enter == 0 then
+    startup_warn = w
+  end
+  return w
+end
+
 ---@param e nvconf.Entry
 local function warn_conflicts(e)
   if e.legacy then
     return -- the old modules' own clashes are old findings, fixed with their files
   end
-  local settings = require('nvconf.settings')
+  local warn = warn_settings()
   local log = require('nvconf.core.log')
-  if settings.get(CONFLICT_SETTING) then
+  if warn.conflicts then
     for _, c in ipairs(registry.conflicts(e, true)) do
       local o = c.entry
       -- the shorter key of a prefix pair, marked as meant to be one
@@ -142,7 +164,7 @@ local function warn_conflicts(e)
       end
     end
   end
-  if settings.get(BUILTIN_SETTING) and not (e.prompt or e.overrides) then
+  if warn.builtin and not (e.prompt or e.overrides) then
     local key = registry.normalize_key(e.key)
     local b = builtins()[key]
     if b and flags.overlaps(b, e.modes) then
