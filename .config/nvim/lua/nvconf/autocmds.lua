@@ -1,7 +1,7 @@
 -- The editor's own autocmds, the ones that belong to no feature: comment leaders are never
 -- continued on a new line, a yank flashes, file windows keep their line numbers, a few filetypes
 -- indent by two spaces, a C / C++ / C# / Rust file hides its build dirs from 'wildignore' globs,
--- and .txt / .sql files are read with DOS line endings.
+-- and a .txt / .sql file with mixed line endings is read again as a DOS file.
 --
 -- The FileType ones run after nvim's own ftplugins (those are enabled before the user config is
 -- read, so their autocmds come first): what they set here wins, as an after/ftplugin file would.
@@ -40,9 +40,13 @@ M.BUILD_DIRS = {
   c = { '*/build/*' },
   cpp = { '*/build/*' },
 }
--- files read again as DOS (CRLF) files, so every line is written back with CRLF
+-- files read again as DOS (CRLF) files when their line endings are mixed (R33), which hides the
+-- ^M of the CRLF lines; a save then writes every line with CRLF
 M.DOS_PATTERNS = { '*.txt', '*.sql' }
 local DOS = 'dos'
+local UNIX = 'unix'
+-- a line that still ends in a carriage return after a unix read
+local CR_AT_EOL = [[\r$]]
 
 ---Adds a filetype's build dirs to 'wildignore' (each once).
 ---@param filetype string
@@ -70,13 +74,18 @@ local function indent_with_spaces(buf)
   bo.expandtab = true
 end
 
----Reads the buffer's file again as a DOS file (the old behaviour; asked as R33 in the ledger).
+---Reads the buffer's file again as a DOS file when nvim read it as unix and a line still ends in
+---a carriage return: a file with mixed line endings (B111, R33). An LF file and a CRLF file (nvim
+---reads that as dos itself) stay as read, so a save keeps their line endings.
 ---@param buf integer
-local function read_as_dos(buf)
-  if vim.bo[buf].fileformat == DOS then
+local function reread_mixed_as_dos(buf)
+  if vim.bo[buf].fileformat ~= UNIX then
     return
   end
   vim.api.nvim_buf_call(buf, function()
+    if vim.fn.search(CR_AT_EOL, 'cnw') == 0 then
+      return
+    end
     vim.cmd('edit ++ff=' .. DOS .. ' ' .. paths.ex(vim.api.nvim_buf_get_name(buf)))
   end)
 end
@@ -127,9 +136,9 @@ function M.setup()
     group = group,
     pattern = M.DOS_PATTERNS,
     callback = function(ev)
-      read_as_dos(ev.buf)
+      reread_mixed_as_dos(ev.buf)
     end,
-    desc = 'Read .txt and .sql files as DOS files (written back with CRLF)',
+    desc = 'Read a .txt / .sql file with mixed line endings again as DOS (no ^M)',
   })
 end
 
