@@ -57,12 +57,15 @@ end
 function M.autocmd(events, opts)
   assert(type(opts) == 'table' and opts.group and opts.desc, 'autocmd: group and desc are required')
   local file, line = registry.caller(CALLER_LEVEL)
-  local id = ('%s:%d'):format(file, line)
+  local key = key_of(events, opts)
+  -- once per place and events / pattern: one line may make several (the plugin manager's
+  -- CmdUndefined trigger per plugin), and the same one again (a buffer's) is one entry
+  local id = ('%s:%d %s'):format(file, line, key)
   if not registered[id] then
     registered[id] = true
     registry.add({
       kind = 'autocmd',
-      key = key_of(events, opts),
+      key = key,
       desc = opts.desc,
       scope = opts.buffer and 'buffer' or 'global',
       file = file,

@@ -264,7 +264,8 @@ function M.export_key(lhs)
         -- <C-E> as <C-e>
         local ctrl_only = #mods == 1 and mods[1] == 'c'
         if #key == 1 and key:match('%u') and #mods > 0 then
-          if not ctrl_only then
+          -- <M-S-X> already says Shift: once, m-s-x
+          if not ctrl_only and not vim.tbl_contains(mods, 's') then
             table.insert(mods, 's')
           end
           name = key:lower()

@@ -118,6 +118,19 @@ t.describe('command and autocmd', function()
     t.eq(1, hit)
     t.truthy(entry('User NvconfTest', 'autocmd'))
   end)
+  t.it('registers each pattern one line makes, and the same one once', function()
+    local g = au.augroup('nvconf.test_loop')
+    for _, pat in ipairs({ 'NvconfA', 'NvconfB', 'NvconfA' }) do
+      au.autocmd('User', { group = g, pattern = pat, desc = 'loop', callback = function() end })
+    end
+    local n = 0
+    for _, e in ipairs(registry.list({ kind = 'autocmd' })) do
+      if e.key == 'User NvconfA' or e.key == 'User NvconfB' then
+        n = n + 1
+      end
+    end
+    t.eq(2, n)
+  end)
 end)
 
 t.describe('keymap gates and marks', function()
@@ -153,6 +166,7 @@ t.describe('registry export', function()
     t.eq('leader-ff', registry.export_key('<leader>ff'))
     t.eq('c-w-h', registry.export_key('<C-w>h'))
     t.eq('m-s-a', registry.export_key('<M-A>'))
+    t.eq('m-s-x', registry.export_key('<M-S-X>'), 'Shift written once')
     t.eq('c-e', registry.export_key('<C-E>'), 'Ctrl is case-blind')
     t.eq('c-s-e', registry.export_key('<C-S-e>'))
     t.eq('leader-s-a', registry.export_key('<leader>A'))
