@@ -19,6 +19,8 @@ local named = {}
 ---@field open? string|false an M.OPEN command (default M.OPEN.SPLIT); false: not shown
 ---@field filetype? string
 ---@field modifiable? boolean default false: the content is only changed through set() / append()
+---@field from? integer the window to open it from, while it is still there (output of a run that
+---ended after the user moved on: it opens where the run was started)
 
 ---@param buf integer
 ---@param fn fun()
@@ -115,6 +117,9 @@ function M.scratch(name, lines, opts)
   vim.bo[buf].modifiable = opts.modifiable == true
   local open = opts.open == nil and M.OPEN.SPLIT or opts.open
   if open and #vim.fn.win_findbuf(buf) == 0 then
+    if opts.from and vim.api.nvim_win_is_valid(opts.from) then
+      vim.api.nvim_set_current_win(opts.from)
+    end
     M.show(buf, open)
   end
   return buf

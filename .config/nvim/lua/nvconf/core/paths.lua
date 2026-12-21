@@ -138,11 +138,22 @@ function M.open(path, cmd)
   vim.cmd((cmd or M.OPEN.EDIT) .. ' ' .. M.ex(path))
 end
 
----Quotes a path for a shell command string; prefer platform.run's list form, which needs none.
----@param path string
+-- an argument the shell and :! take as it is: letters, digits and . _ / + : @ - (a name such as
+-- src/main.c or C:/x/y.txt); anything else is quoted
+local SHELL_SAFE = '^[%w._/+:@-]+$'
+
+---An argument for a shell command line ('shell', :!), as Python's shlex.quote does it: as it is
+---when it holds only safe characters, else quoted by shellescape(). bang: for a :! command, where
+---! % # would be replaced by vim first, so they are escaped too. Prefer platform.run's list form,
+---which needs no quoting at all.
+---@param arg string
+---@param bang? boolean
 ---@return string
-function M.shell(path)
-  return vim.fn.shellescape(path)
+function M.shell(arg, bang)
+  if arg:match(SHELL_SAFE) then
+    return arg
+  end
+  return vim.fn.shellescape(arg, bang and 1 or 0)
 end
 
 ---The path without a trailing slash (a root such as / or C:/ is kept).

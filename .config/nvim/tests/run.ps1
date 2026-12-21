@@ -80,6 +80,11 @@ function Get-TestEnv([string] $root) {
         NVIM_TS_CHECK      = '0'
         NVCONF_TESTS       = $TestsDir -replace '\\', '/'
         NVCONF_TEST_ROOT   = $root -replace '\\', '/'
+        # the AI providers' keys unset: no test may reach a provider with the user's own key
+        OPENAI_API_KEY     = $null
+        ANTHROPIC_API_KEY  = $null
+        GEMINI_API_KEY     = $null
+        GOOGLE_API_KEY     = $null
     }
 }
 

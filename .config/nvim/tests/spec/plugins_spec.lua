@@ -26,7 +26,11 @@ t.describe('plugins at startup', function()
     end
     t.eq(nil, package.loaded.treesj)
     t.truthy(st['nvim-treesitter'].loaded, 'nvim-treesitter: treesj is lazy, textobjects not')
-    t.truthy(st['plenary.nvim'].loaded and st['plenary.nvim'].dependency, 'plenary: a dependency of eager ones')
+    -- only lazy plugins need it since the AI plugins are lazy (telescope, undotree, ChatGPT.nvim);
+    -- its own spec is lazy too, loaded by its test commands
+    t.truthy(st['plenary.nvim'].lazy and not st['plenary.nvim'].loaded, 'plenary: lazy, not loaded')
+    t.eq(2, vim.fn.exists(':PlenaryBustedFile'), 'its stub command')
+    t.eq(nil, package.loaded.telescope, 'telescope not loaded at startup')
     t.truthy(st['screenkey.nvim'].optional and not st['screenkey.nvim'].loaded, 'screenkey optional')
   end)
   t.it("keeps a lazy plugin's commands there before it loads (stubs)", function()
@@ -130,6 +134,15 @@ t.describe('manager with a fake adapter', function()
     end,
     load = function(p)
       table.insert(loaded, p.name)
+      if p.name == 'zz-pat' then
+        vim.g.zz_pat_loads = (vim.g.zz_pat_loads or 0) + 1
+        if vim.g.zz_pat_fail then
+          error('zz-pat failed to load')
+        end
+        vim.api.nvim_create_user_command('ZzPatRun', function(a)
+          vim.g.zz_pat_args = a.args
+        end, { nargs = '*' })
+      end
       if p.name == 'zz-cmd' then
         vim.api.nvim_create_user_command('ZzFakeCmd', function(a)
           vim.g.zz_fake_args = a.args
@@ -151,6 +164,8 @@ t.describe('manager with a fake adapter', function()
       -- a cmd plugin an eager one depends on (telescope under ChatGPT.nvim)
       { src = GH .. 'zz-picker', cmd = { 'ZzFakePicker' } },
       { src = GH .. 'zz-ai', deps = { GH .. 'zz-picker' } },
+      -- a plugin loaded by any of its commands (the AI plugins)
+      { src = GH .. 'zz-pat', cmd_pattern = { 'ZzPat*' } },
     },
   }, fake)
   local st = state()
@@ -159,7 +174,7 @@ t.describe('manager with a fake adapter', function()
     local names = vim.tbl_map(function(p)
       return p.name
     end, fake.list)
-    t.eq({ 'zz-dep', 'zz-eager', 'zz-lazydep', 'zz-lazy', 'zz-picker', 'zz-ai' }, names, 'install order, optional left out')
+    t.eq({ 'zz-dep', 'zz-eager', 'zz-lazydep', 'zz-lazy', 'zz-picker', 'zz-ai', 'zz-pat' }, names, 'install order, optional left out')
     t.truthy(manager.known('zz-gated') and not st['zz-gated'], 'gated: known, not listed')
   end)
   t.it("loads an eager plugin's dependencies at startup, a lazy-only dependency later", function()
@@ -177,6 +192,19 @@ t.describe('manager with a fake adapter', function()
     vim.cmd('ZzFakeCmd one two')
     t.eq({ 'zz-cmd' }, loaded)
     t.eq('one two', vim.g.zz_fake_args)
+  end)
+  t.it('available(): load() can take it (in the list, optional ones too), not gated off', function()
+    t.eq({ true, true, false, false }, { manager.available('zz-pat'), manager.available('zz-cmd'), manager.available('zz-gated'), manager.available('nope') })
+  end)
+  t.it('a cmd_pattern plugin is lazy and loads on any matching command, which then runs', function()
+    t.truthy(st['zz-pat'].lazy and not st['zz-pat'].loaded, 'lazy, not loaded')
+    vim.g.zz_pat_fail = true
+    t.truthy(not pcall(vim.cmd, 'ZzPatRun a'), 'a failed load fails the command')
+    vim.g.zz_pat_fail = false
+    vim.cmd('ZzPatRun a b')
+    t.eq('a b', vim.g.zz_pat_args, 'the trigger outlived the failed load')
+    t.eq(2, vim.g.zz_pat_loads)
+    t.eq(0, #vim.api.nvim_get_autocmds({ group = 'nvconf.plugins.cmd_pattern', pattern = 'ZzPat*' }), 'gone once loaded')
   end)
   t.it('runs a build step with the plugin put on the runtimepath', function()
     local put = false

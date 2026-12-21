@@ -64,6 +64,7 @@ end
 ---@field detach? boolean run_async() only: the program keeps running after nvim exits (a browser)
 ---@field on_output? fun(lines: string[]) run_async() only: stdout and stderr as they come, whole
 ---lines, on the main loop (the result's stdout / stderr are then empty)
+---@field on_stderr? fun(lines: string[]) run_async() only, with on_output: stderr goes here instead
 
 ---Runs a command and waits for it. A program that is not installed gives code -1 and its error
 ---in stderr instead of raising.
@@ -119,7 +120,7 @@ function M.run_async(cmd, opts, on_exit)
   local flushes = {}
   if opts.on_output then
     local out, flush_out = line_stream(opts.on_output)
-    local err, flush_err = line_stream(opts.on_output)
+    local err, flush_err = line_stream(opts.on_stderr or opts.on_output)
     sopts.stdout, sopts.stderr = out, err
     flushes = { flush_out, flush_err }
   end

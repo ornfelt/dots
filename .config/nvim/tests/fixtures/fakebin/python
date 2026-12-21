@@ -1,0 +1,9 @@
+#!/usr/bin/env bash
+# A stand-in python for the specs: logs its args to $FAKE_LOG ([a][b] a line), prints
+# "ran <script name>" and each further arg on a line, and exits $FAKE_EXIT.
+printf '[%s]' "$@" >> "${FAKE_LOG:?}"
+printf '\n' >> "$FAKE_LOG"
+echo "ran $(basename "$1")"
+shift
+for a in "$@"; do echo "$a"; done
+exit "${FAKE_EXIT:-0}"

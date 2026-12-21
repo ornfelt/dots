@@ -1,0 +1,6 @@
+#!/usr/bin/env bash
+# A stand-in 'shell' for the specs: vim runs `logshell -c <command>`; the command is logged to
+# $FAKE_LOG (a line each) and not run. Exits 1 when the command contains $FAKE_FAIL, else 0.
+printf '%s\n' "$2" >> "${FAKE_LOG:?}"
+[[ -n "${FAKE_FAIL:-}" && "$2" == *"$FAKE_FAIL"* ]] && exit 1
+exit 0

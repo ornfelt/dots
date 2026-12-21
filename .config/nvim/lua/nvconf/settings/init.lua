@@ -80,6 +80,9 @@ local function convert(d, raw)
       return c
     end
   end
+  if d.open and vim.trim(raw) ~= '' then
+    return vim.trim(raw)
+  end
   return nil
 end
 

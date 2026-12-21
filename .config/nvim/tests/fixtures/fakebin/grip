@@ -1,0 +1,6 @@
+#!/usr/bin/env bash
+# A stand-in grip for the specs: logs its args to $FAKE_LOG ([a][b] a line), then stays up like a
+# server until it is stopped.
+printf '[%s]' "$@" >> "${FAKE_LOG:?}"
+printf '\n' >> "$FAKE_LOG"
+exec sleep 30

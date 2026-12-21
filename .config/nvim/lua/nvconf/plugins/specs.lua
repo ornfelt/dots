@@ -12,6 +12,7 @@
 --             on load
 --   lazy      load on first use: a map from config's init, a cmd
 --   cmd       commands that load the plugin (a stub loads it and runs the command again)
+--   cmd_pattern  patterns of the plugin's commands (Gp*): running one loads it (implies lazy)
 --   optional  not installed at startup at all; its cmd installs and loads it (implies lazy)
 --   build     run after an install or update: ':TSUpdate' or a function
 --   when      added only when this holds: { setting = 'Key', value = v } or a function
@@ -55,6 +56,8 @@ M.list = {
   { src = gh('nvim-lualine/lualine.nvim'), deps = { DEVICONS }, when = { setting = 'UseCustomStatusline', value = false } },
   { src = gh('junegunn/fzf') },
   { src = gh('ibhagwan/fzf-lua') },
+  -- only lazy plugins need it: its own test commands load it
+  { src = PLENARY, cmd = { 'PlenaryBustedFile', 'PlenaryBustedDirectory' } },
   { src = TELESCOPE, deps = { PLENARY }, cmd = { 'Telescope' }, config = 'nvconf.plugins.setup.telescope' },
   { src = gh('stevearc/oil.nvim'), deps = { DEVICONS }, config = 'nvconf.plugins.setup.oil' },
 
@@ -89,10 +92,11 @@ M.list = {
   { src = gh('NStefan002/screenkey.nvim'), optional = true, cmd = { 'Screenkey' }, config = 'nvconf.plugins.setup.screenkey' },
   { src = gh('sphamba/smear-cursor.nvim'), optional = true, cmd = { 'SmearCursorToggle' }, config = 'nvconf.plugins.setup.smear_cursor' },
 
-  -- AI
-  { src = gh('ornfelt/ChatGPT.nvim'), deps = { gh('MunifTanjim/nui.nvim'), TROUBLE, PLENARY, TELESCOPE } },
-  { src = gh('ornfelt/gp.nvim') },
-  { src = gh('gsuuon/model.nvim') },
+  -- AI (nvconf.ai): loaded by the first AI key or command that needs one, so AiMode's plugin only
+  { src = gh('ornfelt/ChatGPT.nvim'), deps = { gh('MunifTanjim/nui.nvim'), TROUBLE, PLENARY, TELESCOPE }, cmd_pattern = { 'ChatGPT*' }, config = 'nvconf.ai.chatgpt' },
+  { src = gh('ornfelt/gp.nvim'), cmd_pattern = { 'Gp*' }, config = 'nvconf.ai.gp' },
+  -- its commands: :Model, :M, :Mchat, :MCadd, ...
+  { src = gh('gsuuon/model.nvim'), cmd_pattern = { 'M', 'M[a-zC]*' }, config = 'nvconf.ai.model' },
 }
 
 return M

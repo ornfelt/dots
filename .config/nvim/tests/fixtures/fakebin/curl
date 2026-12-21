@@ -1,0 +1,18 @@
+#!/usr/bin/env bash
+# A stand-in curl for the specs: logs its args (ARGS: line) to $FAKE_LOG and its stdin to
+# $FAKE_LOG.stdin.<n> (the n-th call), answers with the file $FAKE_CURL_REPLY ($FAKE_CURL_REPLY.<n>
+# for the n-th call when there), a line every $FAKE_CURL_DELAY seconds, and exits $FAKE_CURL_EXIT.
+log=${FAKE_LOG:?}
+count=$(grep -c '^ARGS:' "$log" 2>/dev/null)
+n=$((${count:-0} + 1))
+printf 'ARGS: %s\n' "$*" >> "$log"
+cat > "$log.stdin.$n"
+reply=${FAKE_CURL_REPLY:-}
+[[ -n "$reply" && -f "$reply.$n" ]] && reply="$reply.$n"
+if [[ -n "$reply" && -f "$reply" ]]; then
+  while IFS= read -r line || [[ -n "$line" ]]; do
+    printf '%s\n' "$line"
+    [[ -n "${FAKE_CURL_DELAY:-}" ]] && sleep "$FAKE_CURL_DELAY"
+  done < "$reply"
+fi
+exit "${FAKE_CURL_EXIT:-0}"

@@ -11,6 +11,7 @@
 ---@field default boolean|string
 ---@field values? string[]|fun():string[] a choice's values, in cycle order
 ---@field aliases? table<string, string> other spellings a choice accepts (lower case)
+---@field open? boolean a choice that takes any other value too: its values are only the cycle order
 ---@field desc string
 ---@field command? string the generated command's name, if not the usual one
 ---@field session? boolean the value read first is kept until restart (a flow chosen at startup)
@@ -52,6 +53,8 @@ M.list = {
     type = 'choice',
     default = 'gpt',
     values = { 'read_file', 'gpt', 'claude/claude', 'gemini/gemini', 'mistral/mistral' },
+    -- any script in the dir runs, as before (N39); the cycle goes through these five
+    open = true,
     desc = 'The my_py script the py exec keys run on the buffer (dev/py/my_py/scripts/<value>.py)',
   },
   {

@@ -36,6 +36,9 @@ TESTS_DIR=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
 SETTINGS_FILE=nvim_config.txt
 STARTUP_TIMEOUT_S=120
 SPEC_TIMEOUT_S=900 # the language server checks wait for slow servers (roslyn, jdtls, rust-analyzer)
+# the AI providers' key vars, unset for every test nvim: no test may reach a provider with the
+# user's own key (the AI plugins put it on curl's command line)
+API_KEY_VARS=(OPENAI_API_KEY ANTHROPIC_API_KEY GEMINI_API_KEY GOOGLE_API_KEY)
 # the fixtures each startup check opens, one per main filetype
 STARTUP_FIXTURES=(sample.lua sample.py sample.c sample.cs sample.go sample.rs sample.sh sample.ps1 sample.sql sample.md sample.ts sample.json)
 
@@ -108,8 +111,10 @@ make_root() {
 
 # the env of a test nvim in a root
 nvim_env() {
-  local root=$1
-  printf '%s\n' env NVIM_APPNAME="$appname" XDG_DATA_HOME="$root/data" XDG_STATE_HOME="$root/state" \
+  local root=$1 var
+  printf '%s\n' env
+  for var in "${API_KEY_VARS[@]}"; do printf '%s\n' -u "$var"; done
+  printf '%s\n' NVIM_APPNAME="$appname" XDG_DATA_HOME="$root/data" XDG_STATE_HOME="$root/state" \
     XDG_CACHE_HOME="$root/cache" NVIM_CONFIG_STORE="$root/data/$appname/$SETTINGS_FILE" \
     NVIM_KEYMAP_EXPORT="$root/keymap_export.txt" NVIM_LOAD_LOG="$root/load.log" NVIM_TS_CHECK=0 \
     NVCONF_TESTS="$TESTS_DIR" NVCONF_TEST_ROOT="$root" NVIM_VARIANT=system nvim

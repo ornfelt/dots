@@ -8,6 +8,7 @@
 --   manager.setup()          -- init: install, runtimepath, each config's init (maps, commands)
 --   manager.run_setups()     -- after the colorscheme: the setups of the plugins loaded at startup
 --   manager.load('treesj')   -- a lazy plugin now (its deps first, then its setup)
+--   manager.available('gp.nvim') -- in the spec list on this PC (gate on, optional too): load() can take it
 --   manager.list()           -- every plugin with its state (:VimPackStatus)
 local settings = require('nvconf.settings')
 
@@ -20,6 +21,8 @@ local ADAPTERS = {
 }
 local CALLER_LEVEL = 3 -- registry.caller() -> keymap.map() -> the init map wrapper -> the config module
 local STUB_DESC = 'Loads %s, then runs the command'
+local CMD_PATTERN_GROUP = 'nvconf.plugins.cmd_pattern'
+local CMD_PATTERN_DESC = 'Loads %s when one of its commands is run before it is loaded'
 
 ---@class nvconf.PluginSpec
 ---@field src string
@@ -31,6 +34,7 @@ local STUB_DESC = 'Loads %s, then runs the command'
 ---@field config? string
 ---@field lazy? boolean
 ---@field cmd? string[]
+---@field cmd_pattern? string[]
 ---@field optional? boolean
 ---@field build? string|fun()
 ---@field when? nvconf.Gate
@@ -81,7 +85,7 @@ local function add(src, spec)
   if spec then
     p.spec, p.src, p.version = spec, spec.src, spec.version
     p.optional = spec.optional == true
-    p.lazy = p.optional or spec.lazy == true or spec.cmd ~= nil
+    p.lazy = p.optional or spec.lazy == true or spec.cmd ~= nil or spec.cmd_pattern ~= nil
   end
   return p
 end
@@ -233,6 +237,24 @@ local function stub_command(p, name)
   })
 end
 
+---Loads a lazy plugin when a command matching one of its patterns is run while it is not loaded
+---yet (CmdUndefined: vim looks the command up again afterwards, so it runs as typed; completing
+---its name works once the plugin is loaded). For plugins with many commands (gp.nvim's Gp*).
+---@param p nvconf.Plugin
+local function cmd_pattern_autocmd(p)
+  local au = require('nvconf.core.autocmd')
+  au.autocmd('CmdUndefined', {
+    group = au.augroup(CMD_PATTERN_GROUP, { clear = false }),
+    pattern = p.spec.cmd_pattern,
+    callback = function()
+      M.load(p.name)
+      -- gone once the plugin is in (a load that failed leaves it for the next command)
+      return p.loaded
+    end,
+    desc = CMD_PATTERN_DESC:format(p.name),
+  })
+end
+
 ---Runs a plugin's build step after its install or update, put on the runtimepath first by the
 ---adapter's put_on_rtp (its setup still runs at its usual time: an install happens while the
 ---plugins are added).
@@ -291,6 +313,9 @@ function M.setup(specs, with_adapter)
     for _, cmd in ipairs(p.lazy and p.spec.cmd or {}) do
       stub_command(p, cmd)
     end
+    if p.lazy and p.spec.cmd_pattern then
+      cmd_pattern_autocmd(p)
+    end
   end
   if adapter.commands then
     adapter.commands()
@@ -334,6 +359,13 @@ function M.list()
     })
   end
   return out
+end
+
+---Whether a plugin is in the spec list on this PC (its gate on), so load() can take it.
+---@param name string
+---@return boolean
+function M.available(name)
+  return plugins[name] ~= nil
 end
 
 ---Whether a name belongs to the config: in the list, or a spec gated off on this PC.

@@ -4,7 +4,6 @@
 local flags = require('nvconf.core.flags')
 local keymap = require('nvconf.core.keymap')
 local paths = require('nvconf.core.paths')
-local platform = require('nvconf.core.platform')
 local settings = require('nvconf.settings')
 
 local M = {}
@@ -47,18 +46,6 @@ function M.read_lines_from_file(file, transform)
   return lines
 end
 
----@param name string
----@return boolean
-function M.is_plugin_installed(name)
-  return (pcall(require, name))
-end
-
----@param cmd string
----@return boolean
-function M.is_callable(cmd)
-  return platform.executable(cmd)
-end
-
 ---@param mode string|string[]
 ---@param lhs string
 ---@param rhs string|function
@@ -68,10 +55,6 @@ end
 
 function M.should_debug_print()
   return settings.get('DebugPrint')
-end
-
-function M.should_prioritize_build_script()
-  return settings.get('PrioritizeBuildScript')
 end
 
 function M.use_file_picker_for_commands()
@@ -86,28 +69,8 @@ function M.should_use_ts_md_viewer()
   return settings.get('UseTsMdViewer')
 end
 
-function M.get_py_command()
-  return settings.get('PythonExecCommand')
-end
-
-function M.get_sql_exec_lang()
-  return settings.get('SqlExecLang')
-end
-
-function M.get_ai_mode()
-  return settings.get('AiMode')
-end
-
 function M.get_file_picker()
   return settings.get('SelectedFilePicker')
-end
-
-function M.get_llama_url_override()
-  return settings.get('LlamaUrl')
-end
-
-function M.get_ollama_url_override()
-  return settings.get('OllamaUrl')
 end
 
 return M
