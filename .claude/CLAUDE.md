@@ -23,7 +23,7 @@ for by name.
 
 | Skill | Use it when | What it asks for |
 | --- | --- | --- |
-| `no-magic-values` | Writing or extending code. | A literal repeated more than twice for the same purpose becomes a named constant. Don't over-extract one-offs. |
+| `no-magic-values` | Writing or extending code. | A literal used in more than one place for the same purpose becomes a named constant. Don't over-extract one-offs. |
 | `minimal-code-changes` | Updating existing code or pasted content. | Change only what the goal needs - leave unrelated code, formatting and comments alone. |
 | `script-colored-prints` | Writing a ps1, bash or python script that prints information or summaries. | Colored print helpers near the top of the script; in python also enable Windows ANSI once at startup. |
 | `script-cli-conventions` | Writing a script or CLI tool that takes arguments. | Commented usage-examples block, a debug option that prints an equivalent shell command (ps1 on Windows, bash on Linux) reproducing the run instead of executing it, case-insensitive default plus recursive/other switches, dir/file accepted as positional *and* named arg. |
@@ -43,6 +43,24 @@ final step when it adds a runnable exe or changes CLI args (it writes only to th
 This file and these skills are deployed from the dotfiles repos (`.claude/` in `{ps_profile_path}`
 and dotfiles: `update.ps1` / `setup.sh`) and synced back by `up.ps1` / `up.sh` / `update_dots.sh`:
 change them in one place and keep the other copies the same.
+
+# Constants, not repeated literals
+
+In code I write or change - any language, tests too - a string or number used in more than one place gets a named
+constant or variable, and so does a value whose meaning isn't obvious from the literal (file names, env var and config
+keys, exit codes, limits, timeouts, sizes). Define it once and use the name everywhere, e.g.
+`CONFIG_FILE = "settings.json"`, `MAX_RETRIES = 3`, `DEFAULT_PORT = 8080`. The `no-magic-values` skill has the details,
+and like it this doesn't apply to ports (see above).
+
+- Reuse an existing constant first. Otherwise put the new one next to the code that owns the value (e.g. a CLI's exit
+  codes in its entry module, not in a shared utils file).
+- Tests use the program's own constant when they mean that value. Test data a test file repeats (sample paths, ids,
+  names) becomes constants at its top.
+- Keep a literal where the literal itself is the point (e.g. a test that `"Settings.JSON"` is rejected for its case),
+  and for obvious one-offs such as `0`, `1` or `""`.
+- A constant only names a value; it never becomes a hidden default, e.g. a fallback file path a caller silently gets
+  when it forgets to pass one.
+- Only change the lines the task touches. Mention other repeated literals instead of refactoring them unasked.
 
 # Code dirs renamed (2026-12-12/13)
 

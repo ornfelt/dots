@@ -1,6 +1,6 @@
 ---
 name: no-magic-values
-description: "Use when writing or extending code: hard-coded strings or numbers that repeat more than twice and serve the same general purpose should become named constants instead of magic values."
+description: "Use when writing or extending code: hard-coded strings or numbers used in more than one place for the same general purpose should become named constants instead of magic values."
 ---
 
 # Avoid magic values - use named constants
@@ -12,13 +12,13 @@ unless the user asks for it - a port should keep the source project's literals w
 
 ## Rule
 
-If a hard-coded string, number, or other literal is repeated **more than twice** and each
+If a hard-coded string, number, or other literal is used in **more than one place** and each
 occurrence serves the same general purpose, and it is reasonable to name it, declare it as a
 constant and use the constant instead.
 
 Don't overuse magic values.
 
-Do not go the other way either: a literal used once or twice, or the same number used for
+Do not go the other way either: an obvious literal used once, or the same number used for
 unrelated reasons in different places, is fine as-is - naming it adds noise without adding
 meaning.
 
@@ -64,5 +64,5 @@ Extend this module with the new export step.
 
 Expected application:
 
-- Extract literals repeated more than twice for the same purpose into named constants.
+- Extract literals used in more than one place for the same purpose into named constants.
 - Leave one-off and unrelated literals alone.
