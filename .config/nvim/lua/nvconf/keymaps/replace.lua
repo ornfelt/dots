@@ -7,7 +7,6 @@ local keymap = require('nvconf.core.keymap')
 local M = {}
 
 local ESC = vim.keycode('<Esc>')
-local VISUAL_MODES = { v = true, V = true, ['\22'] = true }
 -- the separator the two visual maps' :s commands use
 local SEP = ','
 
@@ -38,13 +37,13 @@ end
 
 ---`:%s,<selection>,` for the selected text, trimmed: type the replacement (and ,flags).
 function M.replace_selection()
-  local mode = vim.fn.mode()
-  if not VISUAL_MODES[mode] then
+  -- read off the buffer: yanking would overwrite a register
+  local lines = keymap.selection()
+  if not lines then
     require('nvconf.core.log').warn('Replacing the selection works in visual mode only')
     return
   end
-  -- read off the buffer: yanking would overwrite a register
-  local text = table.concat(vim.fn.getregion(vim.fn.getpos('v'), vim.fn.getpos('.'), { type = mode }), '\n')
+  local text = table.concat(lines, '\n')
   type_command((':%%s%s%s%s'):format(SEP, M.literal_pattern(vim.trim(text)), SEP))
 end
 

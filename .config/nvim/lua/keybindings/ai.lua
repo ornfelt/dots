@@ -157,8 +157,6 @@ local binds = {
   { '<leader>e',  'ChatGPTEditWithInstructions',          'GpAppend',        {'n','v'} },
   -- bind leader-x: ChatGPTRun explain_code / GpTabnew (n, v)
   { '<leader>x',  'ChatGPTRun explain_code',              'GpTabnew',        {'n','v'} },
-  -- bind leader-cc: ChatGPTRun complete_code / GpChatNew (n, v)
-  { '<leader>cc', 'ChatGPTRun complete_code',             'GpChatNew',       {'n','v'} },
   -- bind leader-v: ChatGPTRun summarize / GpVnew (n, v)
   { '<leader>v',  'ChatGPTRun summarize',                 'GpVnew',          {'n','v'} },
   -- bind leader-g: ChatGPTRun grammar_correction / GpRewrite (n, v)

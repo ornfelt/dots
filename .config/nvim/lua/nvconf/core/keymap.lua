@@ -345,11 +345,27 @@ function M.apply(name, buf)
   end
 end
 
+---The modes vim.fn.mode() gives in visual mode: charwise, linewise, blockwise.
+M.VISUAL_MODES = { v = true, V = true, ['\22'] = true }
+
 ---Leaves visual mode (a map's function that works on the selection marks: '< and '> are set then).
 function M.exit_visual()
   if vim.fn.mode():match('^[vV\22]') then
     vim.cmd('normal! \27')
   end
+end
+
+---The selected text in visual mode, read off the buffer (no register is overwritten, a multibyte
+---last character stays whole, a selection made upwards reads the same), and the selection's mode;
+---nil outside visual mode. as_type reads it as another kind ('V': the whole lines).
+---@param as_type? string 'v', 'V' or '\22'
+---@return string[]?, string?
+function M.selection(as_type)
+  local mode = vim.fn.mode()
+  if not M.VISUAL_MODES[mode] then
+    return nil
+  end
+  return vim.fn.getregion(vim.fn.getpos('v'), vim.fn.getpos('.'), { type = as_type or mode }), mode
 end
 
 ---The names of the declared buffer sets.

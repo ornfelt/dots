@@ -57,6 +57,15 @@ function M.error(msg)
   notify(msg, LEVELS.ERROR)
 end
 
+---An error raised by vim.cmd / a vim function as vim shows it: from its E<n>: on ("Vim:E486: ..."
+----> "E486: ..."), without the Lua prefix; any other error as it is.
+---@param err any
+---@return string
+function M.vim_message(err)
+  local text = tostring(err)
+  return text:match('E%d+:.*') or text
+end
+
 ---Prints msg only while the DebugPrint setting is on.
 ---@param msg string|fun():string a function is called only when printing (costly messages)
 function M.debug(msg)

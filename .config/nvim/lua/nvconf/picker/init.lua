@@ -31,6 +31,8 @@ local ACTION_MODES = flags.mode.NI
 local SET_PREFIX = 'picker: '
 -- frames from registry.caller() to the feature declaring the keys: declare(), actions(), it
 local DECLARE_LEVEL = 3
+-- an item's number in front of its text (PickOpts.numbered)
+local NUMBERED = '%d: %s'
 
 ---@class nvconf.PickItem
 ---@field text string the line the list shows (fzf / fzf-lua hand it back: keep it unique)
@@ -59,6 +61,7 @@ local DECLARE_LEVEL = 3
 ---@field multi? boolean several items can be marked (fzf: --multi; fzf-lua and telescope always)
 ---@field popup? boolean fzf: a centered popup instead of the whole window
 ---@field command? boolean a list of commands or choices: vim.ui.select when UseFilePickerForCommands is off
+---@field numbered? boolean the items' text starts with their number ('1: s.vim'), except in vim.ui.select (it numbers them itself)
 
 ---@class nvconf.FilesOpts
 ---@field cwd string the dir to list
@@ -153,7 +156,13 @@ function M.pick(items, opts)
   if #list == 0 then
     return
   end
-  M.adapter(opts.command).pick(list, opts)
+  local adapter, name = M.adapter(opts.command)
+  if opts.numbered and name ~= 'select' then
+    for i, it in ipairs(list) do
+      list[i] = vim.tbl_extend('force', it, { text = NUMBERED:format(i, it.text) })
+    end
+  end
+  adapter.pick(list, opts)
 end
 
 ---Lists the files under opts.cwd; the choice opens as the picker opens files (Enter: here), or

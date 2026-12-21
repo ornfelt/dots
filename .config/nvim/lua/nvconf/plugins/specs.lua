@@ -55,7 +55,7 @@ M.list = {
   { src = gh('nvim-lualine/lualine.nvim'), deps = { DEVICONS }, when = { setting = 'UseCustomStatusline', value = false } },
   { src = gh('junegunn/fzf') },
   { src = gh('ibhagwan/fzf-lua') },
-  { src = TELESCOPE, deps = { PLENARY }, config = 'nvconf.plugins.setup.telescope' },
+  { src = TELESCOPE, deps = { PLENARY }, cmd = { 'Telescope' }, config = 'nvconf.plugins.setup.telescope' },
   { src = gh('stevearc/oil.nvim'), deps = { DEVICONS }, config = 'nvconf.plugins.setup.oil' },
 
   -- LSP and completion (nvconf.lsp, nvconf.completion: set up after the plugin setups)

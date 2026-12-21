@@ -30,7 +30,6 @@ local CODE_LABEL = 'code files'
 local TIMEOUT_MS = 120000
 -- ripgrep, git grep and grep exit 1 when nothing matched, 2 and up on an error
 local EXIT_NO_MATCH = 1
-local VISUAL_MODES = { v = true, V = true, ['\22'] = true }
 local MSG_NO_MATCH = 'No match: %s'
 local MSG_PARTIAL = '%s could not read every file (exit %d): the hits found are listed'
 
@@ -74,9 +73,8 @@ function M.default_text()
   if not USE_WORD_UNDER_CURSOR then
     return ''
   end
-  local mode = vim.fn.mode()
-  if VISUAL_MODES[mode] then
-    local lines = vim.fn.getregion(vim.fn.getpos('v'), vim.fn.getpos('.'), { type = mode })
+  local lines, mode = keymap.selection()
+  if lines then
     if #lines == 1 then
       return mode == 'V' and vim.trim(lines[1]) or lines[1]
     end

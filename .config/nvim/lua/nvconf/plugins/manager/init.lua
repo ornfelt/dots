@@ -287,7 +287,8 @@ function M.setup(specs, with_adapter)
         mod.init(context(p))
       end
     end
-    for _, cmd in ipairs(p.spec.cmd or {}) do
+    -- a plugin another one made eager loads at startup: its own commands, no stubs
+    for _, cmd in ipairs(p.lazy and p.spec.cmd or {}) do
       stub_command(p, cmd)
     end
   end

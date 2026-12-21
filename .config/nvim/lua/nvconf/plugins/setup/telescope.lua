@@ -1,6 +1,7 @@
 -- telescope.nvim: its one setup (B26), the keys of every telescope picker, and the maps that open
 -- telescope's own pickers. The config's own lists go through nvconf.picker, which uses telescope
--- when SelectedFilePicker is telescope.
+-- when SelectedFilePicker is telescope. Loaded on first use (a map below, :Telescope, a picker of
+-- nvconf.picker), or at startup when a plugin loaded then needs it (ChatGPT.nvim).
 --
 -- In a picker, <Esc> closes it from insert mode in one press; normal mode is still reachable with
 -- <C-\><C-n>, where the keys below work too.
@@ -84,12 +85,15 @@ function M.init(plugin)
       require('telescope.builtin')[m[2]]()
     end, { desc = m.desc })
   end
+  -- the prompt keys go into the registry at startup, telescope or not
+  for _, k in ipairs(PICKER_KEYS) do
+    keymap.declare(k[1], { mode = k.mode, filetype = PROMPT_FT, prompt = true, desc = k.desc })
+  end
 end
 
 function M.setup()
   local mappings = {}
   for _, k in ipairs(PICKER_KEYS) do
-    keymap.declare(k[1], { mode = k.mode, filetype = PROMPT_FT, prompt = true, desc = k.desc })
     for _, mode in ipairs(F.to_modes(k.mode)) do
       mappings[mode] = mappings[mode] or {}
       mappings[mode][k[1]] = k[2]

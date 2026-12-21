@@ -111,7 +111,7 @@ function M.run(row)
     end
   end)
   if not ok then
-    log.error(('%s: %s'):format(row[1], tostring(err):match('E%d+:.*') or tostring(err)))
+    log.error(('%s: %s'):format(row[1], log.vim_message(err)))
   end
 end
 

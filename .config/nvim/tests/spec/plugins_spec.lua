@@ -148,6 +148,9 @@ t.describe('manager with a fake adapter', function()
         return false
       end },
       { src = GH .. 'zz-cmd', optional = true, cmd = { 'ZzFakeCmd' } },
+      -- a cmd plugin an eager one depends on (telescope under ChatGPT.nvim)
+      { src = GH .. 'zz-picker', cmd = { 'ZzFakePicker' } },
+      { src = GH .. 'zz-ai', deps = { GH .. 'zz-picker' } },
     },
   }, fake)
   local st = state()
@@ -156,7 +159,7 @@ t.describe('manager with a fake adapter', function()
     local names = vim.tbl_map(function(p)
       return p.name
     end, fake.list)
-    t.eq({ 'zz-dep', 'zz-eager', 'zz-lazydep', 'zz-lazy' }, names, 'install order, optional left out')
+    t.eq({ 'zz-dep', 'zz-eager', 'zz-lazydep', 'zz-lazy', 'zz-picker', 'zz-ai' }, names, 'install order, optional left out')
     t.truthy(manager.known('zz-gated') and not st['zz-gated'], 'gated: known, not listed')
   end)
   t.it("loads an eager plugin's dependencies at startup, a lazy-only dependency later", function()
@@ -164,6 +167,10 @@ t.describe('manager with a fake adapter', function()
     t.truthy(st['zz-lazydep'].lazy and not st['zz-lazydep'].loaded, 'zz-lazydep lazy')
     manager.load('zz-lazy')
     t.eq({ 'zz-lazydep', 'zz-lazy' }, loaded)
+  end)
+  t.it('a cmd plugin an eager plugin needs loads at startup, without stub commands', function()
+    t.truthy(st['zz-picker'].loaded and not st['zz-picker'].lazy, 'zz-picker eager')
+    t.eq(0, vim.fn.exists(':ZzFakePicker'), 'no stub')
   end)
   t.it('an optional stub command loads, then runs the command with its args', function()
     loaded = {}

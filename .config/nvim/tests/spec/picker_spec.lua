@@ -83,6 +83,35 @@ t.describe('picker API', function()
   t.it('does nothing for an empty list', function()
     picker.pick({}, { title = 'Empty', on_choice = error })
   end)
+  t.it('numbers the items for a picker, not for vim.ui.select (it numbers them itself)', function()
+    local mod = require('nvconf.picker.telescope')
+    local orig_pick, orig_select = mod.pick, vim.ui.select
+    local shown = {}
+    mod.pick = function(list)
+      shown.telescope = vim.tbl_map(function(it)
+        return it.text
+      end, list)
+    end
+    vim.ui.select = function(list, opts)
+      shown.select = vim.tbl_map(opts.format_item, list)
+    end
+    local items = { { text = 'a.vim' }, { text = 'b.vim' } }
+    local ok, err = pcall(function()
+      with_setting(PICKER_SETTING, 'telescope', function()
+        with_setting(COMMANDS_SETTING, true, function()
+          picker.pick(items, { title = 'N', command = true, numbered = true, on_choice = error })
+        end)
+        with_setting(COMMANDS_SETTING, false, function()
+          picker.pick(items, { title = 'N', command = true, numbered = true, on_choice = error })
+        end)
+      end)
+    end)
+    mod.pick, vim.ui.select = orig_pick, orig_select
+    assert(ok, err)
+    t.eq({ '1: a.vim', '2: b.vim' }, shown.telescope)
+    t.eq({ 'a.vim', 'b.vim' }, shown.select)
+    t.eq('a.vim', items[1].text, "the caller's items unchanged")
+  end)
 end)
 
 t.describe('telescope adapter', function()

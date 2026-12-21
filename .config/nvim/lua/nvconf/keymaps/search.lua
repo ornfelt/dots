@@ -27,7 +27,8 @@ function M.search(pattern)
   vim.v.searchforward = 1
   local ok, err = pcall(vim.cmd.normal, { 'n', bang = true })
   if not ok then
-    require('nvconf.core.log').warn(tostring(err):match('E%d+:.*') or tostring(err))
+    local log = require('nvconf.core.log')
+    log.warn(log.vim_message(err))
   end
 end
 
