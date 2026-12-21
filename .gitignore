@@ -50,6 +50,7 @@
 
 # Kernel Module Compile Results
 *.mod*
+!.config/nvim/tests/fixtures/lsp/go/go.mod
 *.cmd
 .tmp_versions/
 modules.order
