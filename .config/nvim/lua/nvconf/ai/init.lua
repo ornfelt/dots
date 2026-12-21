@@ -2,7 +2,7 @@
 -- default, ChatGPT.nvim; gp when the chosen one is not in the plugin list), read when the key is
 -- pressed, so :CycleAiMode needs no restart. From visual mode a plugin that works on a range gets
 -- the selection (B58). <M--> asks a local model: model.nvim's zephyr prompt (the selection or the
--- buffer), else :Llm. The plugins load on first use (nvconf.plugins.manager); each adapter
+-- buffer), else :LlmStream (R8). The plugins load on first use (nvconf.plugins.manager); each adapter
 -- (nvconf.ai.chatgpt, .gp, .model) holds its plugin's setup and commands, so another AI plugin
 -- is one more adapter and AiMode value.
 local F = require('nvconf.core.flags')
@@ -93,13 +93,13 @@ function M.run(action)
   run(on_selection(a.commands[action], a.takes_range))
 end
 
----<M-->: model.nvim's zephyr prompt (the selection from visual mode, else the buffer); :Llm when
----model.nvim is not in the plugin list.
+---<M-->: model.nvim's zephyr prompt (the selection from visual mode, else the buffer); :LlmStream
+---when model.nvim is not in the plugin list (R8: the blocking :Llm is gone).
 function M.ask_local_model()
   local manager = require('nvconf.plugins.manager')
   local model = require('nvconf.ai.model')
   if not manager.available(model.PLUGIN) then
-    require('nvconf.ai.llm').llm()
+    require('nvconf.ai.llm').llm_stream()
     return
   end
   manager.load(model.PLUGIN)
@@ -125,7 +125,7 @@ function M.setup()
   end
   keymap.map(LOCAL_MODEL_KEY, M.ask_local_model, {
     mode = F.mode.NI + F.mode.X,
-    desc = 'Ask the local model: :Model zephyr (model.nvim) on the selection or the buffer; without model.nvim :Llm',
+    desc = 'Ask the local model: :Model zephyr (model.nvim) on the selection or the buffer; without model.nvim :LlmStream',
   })
   require('nvconf.ai.llm').setup()
   require('nvconf.ai.models').setup()

@@ -32,8 +32,8 @@ local UTF8_BOM = '^\239\187\191'
 local GITHUB = 'https://github.com/'
 local GITHUB_HOST = 'github.com'
 local GITHUB_REPO = '^(.-/[^/]+/[^/]+)'
--- how long gx waits for the system's opener (xdg-open, open, explorer) to hand the URL over, as
--- nvim's own gx does
+-- how long gx (and <M-x> on an html file) waits for the system's opener (xdg-open, open,
+-- explorer) to hand the target over, as nvim's own gx does
 local OPEN_WAIT_MS = 1000
 local MSG = {
   NO_FILE = 'No file in current buffer',
@@ -321,17 +321,24 @@ function M.url_of(word)
   return GITHUB .. repo
 end
 
----gx: the URL under the cursor in the system's default browser (vim.ui.open, R12).
-function M.open_url()
-  local url = M.url_of(vim.fn.expand('<cWORD>'))
-  local cmd, err = vim.ui.open(url)
+---A URL or a file in the system's default program for it (vim.ui.open: xdg-open, open,
+---explorer), detached; warns with the opener's error when it fails. Used by gx and by <M-x> on an
+---html file (R32).
+---@param target string
+function M.open_external(target)
+  local cmd, err = vim.ui.open(target)
   local res = cmd and cmd:wait(OPEN_WAIT_MS) or nil
   if res and res.code ~= 0 then
     err = vim.trim(res.stderr or '') ~= '' and vim.trim(res.stderr) or ('exit code ' .. res.code)
   end
   if err then
-    warn(MSG.OPEN_FAILED:format(url, err))
+    warn(MSG.OPEN_FAILED:format(target, err))
   end
+end
+
+---gx: the URL under the cursor in the system's default browser (vim.ui.open, R12).
+function M.open_url()
+  M.open_external(M.url_of(vim.fn.expand('<cWORD>')))
 end
 
 -- :ExpandPaths -----------------------------------------------------------------------------------

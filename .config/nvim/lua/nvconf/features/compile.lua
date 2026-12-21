@@ -54,7 +54,6 @@ M.RUNNERS = {
   java = { unix = { 'time java {%}' }, windows = { 'javac {%}', 'java -cp {%:p:h} {%:t:r}' } },
   sh = { all = { 'time bash {%}' } },
   python = { unix = { 'time python {%}' }, windows = { 'python {%}' } },
-  html = { all = { 'firefox {%} &' } },
   php = { unix = { 'time php {%}' }, windows = { 'php {%}' } },
   javascript = { unix = { 'time node {%}' }, windows = { 'node {%}' } },
   -- with a package.json in the cwd the project starts instead (see run())
@@ -168,6 +167,14 @@ local function typeset()
   bang({ 'zathura {%:p:r}.pdf &' })
 end
 M.RUNNERS.tex = { run = typeset }
+
+-- html: the system's default browser on every OS (R32: `firefox % &` named one browser, and
+-- firefox is not on PATH on Windows)
+M.RUNNERS.html = {
+  run = function()
+    require('nvconf.features.paths').open_external(vim.api.nvim_buf_get_name(0))
+  end,
+}
 for ft, like in pairs(SAME_AS) do
   M.RUNNERS[ft] = M.RUNNERS[like]
 end

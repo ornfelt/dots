@@ -98,7 +98,19 @@ t.describe('<M-x> per filetype', function()
     t.eq({ 'time lua m.lua' }, compiled(d, 'm.lua'))
     t.eq({ 'cargo build && cargo run' }, compiled(d, 'main.rs'))
     t.eq({ 'dotnet build && dotnet run' }, compiled(d, 'Program.cs'))
-    t.eq({ 'firefox page.html &' }, compiled(d, 'page.html'))
+  end)
+  t.it("html: the file in the system's default browser, no shell command (R32)", function()
+    local d = t.tmpdir('html')
+    local orig, opened = vim.ui.open, nil
+    vim.ui.open = function(target)
+      opened = target
+      return { wait = function() return { code = 0 } end }, nil
+    end
+    local ok, ran = pcall(compiled, d, 'page.html')
+    vim.ui.open = orig
+    t.truthy(ok, ran)
+    t.eq({}, ran)
+    t.eq(vim.fs.joinpath(d, 'page.html'), opened and vim.fs.normalize(opened))
   end)
   t.it('Go: go run only (B69: `go build <name>` asked for a package)', function()
     t.eq({ 'time go run hello.go' }, compiled(t.tmpdir('go'), 'hello.go'))

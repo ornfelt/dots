@@ -1,9 +1,10 @@
--- A local model asked with plain curl: the whole buffer is the prompt and the answer continues the
--- cursor line (more lines go below it). llama.cpp's /completion (:Llm, :LlmStream) or Ollama's
--- /api/generate (:Ollama, :OllamaStream, an optional model name); where each server is: see
--- nvconf.ai.endpoint. The streamed answers go to the buffer and the spot the request started
--- from, tracked by an extmark, whatever buffer is current when a piece arrives (B59). No answer:
--- "<server> is sleeping... <url>" is written instead.
+-- A local model asked with plain curl: the whole buffer is the prompt and the answer streams in at
+-- the end of the cursor line (more lines go below it). llama.cpp's /completion (:LlmStream) or
+-- Ollama's /api/generate (:OllamaStream, an optional model name); where each server is: see
+-- nvconf.ai.endpoint. The answer goes to the buffer and the spot the request started from,
+-- tracked by an extmark, whatever buffer is current when a piece arrives (B59). No answer:
+-- "<server> is sleeping... <url>" is written instead. The blocking :Llm / :Ollama, which froze
+-- nvim until the whole answer came, are gone (R8).
 local command = require('nvconf.core.command').command
 local endpoint = require('nvconf.ai.endpoint')
 local log = require('nvconf.core.log')
@@ -12,7 +13,7 @@ local platform = require('nvconf.core.platform')
 local M = {}
 
 local NAMESPACE = 'nvconf.ai.llm'
-local OLLAMA_MODEL = 'llama3.2' -- :Ollama / :OllamaStream without an argument
+local OLLAMA_MODEL = 'llama3.2' -- :OllamaStream without an argument
 local LLAMA_OPTIONS = { -- llama.cpp's sampling
   temp = 0.72,
   top_k = 100,
@@ -21,8 +22,6 @@ local LLAMA_OPTIONS = { -- llama.cpp's sampling
   n_predict = 256,
   stop = { '\n\n\n' },
 }
--- a blocking request (:Llm, :Ollama) gives up after this long
-local REQUEST_TIMEOUT_MS = 5 * 60 * 1000
 -- -N: no output buffering, so the tokens come as they arrive
 local CURL = { 'curl', '-k', '-sS', '-N', '-X', 'POST', '-H', 'Content-Type: application/json', '-d', '@-' }
 local SSE_DATA = '^data:%s*(.+)$' -- a server-sent event line of llama.cpp's stream
@@ -81,10 +80,9 @@ end
 
 ---@class nvconf.ai.Request
 ---@field server nvconf.ai.Server
----@field label string the message prefix (the old function names: llm, llm_stream, ...)
+---@field label string the message prefix (the old function names: llm_stream, ollama_stream)
 ---@field body table the JSON payload but prompt and stream
----@field stream boolean
----@field parse fun(line: string): string? the text a line of the answer adds (stream)
+---@field parse fun(line: string): string? the text a line of the answer adds
 
 ---@param r nvconf.ai.Request
 ---@return string url, string payload, fun(text: string) write, fun() close
@@ -93,18 +91,9 @@ local function prepare(r)
   log.debug(('%s url: %s'):format(r.label, url))
   local buf = vim.api.nvim_get_current_buf()
   local prompt = table.concat(vim.api.nvim_buf_get_lines(buf, 0, -1, false), '\n')
-  local body = vim.tbl_extend('force', r.body, { prompt = prompt, stream = r.stream })
+  local body = vim.tbl_extend('force', r.body, { prompt = prompt, stream = true })
   local write, close = M.writer(buf, vim.api.nvim_win_get_cursor(0)[1] - 1)
   return url, vim.json.encode(body), write, close
-end
-
----Asks and waits for the whole answer (nvim waits too).
----@param r nvconf.ai.Request
-local function ask(r)
-  local url, payload, write, close = prepare(r)
-  local res = platform.run(vim.list_extend(vim.deepcopy(CURL), { url }), { stdin = payload, timeout = REQUEST_TIMEOUT_MS })
-  write(M.text_of(decode(res.stdout)) or MSG_SLEEPING:format(r.server.name, url))
-  close()
 end
 
 ---Asks without waiting; the answer is written as it comes.
@@ -169,59 +158,24 @@ local function parse_ollama(line)
   return text
 end
 
----@param streamed boolean
----@return nvconf.ai.Request
-local function llama(streamed)
-  return {
-    server = endpoint.LLAMA,
-    label = streamed and 'llm_stream' or 'llm',
-    body = LLAMA_OPTIONS,
-    stream = streamed,
-    parse = parse_llama,
-  }
-end
-
----@param model? string
----@param streamed boolean
----@return nvconf.ai.Request
-local function ollama(model, streamed)
-  return {
-    server = endpoint.OLLAMA,
-    label = streamed and 'ollama_stream' or 'ollama',
-    body = { model = (model and model ~= '') and model or OLLAMA_MODEL },
-    stream = streamed,
-    parse = parse_ollama,
-  }
-end
-
----:Llm: the buffer to llama.cpp, the answer at the cursor (blocking).
-function M.llm()
-  ask(llama(false))
-end
-
----:LlmStream: the same, streamed.
+---:LlmStream: the buffer to llama.cpp, the answer streamed in at the cursor line.
 function M.llm_stream()
-  stream(llama(true))
+  stream({ server = endpoint.LLAMA, label = 'llm_stream', body = LLAMA_OPTIONS, parse = parse_llama })
 end
 
----:Ollama [model]: the buffer to Ollama (default llama3.2), the answer at the cursor (blocking).
----@param model? string
-function M.ollama(model)
-  ask(ollama(model, false))
-end
-
----:OllamaStream [model]: the same, streamed.
+---:OllamaStream [model]: the buffer to Ollama (default llama3.2), the answer streamed in.
 ---@param model? string
 function M.ollama_stream(model)
-  stream(ollama(model, true))
+  stream({
+    server = endpoint.OLLAMA,
+    label = 'ollama_stream',
+    body = { model = (model and model ~= '') and model or OLLAMA_MODEL },
+    parse = parse_ollama,
+  })
 end
 
 function M.setup()
-  command('Llm', M.llm, { desc = 'Ask llama.cpp: the buffer is the prompt, the answer continues the cursor line (waits for it)' })
   command('LlmStream', M.llm_stream, { desc = 'Ask llama.cpp: the buffer is the prompt, the answer streams in at the cursor line' })
-  command('Ollama', function(a)
-    M.ollama(a.args)
-  end, { nargs = '?', desc = 'Ask Ollama [model] (default llama3.2): the buffer is the prompt, the answer at the cursor (waits)' })
   command('OllamaStream', function(a)
     M.ollama_stream(a.args)
   end, { nargs = '?', desc = 'Ask Ollama [model] (default llama3.2): the buffer is the prompt, the answer streams in' })

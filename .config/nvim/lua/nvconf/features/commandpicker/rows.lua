@@ -54,9 +54,8 @@ return {
   { 'MakefileTargets', cmd = 'MakefileTargets' },
   { 'GoLangTestFiles', cmd = 'GoLangTestFiles' },
   { 'Config', settings = true }, -- here: a row per setting's command, then PrintConfig
-  { 'Llama', cmd = 'Llm' },
+  -- the blocking Llama / Ollama rows went with :Llm / :Ollama (R8)
   { 'LlamaStream', cmd = 'LlmStream' },
-  { 'Ollama', cmd = 'Ollama' },
   { 'OllamaStream', cmd = 'OllamaStream' },
   { 'SkeletonCopy', cmd = 'SkeletonCopy', show = true },
   { 'SkeletonCopy with comments', cmd = 'SkeletonCopy!', show = true },
