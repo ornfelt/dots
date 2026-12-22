@@ -28,8 +28,6 @@ local M = {}
 ---@field os? integer flags.os (default any)
 ---@field when? nvconf.Gate
 ---@field skip_paths? string[] buffers whose path holds one of these (any case) get no client
----@field launcher? boolean the program only starts the server and waits for it, and the server does not
----end by itself when it is gone: a forced stop on Windows ends both (N66)
 ---@field enabled_by? string the plugin/ file that enables the server itself; nvim sources it after the
 ---config, so a row that is not READY is disabled again after it
 ---@field check? nvconf.ServerCheck
@@ -206,7 +204,7 @@ M.list = {
     check = { dir = 'cs', file = 'Program.cs', symbol = 'Greet', timeout_ms = SLOW_MS },
   },
   -- scoop's jdtls.exe runs python, which runs java
-  { name = 'jdtls', exe = 'jdtls', launcher = true, check = { dir = 'java', file = 'src/main/java/demo/Main.java', symbol = 'greet', timeout_ms = SLOW_MS } },
+  { name = 'jdtls', exe = 'jdtls', check = { dir = 'java', file = 'src/main/java/demo/Main.java', symbol = 'greet', timeout_ms = SLOW_MS } },
   { name = 'ts_ls', exe = 'typescript-language-server', check = { dir = 'ts', file = 'main.ts', symbol = 'greet' } },
   { name = 'bashls', exe = 'bash-language-server', check = { dir = 'sh', file = 'main.sh', symbol = 'greet' } },
   { name = 'yamlls', exe = 'yaml-language-server', check = { dir = 'yaml', file = 'main.yaml' } },

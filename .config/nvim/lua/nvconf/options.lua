@@ -13,6 +13,8 @@ local GIT_MARKER = '.git'
 local UNDO_DIR = '.vim/undodir'
 local LANG = 'en_US.UTF-8'
 local PYTHON_ENV = 'PYTHON_PATH' -- the python the python provider runs, if set
+-- 'shell' on Windows, nvim's own default there without $SHELL
+local WINDOWS_SHELL = 'cmd.exe'
 
 ---@return string
 local function undo_dir()
@@ -77,6 +79,12 @@ function M.setup()
   -- insert completion also from the spell dictionary when 'spell' is on; no completion messages
   opt.complete:append('kspell')
   opt.shortmess:append('c')
+
+  -- started from Git Bash, nvim takes 'shell' from $SHELL (bash) but keeps cmd's flags (/s /c), so
+  -- every :! and system() failed (R35)
+  if platform.is_windows then
+    o.shell = WINDOWS_SHELL
+  end
 
   vim.g.python3_host_prog = paths.env(PYTHON_ENV)
   vim.env.LANG = LANG

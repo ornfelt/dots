@@ -3,6 +3,7 @@ local parts = require('nvconf.ui.statusline.parts')
 local custom = require('nvconf.ui.statusline.custom')
 local tabline = require('nvconf.ui.tabline')
 
+local START_TIMEOUT_MS = 60000
 local CUSTOM_EXPR = "%{%v:lua.require'nvconf.ui.statusline.custom'.render()%}"
 
 ---The custom statusline as drawn in a window.
@@ -158,4 +159,17 @@ t.describe('options', function()
     t.truthy(vim.endswith(vim.o.undodir, '/.vim/undodir'), vim.o.undodir)
     t.eq(1, vim.fn.isdirectory(vim.o.undodir))
   end)
+  if vim.fn.has('win32') == 1 then
+    t.it("'shell' is cmd.exe also when nvim is started from Git Bash, with its $SHELL (R35)", function()
+      local dir = t.tmpdir('shell')
+      local print_shell = [[lua io.stdout:write(vim.o.shell .. ' ' .. vim.trim(vim.fn.system('echo hello'))) vim.cmd('qa!')]]
+      local res = vim
+        .system({ vim.v.progpath, '--headless', '-c', print_shell }, {
+          env = { SHELL = 'C:/Git/usr/bin/bash.exe', XDG_STATE_HOME = dir .. '/state', NVIM_KEYMAP_EXPORT = dir .. '/export', NVIM_LOAD_LOG = dir .. '/log' },
+          text = true,
+        })
+        :wait(START_TIMEOUT_MS)
+      t.eq('cmd.exe hello', res.stdout .. res.stderr)
+    end)
+  end
 end)

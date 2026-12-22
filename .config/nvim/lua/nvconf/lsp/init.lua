@@ -127,9 +127,12 @@ local function replace_program(name, path)
   end
 end
 
----A forced stop also ends the processes the server's launcher started. Killing a launcher on Windows
----leaves them running: java stayed when jdtls had not started yet or took longer than its
----exit_timeout (N66).
+---Windows: a forced stop (nvim quits before the server is ready, or its exit_timeout is over) also
+---ends the processes the program started. Most servers here are started by a launcher (a scoop shim,
+---npm's or dotnet's .cmd), and killing that one leaves the server running (N66, N71). Such a stop is
+---reported as a clean exit: a killed process has exit code 1 on Windows, which nvim warned about as
+---if the server had crashed (N70). An exit while nvim quits is not reported at all: its messages
+---(roslyn.nvim's "Roslyn server stopped") only ended up in the terminal nvim was started from.
 ---@param name string
 function M.stop_whole_tree(name)
   local base = (vim.lsp.config[name] or {}).cmd
@@ -137,6 +140,15 @@ function M.stop_whole_tree(name)
     cmd = function(dispatchers, config)
       local own = vim.uv.os_getpid()
       local before = vim.api.nvim_get_proc_children(own)
+      local forced = false
+      local on_exit = dispatchers.on_exit
+      dispatchers = vim.tbl_extend('force', dispatchers, {
+        on_exit = function(code, signal)
+          if vim.v.exiting == vim.NIL then
+            on_exit(forced and 0 or code, signal)
+          end
+        end,
+      })
       local rpc
       if type(base) == 'function' then
         rpc = base(dispatchers, config)
@@ -149,8 +161,11 @@ function M.stop_whole_tree(name)
       end)
       local terminate = rpc.terminate
       rpc.terminate = function()
-        if pid and not rpc.is_closing() then
-          platform.kill_tree(pid)
+        if not rpc.is_closing() then
+          forced = true
+          if pid then
+            platform.kill_tree(pid)
+          end
         end
         terminate()
       end
@@ -210,7 +225,7 @@ local function register(s)
     if s.skip_paths then
       skip_paths(s.name, s.skip_paths)
     end
-    if s.launcher and platform.is_windows then
+    if platform.is_windows then
       M.stop_whole_tree(s.name)
     end
     vim.lsp.enable(s.name)

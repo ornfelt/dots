@@ -1,7 +1,7 @@
 -- <M-x>: saves the file, then builds and / or runs it by filetype with :! commands (Linux and mac
 -- time the run), a SQL file through the SqlExec runner (nvconf.features.sql_exec); with
 -- PrioritizeBuildScript on, a ./build.sh (./build.ps1 on Windows) in the cwd runs instead for the
--- filetypes of a project. <M-X>: chmod +x on the file.
+-- filetypes of a project. <M-X>, not on Windows: chmod +x on the file.
 --
 -- The commands are data (RUNNERS): {%...} is the file through expand() ({%}, {%<}, {%:p:r}, ...),
 -- quoted for the shell only when it needs it (B68: a space or # in a name), and text right after a
@@ -254,7 +254,7 @@ end
 
 function M.setup()
   keymap.map('<M-x>', M.run, { mode = F.mode.NX, desc = 'Save, then build and run the file by filetype (SQL: the line or the selection through SqlExec)' })
-  keymap.map('<M-S-X>', M.make_executable, { desc = 'chmod +x on the file' })
+  keymap.map('<M-S-X>', M.make_executable, { os = F.os.UNIX, desc = 'chmod +x on the file' }) -- no such bit on Windows (R36)
   command('CompileRun', M.run, { desc = 'What the Alt-x key does: save, then build and run the file by filetype' })
 end
 
