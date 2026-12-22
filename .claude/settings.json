@@ -55,5 +55,9 @@
       "effortLevel": "xhigh"
     }
   },
-  "theme": "dark"
+  "theme": "dark",
+  "statusLine": {
+    "type": "command",
+    "command": "bash \"$HOME/.claude/hooks/claude-statusline.sh\""
+  }
 }
