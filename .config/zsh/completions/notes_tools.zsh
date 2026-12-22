@@ -2,13 +2,14 @@
 # files/generate_files_json.py and validate_files_json.py, files/git_patching.py,
 # files/generate_patches.sh, files/git_scripts/git_revert_author.py,
 # process_restarter/process_restarter.py and screen_color_monitor.py,
-# replace/py/generate_test_fixtures.py, vim/md_commit_check.py and md_commit_stamp.py, replace*.sh,
-# setup/setup*.sh.
+# replace/py/generate_test_fixtures.py, vim/md_commit_check.py and md_commit_stamp.py (and their
+# wezterm wrappers wes/wezterm_md_check.py and wezterm_md_stamp.py), replace*.sh, setup/setup*.sh.
 #
 #   git_revert_author.py -a <Tab>          the authors of the repo
 #   process_restarter.py -p <Tab>          the running processes
 #   md_commit_check.py --file <Tab>        the lua files of the nvim config (windows_dots)
 #   md_commit_check.py --rev <Tab>         the recent commits of the nvim config (frozen notes)
+#   wezterm_md_check.py --file <Tab>       the lua files of the wezterm config (windows_dots)
 
 _compare_bookmarks() {
     _arguments \
@@ -130,21 +131,27 @@ _generate_test_fixtures() {
         '(-y --yes)'{-y,--yes}'[overwrite without asking]' $_py_help_spec
 }
 
-# --file: the lua files of the scripts' default source, {ps_profile_path}/nvim or else the
+# The config the script is about: wezterm for the wezterm_md_* wrappers, else nvim
+_md_commit_config() {
+    [[ ${words[1]:t} == wezterm_md_* ]] && print -r -- wezterm || print -r -- nvim
+}
+
+# --file: the lua files of the scripts' default source, {ps_profile_path}/<config> or else the
 # windows_dots clone under {code_root_dir}
-_md_commit_nvim_dir() {
-    local dir=${ps_profile_path:+$ps_profile_path/nvim}
-    print -r -- ${dir:-$code_root_dir/dev/x/windows_dots/nvim}
+_md_commit_source_dir() {
+    local config=$(_md_commit_config)
+    local dir=${ps_profile_path:+$ps_profile_path/$config}
+    print -r -- ${dir:-$code_root_dir/dev/x/windows_dots/$config}
 }
 
 _md_commit_files() {
-    _files -W "$(_md_commit_nvim_dir)" -g '*.lua(-.)'
+    _files -W "$(_md_commit_source_dir)" -g '*.lua(-.)'
 }
 
-# --rev: the last commits of the nvim config, newest first, with date and subject
+# --rev: the last commits of the config, newest first, with date and subject
 _md_commit_revs() {
-    local -a revs=(${(f)"$(git -C "$(_md_commit_nvim_dir)" log -n 30 --format='%h:%ad %s' --date=short -- . 2>/dev/null)"})
-    _describe -V -t commits 'commit of the nvim config' revs
+    local -a revs=(${(f)"$(git -C "$(_md_commit_source_dir)" log -n 30 --format='%h:%ad %s' --date=short -- . 2>/dev/null)"})
+    _describe -V -t commits "commit of the $(_md_commit_config) config" revs
 }
 
 # --<name> and --no-<name> per switch: <name>:<what it does>
@@ -154,7 +161,7 @@ _md_commit_scripts() {
         'short-commit:the short commit id' 'verbose:a line for every file'
         'color:colored output (on by default)' 'debug:print what would be written only'
     )
-    [[ ${words[1]:t} == md_commit_check.py ]] && switches+=(
+    [[ ${words[1]:t} == (md_commit|wezterm_md)_check.py ]] && switches+=(
         'only-outdated:only the outdated and missing notes' 'force-update:stamp the outdated notes again'
         'create-missing:create the missing notes (on by default)'
     )
@@ -163,11 +170,11 @@ _md_commit_scripts() {
         specs+=("(--no-$name)--${name}[${entry#*:}]" "(--$name)--no-${name}[off\: ${entry#*:}]")
     done
     _arguments $specs \
-        '(1)--nvim-dir=[the nvim config, as the positional]:dir:_files -/' \
+        '(1)--nvim-dir=[the config (nvim or wezterm), as the positional]:dir:_files -/' \
         '--notes-dir=[the dir of the notes]:dir:_files -/' \
         '*--file=[only this lua file or its note (repeatable)]:lua file:_md_commit_files' \
         '--rev=[the lua files and their commits as of this commit (frozen notes)]:commit:_md_commit_revs' \
-        $_py_help_spec '(--nvim-dir)1:nvim config dir:_files -/'
+        $_py_help_spec '(--nvim-dir)1:config dir:_files -/'
 }
 
 _replace_scripts() {
@@ -188,7 +195,8 @@ custom_completion_script _git_revert_author git_scripts/git_revert_author.py
 custom_completion_script _process_restarter process_restarter/process_restarter.py
 custom_completion_script _screen_color_monitor process_restarter/screen_color_monitor.py
 custom_completion_script _generate_test_fixtures replace/py/generate_test_fixtures.py
-custom_completion_script _md_commit_scripts vim/md_commit_check.py vim/md_commit_stamp.py
+custom_completion_script _md_commit_scripts vim/md_commit_check.py vim/md_commit_stamp.py \
+    wes/wezterm_md_check.py wes/wezterm_md_stamp.py
 custom_completion_script _replace_scripts scripts/replace.sh scripts/replace_all_files.sh \
     scripts/replace_simple.sh
 custom_completion_script _notes_setup setup/setup{,_grep,_perl,_perl_faster,_sed,_sed_faster}.sh
