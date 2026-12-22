@@ -5,6 +5,7 @@
 #   dotnet run --project src/VimTesting -- --<Tab>      the same
 #   VimTesting --category <Tab>     the categories in Framework/TestCase.cs
 #   VimTesting --test <Tab>         the test ids, <category>/<name>, off the Tests dir
+#   tools/private_mux.sh <Tab>      the categories; --test <Tab> the test ids (Linux only, no .ps1)
 #   nvcs/scripts: build_parser.sh, build_treesitter.sh; nvcs/bench_startup.py
 
 typeset -g _vim_testing_dir=dev/cs/my_cs/VimTesting/src/VimTesting
@@ -75,6 +76,46 @@ _vim_testing_launch() {
 }
 custom_completion_register _vim_testing VimTesting
 custom_completion_launcher _vim_testing_launch dotnet
+
+# --- tools/private_mux.sh ------------------------------------------------------------------------
+
+_vim_testing_mux_categories() {
+    local -a reply
+    local file=$root/Framework/TestCase.cs
+    [[ -r $file ]] || return 1
+    custom_completion_cached "vim testing categories $file" $file -- _vim_testing_categories_read $file
+    compadd -- ${reply#* }
+}
+
+_vim_testing_mux_ids() {
+    local -a reply files=($root/Tests/**/*Tests.cs(N))
+    local categories=$root/Framework/TestCase.cs
+    [[ -r $categories ]] && (( $#files )) || return 1
+    custom_completion_cached "vim testing ids $root" $categories $files -- \
+        _vim_testing_ids_read $categories $files
+    compadd -- $reply
+}
+
+_vim_testing_mux() {
+    local REPLY root
+    custom_completion_root $_vim_testing_dir VimTesting.csproj || return 1
+    root=$REPLY
+    _arguments \
+        '(-e --editor)'{-e,--editor}'[the editor to test (default nvim)]:editor:(nvim nvcs)' \
+        '(-c --config)'{-c,--config}'[the nvim config dir (default ~/.config/nvim)]:dir:_files -/' \
+        '(-t --test)'{-t,--test}'[only the cases whose id contains this]:id:_vim_testing_mux_ids' \
+        '(-j --jobs)'{-j,--jobs}'[parts at a time (default 6)]:jobs:(1 2 4 6 8)' \
+        '(-p --part-size)'{-p,--part-size}'[cases per part (default 8)]:cases:(4 8 12)' \
+        '(-o --out)'{-o,--out}'[keep the logs of the parts here]:dir:_files -/' \
+        '--real-home[the real HOME, for the lsp category]' \
+        '(-x --exe)--no-build[use the last build of VimTesting]' \
+        '(-x --exe --no-build)'{-x,--exe}'[another build of VimTesting]:file:_files' \
+        '(-d --debug)'{-d,--debug}'[print the commands instead of running them]' \
+        '(- *)'{-h,--help}'[print the help]' \
+        '*:category:_vim_testing_mux_categories'
+}
+
+custom_completion_script _vim_testing_mux tools/private_mux.sh
 
 # --- nvcs's scripts ------------------------------------------------------------------------------
 
