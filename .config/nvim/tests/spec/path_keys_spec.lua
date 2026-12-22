@@ -158,7 +158,8 @@ t.describe('gx', function()
   t.it('opens URLs as they are and owner/repo on GitHub', function()
     t.eq('https://x.org/a', P.url_of('https://x.org/a'))
     t.eq('https://github.com/owner/repo', P.url_of('"owner/repo",'))
-    t.eq('github.com/owner/repo', P.url_of('github.com/owner/repo/blob/main/x'))
+    -- N57: without the scheme xdg-open looks for a file of that name
+    t.eq('https://github.com/owner/repo', P.url_of('github.com/owner/repo/blob/main/x'))
   end)
   t.it("opens the URL with the system's opener and warns when it fails (R12)", function()
     local orig = vim.ui.open

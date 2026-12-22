@@ -29,8 +29,9 @@ local OIL_FILETYPE = 'oil'
 local PATH_LINE = { '^%a:[/\\]', '^/', '^[{$]' }
 local UTF8_BOM = '^\239\187\191'
 -- gx: a word without a scheme is a GitHub owner/repo
-local GITHUB = 'https://github.com/'
+local SCHEME = 'https://'
 local GITHUB_HOST = 'github.com'
+local GITHUB = SCHEME .. GITHUB_HOST .. '/'
 local GITHUB_REPO = '^(.-/[^/]+/[^/]+)'
 -- how long gx (and <M-x> on an html file) waits for the system's opener (xdg-open, open,
 -- explorer) to hand the target over, as nvim's own gx does
@@ -292,7 +293,8 @@ end
 -- gx ---------------------------------------------------------------------------------------------
 
 ---The URL gx opens for a WORD: one with a scheme or a colon as it is; otherwise its quoted part
----(or the word) as a GitHub path: owner/repo, or github.com/owner/repo/... cut to the repo.
+---(or the word) as a GitHub path: owner/repo, or github.com/owner/repo/... cut to the repo, the
+---scheme put in front (xdg-open takes an address without one for a file: N57).
 ---@param word string
 ---@return string
 function M.url_of(word)
@@ -301,7 +303,7 @@ function M.url_of(word)
   end
   local repo = word:match(QUOTED[1]) or word:match(QUOTED[2]) or word
   if repo:lower():find(GITHUB_HOST, 1, true) then
-    return repo:match(GITHUB_REPO) or repo
+    return SCHEME .. (repo:match(GITHUB_REPO) or repo)
   end
   return GITHUB .. repo
 end

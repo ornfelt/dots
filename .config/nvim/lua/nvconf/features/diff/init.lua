@@ -259,12 +259,19 @@ end
 
 -- a file and its version on a branch ------------------------------------------------------------
 
+---Why this buffer has no place in git (N58: a buffer without a file was called a file outside a
+---repo).
+---@return string
+local function not_located()
+  return M.is_diffable(vim.api.nvim_get_current_buf()) and NOT_IN_REPO or NOT_A_FILE
+end
+
 ---This buffer's place in git, or nil with a warning.
 ---@return nvconf.GitLocation?
 local function located()
   local loc = git_tab.location()
   if not loc then
-    log.warn(NOT_IN_REPO)
+    log.warn(not_located())
   end
   return loc
 end
@@ -343,7 +350,7 @@ end
 local function repo_detail()
   local loc = git_tab.location()
   if not loc then
-    return nil, NOT_IN_REPO
+    return nil, not_located()
   end
   return loc.path
 end
