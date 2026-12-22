@@ -68,7 +68,8 @@ end
 ---As :FZF <dir>, without its parsing of the dir (a # or % in it stays as it is).
 ---@param opts nvconf.FilesOpts
 function M.files(opts)
-  local dir = vim.fn.fnamemodify(opts.cwd, ':~'):gsub('/*$', '/')
+  -- one slash at the end (gsub('/*$', '/') matches twice there: C:// for C:/, N69)
+  local dir = vim.fn.fnamemodify(opts.cwd, ':~'):gsub('[/\\]+$', '') .. '/'
   local prompt = vim.fn.strwidth(dir) < vim.o.columns - PROMPT_MARGIN and dir or DEFAULT_PROMPT
   local options = vim.list_extend(vim.list_slice(PATH_SCHEME), { '--prompt', prompt })
   if opts.on_choice then

@@ -411,6 +411,27 @@ t.describe('fzf adapter', function()
     t.eq('q', chosen[1].text)
     t.eq(2, #acted)
   end)
+  t.it("files() ends the prompt's dir with one slash (N69)", function()
+    local orig = vim.fn['fzf#run']
+    local prompts = {}
+    local root = t.per_os('/', 'C:/')
+    vim.fn['fzf#run'] = function(s)
+      table.insert(prompts, s.options[4])
+    end
+    local dir = t.tmpdir('fzf_prompt')
+    local shown = vim.fn.fnamemodify(dir, ':~') .. '/'
+    local columns = vim.o.columns
+    vim.o.columns = 300 -- a dir too long for the screen is no prompt
+    local ok, err = pcall(with_setting, PICKER_SETTING, 'fzf', function()
+      for _, cwd in ipairs({ dir, dir .. '/', root }) do
+        picker.files({ cwd = cwd, on_choice = function() end })
+      end
+    end)
+    vim.fn['fzf#run'] = orig
+    vim.o.columns = columns
+    assert(ok, err)
+    t.eq({ shown, shown, root }, prompts)
+  end)
   t.it('files() runs fzf#wrap with the dir as is (no :FZF parsing of # or %), its sink a funcref', function()
     -- fzf#run captured on the Vimscript side (a Lua stub would not see the Vimscript call)
     vim.cmd([[
