@@ -12,7 +12,8 @@ local GIT_MARKER = '.git'
 -- the undo files' dir under the home dir ($USERPROFILE on Windows), as the old vim setup had it
 local UNDO_DIR = '.vim/undodir'
 local LANG = 'en_US.UTF-8'
-local PYTHON_ENV = 'PYTHON_PATH' -- the python the python provider runs, if set
+local PYTHON_ENV = 'PYTHON_PATH' -- the python the python provider runs; without it the provider is off
+local PROVIDER_OFF = 0
 -- 'shell' on Windows, nvim's own default there without $SHELL
 local WINDOWS_SHELL = 'cmd.exe'
 
@@ -22,6 +23,18 @@ local function undo_dir()
   local dir = paths.join(home and paths.normalize(home) or paths.roots().home, UNDO_DIR)
   paths.make_dir(dir)
   return dir
+end
+
+---nvim's python provider (:python3, plugins written in python; needs the pynvim package): on only
+---with $PYTHON_PATH. No plugin here needs it, but nvim's python ftplugin asks for it, and the search
+---took ~200 ms at the first python file on Windows (R46).
+function M.python_provider()
+  local python = paths.env(PYTHON_ENV)
+  if python then
+    vim.g.python3_host_prog = python
+  else
+    vim.g.loaded_python3_provider = PROVIDER_OFF
+  end
 end
 
 function M.setup()
@@ -86,7 +99,7 @@ function M.setup()
     o.shell = WINDOWS_SHELL
   end
 
-  vim.g.python3_host_prog = paths.env(PYTHON_ENV)
+  M.python_provider()
   vim.env.LANG = LANG
 
   vim.diagnostic.config({ virtual_text = true })

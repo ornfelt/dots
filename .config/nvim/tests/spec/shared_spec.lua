@@ -103,6 +103,28 @@ t.describe('paths.write_changed', function()
   end)
 end)
 
+t.describe("nvim's python provider (R46)", function()
+  local PYTHON_ENV = 'PYTHON_PATH'
+  ---The provider's two variables as options.lua sets them with $PYTHON_PATH = python.
+  ---@param python string?
+  ---@return string? host, integer? loaded
+  local function set_with(python)
+    local env, host, loaded = vim.env[PYTHON_ENV], vim.g.python3_host_prog, vim.g.loaded_python3_provider
+    vim.env[PYTHON_ENV], vim.g.python3_host_prog, vim.g.loaded_python3_provider = python, nil, nil
+    local ok, err = pcall(require('nvconf.options').python_provider)
+    local new_host, new_loaded = vim.g.python3_host_prog, vim.g.loaded_python3_provider
+    vim.env[PYTHON_ENV], vim.g.python3_host_prog, vim.g.loaded_python3_provider = env, host, loaded
+    t.truthy(ok, err)
+    return new_host, new_loaded
+  end
+  t.it('is off without $PYTHON_PATH', function()
+    t.eq({ nil, 0 }, { set_with(nil) })
+  end)
+  t.it('is on with it, running that python', function()
+    t.eq({ '/opt/py thon/python3' }, { set_with('/opt/py thon/python3') })
+  end)
+end)
+
 local HEALTH_WAIT_MS = 20000
 
 t.describe(':checkhealth nvconf', function()
