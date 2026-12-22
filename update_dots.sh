@@ -92,12 +92,30 @@ sync_file() {
     fi
 }
 
+# Prints the first part of the new wezterm config that the repo has and this PC doesn't
+missing_wezterm_part() {
+    local part
+    for part in wezterm.lua lua tests tools; do
+        if [ -e ".config/wezterm/$part" ] && [ ! -e "$HOME/.config/wezterm/$part" ]; then
+            echo "$part"
+            return 0
+        fi
+    done
+    return 1
+}
+
 config_dirs=(
     alacritty awesome somewm cava conky dmenu dunst dwm dwmblocks dwmr dwmblocksr
     dwmc dwmblocksc eww hypr i3 kitty lf neofetch nvim picom pip polybar ranger
     wezterm zsh rofi st zathura
 )
 for dir in "${config_dirs[@]}"; do
+    # Part of the new wezterm config isn't on this PC yet: replacing the repo's dir with the
+    # old modules would delete it
+    if [ "$dir" = "wezterm" ] && wezterm_part=$(missing_wezterm_part); then
+        log_warn "$HOME/.config/wezterm lacks the new config's $wezterm_part. Keeping repo copy of .config/wezterm."
+        continue
+    fi
     sync_dir "$HOME/.config/$dir" ".config/$dir"
 done
 
