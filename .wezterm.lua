@@ -1734,6 +1734,51 @@ table.insert(config.keys, {
   end),
 })
 
+-- Free text from {my_notes_path}/status_msg.txt on the status line, hidden until
+-- toggled. The file is read on every status tick while shown, so edits show up
+-- by themselves; nothing is drawn if it is missing or blank.
+local STATUS_MSG_FILE = "status_msg.txt"
+local STATUS_MSG_COLOR = "#d3869b"
+local STATUS_MSG_SEPARATOR = "  "
+
+local function status_msg_segments()
+  local notes_dir = os.getenv("my_notes_path")
+  -- wezterm.GLOBAL keeps the toggle across config reloads
+  if not wezterm.GLOBAL.status_msg_visible or not notes_dir then
+    return {}
+  end
+  local file = io.open(notes_dir .. "/" .. STATUS_MSG_FILE, "r")
+  if not file then
+    return {}
+  end
+  local text = file:read("*a") or ""
+  file:close()
+
+  -- Drop a UTF-8 BOM and put everything on one line
+  text = text:gsub("^\239\187\191", ""):gsub("%s+", " "):gsub("^ ", ""):gsub(" $", "")
+  if text == "" then
+    return {}
+  end
+  return {
+    { Foreground = { Color = STATUS_MSG_COLOR } },
+    { Text = text },
+    "ResetAttributes",
+    { Text = STATUS_MSG_SEPARATOR },
+  }
+end
+
+-- Show / hide the text from status_msg.txt on the status line
+-- bind leader-M: toggle status_msg.txt
+table.insert(config.keys, {
+  key = "M",
+  mods = "LEADER|SHIFT",
+  action = wezterm.action_callback(function(win, pane)
+    wezterm.GLOBAL.status_msg_visible = not wezterm.GLOBAL.status_msg_visible
+    -- Redraw now instead of on the next tick
+    wezterm.emit("update-right-status", win, pane)
+  end),
+})
+
 -- Show a mocked failed Claude Code notification, then a finished one, to see
 -- how they look on the status line (see claude.lua)
 -- bind leader-C: claude.demo
@@ -2071,11 +2116,15 @@ wezterm.on("update-right-status", function(window, pane)
   -- Tells the worker to keep fetching the Claude usage while it is shown
   claude_usage.poll(window)
 
-  -- Claude usage, then the worker's icons (nvim / keyboard)
+  -- status_msg.txt, Claude usage, then the worker's icons (nvim / keyboard)
   local function worker_segments()
     local segments = claude_usage.segments()
     for _, segment in ipairs(bg_status.segments()) do
       table.insert(segments, segment)
+    end
+    -- First, so a long text is what gets cut off when the bar is full
+    for i, segment in ipairs(status_msg_segments()) do
+      table.insert(segments, i, segment)
     end
     return segments
   end
