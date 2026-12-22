@@ -3,9 +3,15 @@
   "effortLevel": "xhigh",
   "theme": "default",
   "defaultPermissionMode": "allow-all",
+  "statusLine": {
+    "type": "command",
+    "command": "bash ${HOME}/.copilot/hooks/copilot-statusline.sh"
+  },
   "footer": {
     "showModelEffort": true,
     "showContextWindow": true,
-    "showYolo": false
-  }
+    "showYolo": false,
+    "showCustom": false
+  },
+  "contextTier": "long_context"
 }
