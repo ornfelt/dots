@@ -726,6 +726,30 @@ function .co {
     copilot --allow-all "$@"
 }
 
+# .co with the other context tier than contextTier in the Copilot settings (default <-> long_context),
+# for this session only; the settings file is not changed. Reads it with jq, or python3 without jq
+function .cox {
+    local default_tier="default" long_tier="long_context"
+    local settings="${COPILOT_HOME:-$HOME/.copilot}/settings.json"
+    local tier=""
+    if [[ -f "$settings" ]]; then
+        if command -v jq >/dev/null 2>&1; then
+            tier="$(jq -r '.contextTier // empty' "$settings")"
+        else
+            tier="$(python3 -c 'import json, sys; print(json.load(open(sys.argv[1])).get("contextTier") or "")' "$settings")"
+        fi || {
+            echo "Could not read contextTier from $settings" >&2
+            return 1
+        }
+    fi
+    [[ -n "$tier" ]] || tier="$default_tier"
+
+    local other_tier="$long_tier"
+    [[ "$tier" == "$long_tier" ]] && other_tier="$default_tier"
+    echo "contextTier in settings: $tier, starting with --context $other_tier"
+    .co --context "$other_tier" "$@"
+}
+
 run_edex() {
   local f="$HOME/Downloads/eDEX-UI-Linux-x86_64.AppImage"
 
