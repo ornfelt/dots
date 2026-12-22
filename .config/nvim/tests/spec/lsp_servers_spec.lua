@@ -200,9 +200,13 @@ local function check(s)
     end)
   end
   if client then
-    client:stop(true)
+    -- asked first: a killed roslyn may leave its BuildHost process running
     -- (rpc.is_closing() turns true once the process has exited)
-    vim.wait(GONE_WAIT_MS, client.rpc.is_closing, POLL_MS)
+    client:stop()
+    if not vim.wait(GONE_WAIT_MS, client.rpc.is_closing, POLL_MS) then
+      client:stop(true)
+      vim.wait(GONE_WAIT_MS, client.rpc.is_closing, POLL_MS)
+    end
   end
   vim.cmd('silent! bwipeout! ' .. buf)
   if client then

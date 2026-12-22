@@ -118,6 +118,27 @@ t.describe('server configs', function()
       t.eq('function', type(vim.lsp.config[name].cmd), name)
     end
   end)
+  t.it('N59: phpactor gets a temp dir of its own, those of nvims that are gone are deleted', function()
+    if platform.is_windows then
+      return
+    end
+    local base = vim.fs.joinpath(vim.fn.stdpath('cache'), 'phpactor_tmp')
+    local ended = vim.system({ 'true' })
+    ended:wait()
+    local dead, living = vim.fs.joinpath(base, tostring(ended.pid)), vim.fs.joinpath(base, tostring(vim.uv.os_getppid()))
+    t.write(vim.fs.joinpath(dead, 'php1'), { 'left behind' })
+    t.write(vim.fs.joinpath(living, 'php2'), { 'in use' })
+    local start, cmd, opts = vim.lsp.rpc.start, nil, nil
+    vim.lsp.rpc.start = function(c, _, o)
+      cmd, opts = c, o
+    end
+    local ok, err = pcall(vim.lsp.config.phpactor.cmd, {}, { cmd_env = { X = '1' }, cmd_cwd = '/' })
+    vim.lsp.rpc.start = start
+    t.truthy(ok, err)
+    t.eq('language-server', cmd[#cmd])
+    t.eq({ cwd = '/', env = { X = '1', TMPDIR = vim.fs.joinpath(base, tostring(vim.uv.os_getpid())) } }, opts)
+    t.eq({ 0, 1, 1 }, { vim.fn.isdirectory(dead), vim.fn.isdirectory(living), vim.fn.isdirectory(opts.env.TMPDIR) })
+  end)
   t.it('B46: jdtls root markers are the Gradle / Maven files', function()
     t.truthy(vim.tbl_contains(vim.iter(vim.lsp.config.jdtls.root_markers):flatten():totable(), 'build.gradle'))
   end)
