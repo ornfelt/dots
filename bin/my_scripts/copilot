@@ -1,0 +1,32 @@
+#!/usr/bin/env bash
+# copilot - starts the GitHub Copilot CLI when it is installed under nvm and nvm isn't loaded
+# (.zshrc loads nvm only on the first nvm / node / npm / npx, so a fresh shell has no copilot).
+# my_scripts is last on PATH: a copilot in any other PATH dir, or a loaded nvm, comes before this.
+# A script and not a .zshrc function, so that what looks copilot up on PATH finds it too
+# (copilot_sessions.py behind .cos).
+#
+# All args go to the Copilot CLI. Usage examples:
+#   copilot
+#   copilot --version
+#   copilot --context long_context
+
+set -uo pipefail
+
+RED='\033[31m'
+RESET='\033[0m'
+EXIT_NOT_FOUND=127
+
+log_err() { printf "%b[err] %s%b\n" "$RED" "$*" "$RESET" >&2; }
+
+node_versions_dir="${NVM_DIR:-$HOME/.nvm}/versions/node"
+
+# The newest node version that has it
+copilot_bin="$(find "$node_versions_dir" -mindepth 3 -maxdepth 3 -path '*/bin/copilot' 2>/dev/null | sort -V | tail -n 1)"
+if [[ ! -x "$copilot_bin" ]]; then
+    log_err "copilot is neither on PATH nor under $node_versions_dir (npm install -g @github/copilot)"
+    exit "$EXIT_NOT_FOUND"
+fi
+
+# Its own node and npm first (as with nvm loaded), for its env node shebang and copilot update
+export PATH="${copilot_bin%/*}:$PATH"
+exec "$copilot_bin" "$@"
