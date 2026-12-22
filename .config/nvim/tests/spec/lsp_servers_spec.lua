@@ -11,6 +11,7 @@
 local t = dofile(vim.env.NVCONF_TESTS .. '/helpers.lua')
 local servers = require('nvconf.lsp.servers')
 local lsp = require('nvconf.lsp')
+local platform = require('nvconf.core.platform')
 
 local FIXTURES = vim.env.NVCONF_TEST_ROOT .. '/fixtures/lsp'
 local DEFAULT_TIMEOUT_MS = 30000
@@ -20,8 +21,8 @@ local REQUEST_MS = 5000
 local GONE_WAIT_MS = 5000
 -- the child nvim of the exit check: its start and quit, on top of the server's attach timeout
 local CHILD_EXTRA_MS = 60000
--- run by the child nvim: open the file, wait for the client, write the pids of every process
--- nvim started (children's children too) to a file, quit
+-- run by the child nvim: open the file, wait for the client, write every process nvim started
+-- (children's children too) to a file, quit
 local CHILD_SCRIPT = [[
 local name, path, out = vim.env.EXIT_SERVER, vim.env.EXIT_FILE, vim.env.EXIT_PIDS
 vim.cmd.edit(vim.fn.fnameescape(path))
@@ -29,15 +30,8 @@ local ok = vim.wait(tonumber(vim.env.EXIT_TIMEOUT), function()
   local c = vim.lsp.get_clients({ bufnr = 0, name = name })[1]
   return c ~= nil and c.initialized
 end, 200)
-local pids = {}
-local function walk(pid)
-  for _, child in ipairs(vim.api.nvim_get_proc_children(pid)) do
-    table.insert(pids, tostring(child))
-    walk(child)
-  end
-end
-walk(vim.fn.getpid())
-vim.fn.writefile(ok and pids or { 'not attached' }, out)
+local procs = vim.list_slice(require('nvconf.core.platform').tree(vim.fn.getpid()), 2)
+vim.fn.writefile({ ok and vim.json.encode(procs) or 'not attached' }, out)
 vim.cmd('qa!')
 ]]
 local ONLY = vim.env.NVCONF_LSP_SERVERS
@@ -124,12 +118,6 @@ local function has_hover(r)
   return #c > 0
 end
 
----Whether a process is still there.
----@param pid integer
-local function alive(pid)
-  return vim.uv.kill(pid, 0) == 0
-end
-
 ---A child nvim opens path, waits for the client and quits: the processes it started must end
 ---(those left are killed, so the run leaves none behind).
 ---@param s nvconf.ServerDef
@@ -143,17 +131,16 @@ local function check_exit(s, path, timeout)
   local r = vim.system({ vim.v.progpath, '--headless', '-c', 'luafile ' .. vim.fn.fnameescape(script) }, { env = env, stdin = '' })
     :wait(timeout + CHILD_EXTRA_MS)
   local lines = vim.fn.filereadable(out) == 1 and vim.fn.readfile(out) or { 'no pid file: ' .. vim.inspect(r) }
-  local pids = vim.tbl_map(tonumber, lines)
-  t.truthy(#pids > 0 and pids[1], s.name .. ' in the child nvim: ' .. table.concat(lines, ' '))
+  local ok, procs = pcall(vim.json.decode, lines[1]) ---@type boolean, nvconf.Process[]
+  t.truthy(ok and #procs > 0, s.name .. ' in the child nvim: ' .. table.concat(lines, ' '))
   vim.wait(GONE_WAIT_MS, function()
-    return not vim.iter(pids):any(alive)
+    return not vim.iter(procs):any(platform.is_running)
   end, POLL_MS)
-  local left = vim.tbl_filter(alive, pids)
   local names = {}
-  for _, pid in ipairs(left) do
-    local info = vim.api.nvim_get_proc(pid)
-    table.insert(names, ('%d %s'):format(pid, info and info.name or '?'))
-    vim.uv.kill(pid, 'sigkill')
+  for _, p in ipairs(vim.tbl_filter(platform.is_running, procs)) do
+    local info = vim.api.nvim_get_proc(p.pid)
+    table.insert(names, ('%d %s'):format(p.pid, info and info.name or '?'))
+    vim.uv.kill(p.pid, 'sigkill')
   end
   t.eq({}, names, s.name .. ' outlived nvim (exit_timeout in its after/lsp file)')
 end

@@ -26,4 +26,7 @@ return {
   before_init = function()
     vim.fn.mkdir(log_dir, 'p')
   end,
+  -- quit while a project loads, roslyn ended but its BuildHost process kept running for good (N73):
+  -- on Windows stop them all at once (nvconf.lsp ends the whole process tree there)
+  exit_timeout = require('nvconf.core.platform').is_windows or nil,
 }

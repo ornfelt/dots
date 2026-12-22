@@ -322,8 +322,11 @@ function M.setup()
     group = group,
     callback = function()
       M.stop_starting()
+      -- nvim puts a start off with vim.schedule and still runs it while it closes, after every exit
+      -- handler: such a server kept running (N71)
+      vim.lsp.start = function() end ---@diagnostic disable-line: duplicate-set-field
     end,
-    desc = "LSP: stop the servers still starting, which nvim's exit handler leaves running (N50)",
+    desc = "LSP: stop the servers still starting, which nvim's exit handler leaves running (N50), and start no more",
   })
   require('nvconf.core.command').command('LspServers', function()
     log.echo(vim.list_extend({ 'LSP servers (' .. M.log_path() .. ')' }, M.status()))
