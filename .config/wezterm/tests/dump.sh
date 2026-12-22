@@ -7,10 +7,14 @@
 #   ./dump.sh                                      this config, dumps in a temp dir
 #   ./dump.sh ../../wezterm_bkp_2026-12-22/run.lua -o ~/baseline      another config
 #   ./dump.sh --config ../wezterm.lua -c ~/baseline      diff this config against a dump
+#   ./dump.sh -c ~/baseline -s options -s mouse    only the sections that start with these words
 #   ./dump.sh -b wecterm -v windows -o /tmp/d      one build, one variant
 #   ./dump.sh -t                                   only the times: load, cold and warm tick
 #   ./dump.sh -n -v linux                          print the commands instead of running them
 #   KEEP_WORK=1 ./dump.sh -v linux                 keep the temp dir with the logs
+#
+# -c leaves out the differences that are meant: the lines in <dump dir>/accepted.txt, each written
+# exactly as in a dump (old or new side), under a comment that says why.
 set -u
 
 RESET='\033[0m'; RED='\033[31m'; GREEN='\033[32m'; YELLOW='\033[33m'; CYAN='\033[36m'
@@ -32,7 +36,8 @@ declare -A BUILDS=(
     [wecterm]=${code_root_dir:-$HOME}/dev/c/WecTerm/build-rel/bin/wecterm
 )
 
-config= out= compare= only_build= only_variant= times= show_cmd=
+config= out= compare= only_build= only_variant= times= show_cmd= sections=()
+ACCEPTED_FILE=accepted.txt
 while [ $# -gt 0 ]; do
     case $1 in
         -h|--help) usage; exit 0 ;;
@@ -41,6 +46,7 @@ while [ $# -gt 0 ]; do
         -c|--compare) compare=$2; shift ;;
         -b|--build) only_build=${2,,}; shift ;;
         -v|--variant) only_variant=${2,,}; shift ;;
+        -s|--section) sections+=("$2"); shift ;;
         -t|--times) times=1 ;;
         -n|--show-cmd) show_cmd=1 ;;
         -*) die "Unknown option: $1 (see --help)" ;;
@@ -166,13 +172,27 @@ if [ -z "$only_variant" ] && [ -z "$compare" ] || [ -n "$times" ]; then
 fi
 [ -n "$show_cmd" ] && { warn "delete it when done: $work"; exit 0; }
 
+only_sections() { # <file>: its chosen sections, all of it when none was chosen
+    [ ${#sections[@]} -gt 0 ] || { cat "$1"; return; }
+    awk -v wanted="$(printf '%s\n' "${sections[@]}")" '
+        BEGIN { count = split(wanted, names, "\n") }
+        /^== / { on = 0; for (i = 1; i <= count; i++) if (names[i] != "" && index($0, "== " names[i]) == 1) on = 1 }
+        on' "$1"
+}
 if [ -n "$compare" ] && [ -z "$times" ]; then
+    grep -v '^#' "$compare/$ACCEPTED_FILE" 2>/dev/null | grep . > "$work/accepted"
     for file in "$out"/*.txt; do
         name=$(basename "$file")
-        if [ ! -f "$compare/$name" ]; then warn "$name: not in $compare"
-        elif diff -u --label "old/$name" --label "new/$name" "$compare/$name" "$file"; then ok "$name: same"
-        else failed=1; fi
+        [ -f "$compare/$name" ] || { warn "$name: not in $compare"; continue; }
+        differences=$(diff --unchanged-line-format= --old-line-format='-%L' --new-line-format='+%L' \
+            <(only_sections "$compare/$name") <(only_sections "$file") |
+            awk -v file="$work/accepted" '
+                BEGIN { while ((getline line < file) > 0) accepted[line] = 1 }
+                !(substr($0, 2) in accepted) && length($0) > 1')
+        if [ -z "$differences" ]; then ok "$name: same"
+        else warn "$name:"; echo "$differences"; failed=1; fi
     done
 fi
+[ -d "$work/out" ] && out= # deleted on the way out
 [ "$failed" = 0 ] && ok "done${out:+: $out}" || warn "something failed or differs"
 exit "$failed"

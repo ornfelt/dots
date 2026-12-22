@@ -23,6 +23,7 @@ M.callbacks = {} -- 'callback-<n>' -> function given to wezterm.action_callback
 M.now = FAKE_NOW
 M.parents = {} -- pid -> process info, for wezterm.procinfo.get_info_for_pid
 M.PID = 4242 -- what wezterm.procinfo.pid() returns
+M.HOSTNAME = 'host' -- wezterm.hostname(), and this PC in the tests' file:// URIs
 
 -- ---------------------------------------------------------------------------
 -- Text
@@ -143,7 +144,7 @@ function M.install(opts)
   end
   wezterm.format = format_segments
   wezterm.hostname = function()
-    return '<host>'
+    return M.HOSTNAME
   end
   wezterm.run_child_process = function(args)
     M.record('run', args)
@@ -353,7 +354,14 @@ function M.new_scene(spec)
     end,
     is_focused = true,
     get_selection_text_for_pane = spec.selection or '',
-  }, { 'perform_action', 'set_right_status', 'set_left_status', 'toast_notification', 'copy_to_clipboard', 'maximize' })
+  }, {
+    'perform_action',
+    'set_right_status',
+    'set_left_status',
+    'toast_notification',
+    'copy_to_clipboard',
+    'maximize',
+  })
   scene.pane = tabs[1]:active_pane()
   M.scene = scene
   return scene
