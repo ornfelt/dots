@@ -1,5 +1,6 @@
 # Custom status line for the GitHub Copilot CLI: model, effort and context use,
-# e.g. "claude-opus-5.5 · xhigh · ctx 40k/200k (20%)".
+# e.g. "claude-opus-5.5 · xhigh · 40k/200k (20%)" ("ctx 40k/200k (20%)" with
+# $SHOW_CTX_PREFIX on).
 # Linux equivalent: copilot-statusline.sh (same output).
 #
 # Not wired up by default. To use it, add to ~/.copilot/settings.json:
@@ -15,16 +16,22 @@
 # the footer items it repeats (footer.showModelEffort, footer.showContextWindow).
 #
 # Copilot passes the session status as JSON on stdin. Fields used:
-#   model.id, model.display_name   "<model id> · <effort>" when an effort is set
+#   model.id, model.display_name   "<model id> · <effort>" when an effort is set,
+#     plus " · 1M context" on the long context tier (left out here, as the
+#     context part already shows the window size)
 #   context_window.current_context_tokens, displayed_context_limit and
 #   current_context_used_percentage: the numbers behind the footer's "(20%)"
+
+# Put "ctx " before the context numbers
+$SHOW_CTX_PREFIX = $false
 
 # Windows PowerShell reads stdin in the OEM code page and would garble the
 # "·" in display_name; read and write UTF-8 instead
 $utf8 = New-Object System.Text.UTF8Encoding($false)
 [Console]::InputEncoding = $utf8
 [Console]::OutputEncoding = $utf8
-$SEPARATOR = " $([char]0x00B7) "
+$MIDDLE_DOT = [char]0x00B7
+$SEPARATOR = " $MIDDLE_DOT "
 
 $status = [Console]::In.ReadToEnd() | ConvertFrom-Json
 if (-not $status) { exit 0 }
@@ -41,13 +48,13 @@ function Format-Tokens([double]$count) {
 $modelId = [string]$status.model.id
 $displayName = [string]$status.model.display_name
 $model = if ($modelId) { $modelId } else { $displayName }
-$effort = ''
-if ($modelId -and $displayName.StartsWith($modelId) -and $displayName.Length -gt $modelId.Length) {
-    $effort = $displayName.Substring($modelId.Length) -replace '^[^A-Za-z0-9]+', ''
-}
-
 $parts = @($model)
-if ($effort) { $parts += $effort }
+if ($modelId -and $displayName.StartsWith($modelId)) {
+    foreach ($part in $displayName.Substring($modelId.Length).Split($MIDDLE_DOT)) {
+        $part = ($part -replace '^[^A-Za-z0-9]+', '').Trim()
+        if ($part -and $part -notmatch 'context$') { $parts += $part }
+    }
+}
 
 $context = $status.context_window
 if ($context) {
@@ -57,7 +64,8 @@ if ($context) {
     $percent = $context.current_context_used_percentage
     if ($null -eq $percent -and $tokens -and $limit) { $percent = 100 * $tokens / $limit }
     if ($null -ne $tokens -and $limit) {
-        $parts += [string]::Format($INVARIANT, 'ctx {0}/{1} ({2:0}%)', (Format-Tokens $tokens), (Format-Tokens $limit), $percent)
+        $prefix = if ($SHOW_CTX_PREFIX) { 'ctx ' } else { '' }
+        $parts += [string]::Format($INVARIANT, '{0}{1}/{2} ({3:0}%)', $prefix, (Format-Tokens $tokens), (Format-Tokens $limit), $percent)
     }
 }
 

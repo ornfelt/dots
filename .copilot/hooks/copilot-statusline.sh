@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Custom status line for the GitHub Copilot CLI: model, effort and context use,
-# e.g. "claude-opus-5.5 · xhigh · ctx 40k/200k (20%)".
+# e.g. "claude-opus-5.5 · xhigh · 40k/200k (20%)" ("ctx 40k/200k (20%)" with
+# SHOW_CTX_PREFIX on).
 # Windows equivalent: copilot-statusline.ps1 (same output).
 #
 # Not wired up by default. To use it, add to ~/.copilot/settings.json:
@@ -14,7 +15,9 @@
 # the footer items it repeats (footer.showModelEffort, footer.showContextWindow).
 #
 # Copilot passes the session status as JSON on stdin. Fields used:
-#   model.id, model.display_name   "<model id> · <effort>" when an effort is set
+#   model.id, model.display_name   "<model id> · <effort>" when an effort is set,
+#     plus " · 1M context" on the long context tier (left out here, as the
+#     context part already shows the window size)
 #   context_window.current_context_tokens, displayed_context_limit and
 #   current_context_used_percentage: the numbers behind the footer's "(20%)"
 # Needs jq, or python3 when jq is missing; prints nothing without either.
@@ -24,7 +27,11 @@ set -u
 # the "·" as two non-alphanumeric bytes, which is all it needs
 export LC_ALL=C
 
-SEPARATOR=" · "
+# Put "ctx " before the context numbers
+SHOW_CTX_PREFIX=false
+
+MIDDLE_DOT="·"
+SEPARATOR=" $MIDDLE_DOT "
 # Between the extracted fields; not whitespace, so empty fields survive `read`
 FIELD_SEP=$'\x1f'
 
@@ -81,19 +88,26 @@ format_tokens() {
 }
 
 model="${model_id:-$display_name}"
-effort=""
-if [ -n "$model_id" ] && [ "${display_name#"$model_id"}" != "$display_name" ]; then
-  effort="$(printf '%s' "${display_name#"$model_id"}" | sed 's/^[^[:alnum:]]*//')"
-fi
-
 line="$model"
-[ -z "$effort" ] || line="${line}${SEPARATOR}${effort}"
+suffix="${display_name#"$model_id"}"
+if [ -n "$model_id" ] && [ "$suffix" != "$display_name" ] && [ -n "$suffix" ]; then
+  IFS="$FIELD_SEP" read -r -a suffix_parts <<< "${suffix//"$MIDDLE_DOT"/$FIELD_SEP}"
+  for part in "${suffix_parts[@]}"; do
+    part="$(printf '%s' "$part" | sed 's/^[^[:alnum:]]*//; s/[[:space:]]*$//')"
+    case "$part" in
+      ''|*[Cc]ontext) ;;
+      *) line="${line}${SEPARATOR}${part}" ;;
+    esac
+  done
+fi
 
 if [ -n "$tokens" ] && [ -n "$limit" ] && [ "$(round "$limit")" -gt 0 ]; then
   if [ -z "$percent" ]; then
     percent=$(( (200 * $(round "$tokens") + $(round "$limit")) / (2 * $(round "$limit")) ))
   fi
-  line="${line}${SEPARATOR}ctx $(format_tokens "$tokens")/$(format_tokens "$limit") ($(round "$percent")%)"
+  prefix=""
+  [ "$SHOW_CTX_PREFIX" != true ] || prefix="ctx "
+  line="${line}${SEPARATOR}${prefix}$(format_tokens "$tokens")/$(format_tokens "$limit") ($(round "$percent")%)"
 fi
 
 printf '%s\n' "$line"
