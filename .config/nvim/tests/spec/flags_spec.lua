@@ -19,19 +19,16 @@ t.describe('flags', function()
     t.eq({ 'v', 'n', 'i' }, F.to_modes(F.mode.NVI))
     t.eq({ '', '!', 't' }, F.to_modes(F.mode.ALL))
   end)
-  t.it('reads the old mode strings back', function()
-    t.eq(F.mode.N, F.from_modes('n'))
-    t.eq(F.mode.NV, F.from_modes({ 'n', 'v' }))
-    t.eq(F.mode.NVO, F.from_modes(''))
-    t.eq(F.mode.IC, F.from_modes('!'))
-    t.eq(F.mode.NX, F.from_modes({ 'x', 'n' }))
-    t.raises(function()
-      F.from_modes('q')
-    end, 'unknown mode')
-  end)
-  t.it('round-trips every named combination', function()
+  t.it('maps every named combination in exactly its modes', function()
+    local LHS = '<Plug>nvconf_flags'
+    local letters = { N = 'n', X = 'x', S = 's', O = 'o', I = 'i', C = 'c', T = 't', L = 'l' }
     for name, mask in pairs(F.mode) do
-      t.eq(mask, F.from_modes(F.to_modes(mask)), name)
+      local modes = F.to_modes(mask)
+      vim.keymap.set(modes, LHS, '<Nop>')
+      for flag, letter in pairs(letters) do
+        t.eq(F.has(mask, F.mode[flag]), vim.fn.maparg(LHS, letter) ~= '', name .. ' in ' .. letter)
+      end
+      vim.keymap.del(modes, LHS)
     end
   end)
   t.it('names modes sorted for the export', function()

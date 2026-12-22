@@ -23,21 +23,6 @@ local IGNORE_DIRS = {
 
 local home = paths.strip_slash(paths.roots().home)
 
--- any case: on Windows a buffer may be c:/users/me/... while USERPROFILE says C:\Users\me
----@param a string
----@param b string
----@return boolean
-local function same(a, b)
-  return a ~= '' and a:lower() == b:lower()
-end
-
----@param path string
----@param dir string
----@return boolean
-local function under(path, dir)
-  return dir ~= '' and (path:lower() .. '/'):sub(1, #dir + 1) == (dir:lower() .. '/')
-end
-
 local sidecars = {}
 for _, rel in ipairs(HOME_SIDECARS) do
   local dir = paths.join(home, rel)
@@ -52,18 +37,18 @@ local function workspace_root(fname)
   local dir = paths.strip_slash(vim.fs.dirname(fname))
   -- inside a sidecar: stay there, never widen out to the home dir
   for _, side in ipairs(sidecars) do
-    if under(dir, side) then
+    if paths.under(dir, side) then
       return side
     end
   end
   local root = vim.fs.root(fname, ROOT_MARKERS)
   if root then
     root = paths.strip_slash(paths.normalize(root) --[[@as string]])
-    if not same(root, home) then
+    if not paths.same(root, home) then
       return root
     end
   end
-  if same(dir, home) then
+  if paths.same(dir, home) then
     -- an absent sidecar is still right: an empty workspace works like single-file mode, which is
     -- what a stray ~/foo.lua wants
     return sidecars[1] or paths.join(home, HOME_SIDECARS[1])

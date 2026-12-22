@@ -13,7 +13,7 @@ local M = {}
 local MAX_TITLE = 12
 local ELLIPSIS = '…'
 local MODIFIED = ' [+]'
-local NO_NAME, QUICKFIX = '[No Name]', '[Quickfix List]'
+local NO_NAME, QUICKFIX = require('nvconf.core.constants').NO_NAME, '[Quickfix List]'
 local HL_SEL, HL_TAB, HL_FILL = '%#TabLineSel#', '%#TabLine#', '%#TabLineFill#'
 local EXPR = "%!v:lua.require'nvconf.ui.tabline'.render()"
 

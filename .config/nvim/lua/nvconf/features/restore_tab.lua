@@ -8,7 +8,7 @@ local M = {}
 
 -- buffers that cannot be written: nothing to save first, :q does not stop for them
 local UNWRITABLE = { nofile = true, nowrite = true, terminal = true, prompt = true }
-local NO_NAME = '[No Name]'
+local NO_NAME = require('nvconf.core.constants').NO_NAME
 local MSG_UNSAVED = 'There are unsaved changes in: %s. Save first or use :q! manually.'
 local MSG_NOTHING = 'No closed tab to restore.'
 

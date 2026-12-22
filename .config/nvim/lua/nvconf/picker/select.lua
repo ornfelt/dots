@@ -16,13 +16,7 @@ function M.pick(items, opts)
       return it.text
     end,
   }, function(choice)
-    if choice then
-      opts.on_choice({ choice }, {
-        refresh = function(new_items)
-          M.pick(require('nvconf.picker').items(new_items), opts)
-        end,
-      })
-    end
+    require('nvconf.picker').deliver(M, opts, opts.on_choice, { choice })
   end)
 end
 

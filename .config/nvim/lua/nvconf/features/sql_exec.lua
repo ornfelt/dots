@@ -36,7 +36,7 @@ M.RUNNERS = {
     path = platform.is_windows and 'sql_exec/java/build.ps1' or 'sql_exec/java/build.sh',
     interpreter = function(path)
       if platform.is_windows then
-        return { 'powershell', '-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', path }
+        return vim.list_extend(vim.list_slice(platform.POWERSHELL_FILE), { path })
       end
       return { 'bash', path }
     end,
@@ -44,7 +44,7 @@ M.RUNNERS = {
   python = {
     path = 'sql_exec/py/main.py',
     interpreter = function(path)
-      return { 'python', path }
+      return { platform.PYTHON, path }
     end,
   },
   rust = { path = 'sql_exec/rust/sql_exec/target/release/sql_exec{exe}', debug = 'sql_exec/rust/sql_exec/target/debug/sql_exec{exe}' },

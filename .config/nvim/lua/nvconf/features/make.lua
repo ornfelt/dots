@@ -48,7 +48,7 @@ function M.run(makefile, target)
   local log = require('nvconf.core.log')
   local buf = buffers.scratch(OUTPUT_NAME:format(target), {})
   if running[buf] then
-    running[buf]:kill('sigterm')
+    platform.stop(running[buf])
   end
   local proc
   -- run in the Makefile's dir (not make -C, which adds "Entering directory" lines)

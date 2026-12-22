@@ -5,14 +5,13 @@
 --   <M-S>    the files of the last commits, newest first: Enter opens, <C-t> in a tab
 --   <M-C-s>  the working tree's changes: Enter opens, <C-t> in a tab, <C-d> diffs against HEAD
 local buffers = require('nvconf.core.buffers')
+local git = require('nvconf.core.git')
 local keymap = require('nvconf.core.keymap')
 local paths = require('nvconf.core.paths')
 local picker = require('nvconf.picker')
-local platform = require('nvconf.core.platform')
 
 local M = {}
 
-local GIT = require('nvconf.core.constants').GIT
 local RECENT_COMMITS = 100
 local RECENT_FILES = 30
 local COMMIT_MARK = '@@@'
@@ -29,12 +28,6 @@ local STATUS_WORDS = {
   { 'M', 'modified' },
 }
 local UNTRACKED = '??'
-
----@param args string[]
----@return string[]
-local function git(args)
-  return vim.list_extend(vim.list_slice(GIT), args)
-end
 
 ---The repo root of the cwd, or nil with a warning.
 ---@return string?
@@ -67,23 +60,19 @@ end
 ---@return { file: string, time: integer, date: string }[] in log order, repeats included
 function M.parse_log(out)
   local list, time, date = {}, 0, ''
-  local tokens = vim.split(out, '\0', { plain = true })
-  local i = 1
-  while i <= #tokens do
-    local tok = tokens[i]
-    i = i + 1
-    local head, rest = tok:match('^' .. COMMIT_MARK .. '([^\n]*)\n?(.*)$')
+  local next_field = git.fields(out)
+  for field in next_field do
+    local head, rest = field:match('^' .. COMMIT_MARK .. '([^\n]*)\n?(.*)$')
     if head then
       local t, d = head:match('^(%d+) (.*)$')
-      time, date, tok = tonumber(t) or 0, d or '', rest
+      time, date, field = tonumber(t) or 0, d or '', rest
     end
-    if tok ~= '' and tokens[i] then
-      local file = tokens[i]
-      i = i + 1
-      if tok:match('^[RC]') and tokens[i] then
-        file = tokens[i]
-        i = i + 1
-      end
+    -- a status, its file; R and C: the old name first
+    local file = field ~= '' and next_field()
+    if file and field:match('^[RC]') then
+      file = next_field() or file
+    end
+    if file then
       table.insert(list, { file = file, time = time, date = date })
     end
   end
@@ -97,8 +86,7 @@ end
 ---@param max_files? integer
 ---@return nvconf.GitFile[]?
 function M.recent(root, max_commits, max_files)
-  local cmd = git({ '-C', root, 'log', '-n', tostring(max_commits or RECENT_COMMITS), '-z', '--name-status', '--date=iso-strict', '--pretty=format:' .. COMMIT_MARK .. '%at %ad' })
-  local res = platform.run(cmd)
+  local res = git.run(root, { 'log', '-n', tostring(max_commits or RECENT_COMMITS), '-z', '--name-status', '--date=iso-strict', '--pretty=format:' .. COMMIT_MARK .. '%at %ad' })
   if not res.ok or res.stdout == '' then
     require('nvconf.core.log').warn('git log failed or returned no lines.')
     return nil
@@ -146,16 +134,13 @@ end
 ---@return { file: string, status: string }[]
 function M.parse_status(out)
   local list = {}
-  local tokens = vim.split(out, '\0', { plain = true })
-  local i = 1
-  while i <= #tokens do
-    local tok = tokens[i]
-    i = i + 1
-    if #tok > 3 then
-      local xy = tok:sub(1, 2)
-      table.insert(list, { file = tok:sub(4), status = xy })
+  local next_field = git.fields(out)
+  for field in next_field do
+    local xy, file = field:match('^(..) (.+)$')
+    if xy then
+      table.insert(list, { file = file, status = xy })
       if xy:match('[RC]') then
-        i = i + 1 -- the old name
+        next_field() -- the old name
       end
     end
   end
@@ -167,7 +152,7 @@ end
 ---@return nvconf.GitFile[]?
 function M.changed(root)
   local log = require('nvconf.core.log')
-  local res = platform.run(git({ '-C', root, 'status', '--porcelain=v1', '-z', '--untracked-files=all' }))
+  local res = git.run(root, { 'status', '--porcelain=v1', '-z', '--untracked-files=all' })
   if not res.ok then
     log.warn('git status failed.')
     return nil
@@ -230,12 +215,13 @@ local function items(root, files, right)
   return list
 end
 
-local RECENT_KEYS = picker.actions('recent git files', {
-  { '<C-t>', opener(paths.OPEN.TAB), desc = 'Open the file in a new tab' },
-})
+---@type nvconf.PickAction
+local OPEN_IN_TAB = { '<C-t>', opener(paths.OPEN.TAB), desc = 'Open the file in a new tab' }
+
+local RECENT_KEYS = picker.actions('recent git files', { OPEN_IN_TAB })
 
 local CHANGED_KEYS = picker.actions('changed git files', {
-  { '<C-t>', opener(paths.OPEN.TAB), desc = 'Open the file in a new tab' },
+  OPEN_IN_TAB,
   {
     '<C-d>',
     function(chosen)

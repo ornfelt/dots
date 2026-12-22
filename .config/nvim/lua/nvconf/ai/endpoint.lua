@@ -92,7 +92,7 @@ local LOOKUPS = {
     'python/udp route trick',
     nil,
     function()
-      return ipv4(platform.run({ 'python', '-c', PY_SCRIPT }).stdout)
+      return ipv4(platform.run({ platform.PYTHON, '-c', PY_SCRIPT }).stdout)
     end,
   },
 }

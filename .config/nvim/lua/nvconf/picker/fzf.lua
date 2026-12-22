@@ -27,10 +27,7 @@ end
 ---@param opts nvconf.PickOpts
 function M.pick(items, opts)
   local picker = require('nvconf.picker')
-  local by_text = picker.by_text(items)
-  local texts = vim.tbl_map(function(it)
-    return it.text
-  end, items)
+  local texts, items_of = picker.texts(items)
 
   local by_key, keys = {}, {}
   for _, a in ipairs(opts.actions or {}) do
@@ -63,17 +60,7 @@ function M.pick(items, opts)
         -- with --expect the first line is the key that ended fzf ('' for Enter)
         fn = by_key[table.remove(lines, 1) or ''] or opts.on_choice
       end
-      local list = {}
-      for _, text in ipairs(lines) do
-        table.insert(list, by_text[text])
-      end
-      if #list > 0 then
-        fn(list, {
-          refresh = function(new_items)
-            M.pick(picker.items(new_items), opts)
-          end,
-        })
-      end
+      picker.deliver(M, opts, fn, items_of(lines))
     end,
   })
 end

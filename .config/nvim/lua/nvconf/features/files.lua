@@ -10,7 +10,7 @@ local M = {}
 
 local FS_ROOT = platform.is_windows and 'C:/' or '/'
 local SEARCH_TITLE = 'Search in %s'
-local NO_NAME = '[No Name]'
+local NO_NAME = require('nvconf.core.constants').NO_NAME
 local CURRENT_TAB = '*'
 local TAB_LINE = '%s %d: (%s)' -- "* 3: (a.lua | b.lua)"
 local TAB_NUMBER = '^[* ] (%d+):'

@@ -6,9 +6,9 @@
 -- :MdOpen shows it in the browser. UseTsMdViewer picks the ts viewer, asked on every command.
 local au = require('nvconf.core.autocmd')
 local command = require('nvconf.core.command')
+local git = require('nvconf.core.git')
 local log = require('nvconf.core.log')
 local paths = require('nvconf.core.paths')
-local platform = require('nvconf.core.platform')
 local settings = require('nvconf.settings')
 
 local M = {}
@@ -128,14 +128,14 @@ function M.git_info(file)
   if not root then
     return nil
   end
-  local function git(...)
-    local res = platform.run(vim.list_extend({ 'git', '-C', root }, { ... }))
+  local function ask(...)
+    local res = git.run(root, { ... })
     return res.ok and vim.trim(res.stdout) or nil
   end
   return {
     git_root = root,
-    remote_url = M.strip_credentials(git('config', '--get', REMOTE) or ''),
-    branch = git('rev-parse', '--abbrev-ref', 'HEAD') or DEFAULT_BRANCH,
+    remote_url = M.strip_credentials(ask('config', '--get', REMOTE) or ''),
+    branch = ask('rev-parse', '--abbrev-ref', 'HEAD') or DEFAULT_BRANCH,
     relative_path = paths.under(file, root) or file,
     source_path = file,
   }

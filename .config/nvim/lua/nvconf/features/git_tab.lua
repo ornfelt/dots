@@ -12,13 +12,12 @@
 -- The repo is the buffer's (B72, I55), not the cwd's; names come unquoted (B77).
 local buffers = require('nvconf.core.buffers')
 local command = require('nvconf.core.command').command
+local git = require('nvconf.core.git')
 local log = require('nvconf.core.log')
 local paths = require('nvconf.core.paths')
-local platform = require('nvconf.core.platform')
 
 local M = {}
 
-local GIT = require('nvconf.core.constants').GIT
 -- the buffer variable a version buffer keeps its origin in
 M.BUF_VAR = 'nvconf_git'
 local DEFAULT_COMMITS = 300
@@ -50,21 +49,14 @@ local ORIGIN = 'origin'
 ---@field path string repo-relative, forward slashes
 ---@field ref? string set for a version buffer: the ref it shows
 
----@param args string[]
----@return string[]
-local function git(args)
-  return vim.list_extend(vim.list_slice(GIT), args)
-end
-
 ---@param root string
 ---@param args string[]
 ---@return nvconf.RunResult
 local function run(root, args)
-  local cmd = git(vim.list_extend({ '-C', root }, args))
   log.debug(function()
-    return '[git_tab] ' .. table.concat(cmd, ' ')
+    return '[git_tab] ' .. table.concat(git.cmd(args, root), ' ')
   end)
-  return platform.run(cmd)
+  return git.run(root, args)
 end
 
 ---Where a buffer's text lives in git: a version buffer's root, ref and path; a file's repo root
@@ -266,9 +258,7 @@ function M.files(root, ref)
     log.warn(('Failed to list files for ref %s: %s'):format(M.label(ref), vim.trim(res.stderr)))
     return {}
   end
-  return vim.tbl_filter(function(f)
-    return f ~= ''
-  end, vim.split(res.stdout, '\0', { plain = true }))
+  return vim.iter(git.fields(res.stdout)):totable()
 end
 
 ---Picks a file of a ref, then opens it.

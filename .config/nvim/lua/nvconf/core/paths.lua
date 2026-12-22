@@ -212,6 +212,15 @@ function M.code_root()
   return roots.code_root_dir or roots.home
 end
 
+local config_dir ---@type string?
+
+---The config dir (stdpath('config')), normalized.
+---@return string
+function M.config_dir()
+  config_dir = config_dir or M.normalize(vim.fn.stdpath('config')) --[[@as string]]
+  return config_dir
+end
+
 ---Forgets the cached roots (tests, or after changing an env var with :let $x = ...).
 function M.reset()
   roots_cache = nil
@@ -453,12 +462,12 @@ function M.read_lines(path)
   if not f then
     return nil, err
   end
-  local lines = {}
-  for line in f:lines() do
-    table.insert(lines, (line:gsub('\r$', '')))
-  end
+  local text, read_err = f:read('*a')
   f:close()
-  return lines
+  if not text then
+    return nil, read_err -- a dir opens on Linux, but cannot be read (N53)
+  end
+  return platform.split_lines(text)
 end
 
 ---Writes lines to a file through a temp file renamed over it: a reader never sees half a file.
@@ -481,6 +490,19 @@ function M.write_lines(path, lines)
     return false, rerr
   end
   return true
+end
+
+---Writes lines to a file unless it already holds exactly them. Returns whether it was written, and
+---the error of a failed write.
+---@param path string
+---@param lines string[]
+---@return boolean, string?
+function M.write_changed(path, lines)
+  local old = M.read_lines(path)
+  if old and vim.deep_equal(old, lines) then
+    return false
+  end
+  return M.write_lines(path, lines)
 end
 
 ---@type { drive: string, unc: string }[]?

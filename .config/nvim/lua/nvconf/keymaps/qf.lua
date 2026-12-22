@@ -5,7 +5,6 @@ local keymap = require('nvconf.core.keymap')
 
 local M = {}
 
-local CLIPBOARD = '+'
 local MSG_NONE = 'No diagnostics on this line.'
 
 ---Opens the quickfix window, or closes it when it is shown in this tab (<M-b>, R13).
@@ -50,7 +49,7 @@ function M.copy_diagnostics()
     end, list),
     '\n'
   )
-  vim.fn.setreg(CLIPBOARD, message)
+  require('nvconf.core.clipboard').set(message)
   log.debug('Copied to clipboard:\n' .. message)
 end
 

@@ -3,13 +3,13 @@
 -- the buffer's path, dir or name, write the paths of a line with forward slashes (<leader>wp) or
 -- expanded / collapsed through env vars (<leader>wo), and :ExpandPaths. Paths are read, built and
 -- escaped by core.paths.
+local clipboard = require('nvconf.core.clipboard')
 local F = require('nvconf.core.flags')
 local keymap = require('nvconf.core.keymap')
 local paths = require('nvconf.core.paths')
 
 local M = {}
 
-local CLIPBOARD = '+'
 -- a word of a line as the path keys see it: no blanks, no quotes
 local TOKEN = '[^%s\'"`]+'
 local URL_MARK = '://'
@@ -37,8 +37,6 @@ local GITHUB_REPO = '^(.-/[^/]+/[^/]+)'
 local OPEN_WAIT_MS = 1000
 local MSG = {
   NO_FILE = 'No file in current buffer',
-  COPIED = 'Copied to clipboard: %s',
-  EMPTY_CLIPBOARD = 'Clipboard is empty!',
   NOT_IN_REPO = 'Current file is not in a Git repository.',
   OPEN_FAILED = 'Cannot open %s: %s',
   UNSET = 'Environment variable %s not found.',
@@ -49,13 +47,6 @@ local MSG = {
 ---@param msg string
 local function warn(msg)
   require('nvconf.core.log').warn(msg)
-end
-
----Copies text to the clipboard and says so.
----@param text string
-local function copy(text)
-  vim.fn.setreg(CLIPBOARD, text)
-  require('nvconf.core.log').info(MSG.COPIED:format(text))
 end
 
 ---Calls fn(word) for every word of line (see TOKEN) and puts back what it returns.
@@ -188,7 +179,7 @@ function M.copy_path(placeholders)
   else
     path = path:match('^(.*/)') or path
   end
-  copy(path)
+  clipboard.copy(path)
 end
 
 ---<leader>_: the buffer's file name (without_extension: its last extension dropped).
@@ -200,7 +191,7 @@ function M.copy_name(without_extension)
     warn(MSG.NO_FILE)
     return
   end
-  copy(vim.fn.fnamemodify(name, without_extension and ':t:r' or ':t'))
+  clipboard.copy(vim.fn.fnamemodify(name, without_extension and ':t:r' or ':t'))
 end
 
 -- gf / gF ----------------------------------------------------------------------------------------
@@ -267,15 +258,9 @@ end
 ---gf (the WORD under the cursor) / gF (the clipboard): open the path in a new tab.
 ---@param from_clipboard? boolean
 function M.open_under_cursor(from_clipboard)
-  local text
-  if from_clipboard then
-    text = vim.fn.getreg(CLIPBOARD)
-    if vim.trim(text) == '' then
-      warn(MSG.EMPTY_CLIPBOARD)
-      return
-    end
-  else
-    text = vim.fn.expand('<cWORD>')
+  local text = from_clipboard and clipboard.get({ trim = true }) or not from_clipboard and vim.fn.expand('<cWORD>')
+  if not text then
+    return
   end
   local target, err = M.parse_target(text)
   require('nvconf.core.log').debug(function()

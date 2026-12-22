@@ -149,7 +149,7 @@ local function run_git(buf)
   if not vim.api.nvim_buf_is_valid(buf) then
     return
   end
-  local platform = require('nvconf.core.platform')
+  local git_core, platform = require('nvconf.core.git'), require('nvconf.core.platform')
   local name = vim.api.nvim_buf_get_name(buf)
   local is_file = name ~= '' and vim.bo[buf].buftype == '' and vim.fn.filereadable(name) == 1
   local dir = is_file and vim.fs.dirname(name) or vim.fn.getcwd()
@@ -166,7 +166,7 @@ local function run_git(buf)
     end
   end
   if wanted.branch then
-    platform.run_async({ 'git', '-C', dir, 'branch', '--show-current' }, {}, function(res)
+    platform.run_async(git_core.cmd({ 'branch', '--show-current' }, dir), {}, function(res)
       done('branch', res.ok and vim.trim(res.stdout) or nil)
     end)
   end
@@ -174,7 +174,7 @@ local function run_git(buf)
     if not is_file then
       info.diff = nil
     else
-      platform.run_async({ 'git', '-C', dir, '--no-pager', 'diff', '--no-color', '--no-ext-diff', '-U0', '--', vim.fs.basename(name) }, {}, function(res)
+      platform.run_async(git_core.cmd({ '--no-pager', 'diff', '--no-color', '--no-ext-diff', '-U0', '--', vim.fs.basename(name) }, dir), {}, function(res)
         done('diff', res.ok and M.parse_diff(res.stdout) or nil)
       end)
     end

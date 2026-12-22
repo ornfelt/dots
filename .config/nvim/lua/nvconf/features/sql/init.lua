@@ -216,9 +216,7 @@ function M.setup()
     servers.sqlmini_switch(args.args)
   end, {
     nargs = 1,
-    complete = function()
-      return servers.SQLMINI_PRESETS
-    end,
+    complete = servers.SQLMINI_PRESETS,
     desc = 'Switch SqlMiniLsp to a preset: 1 mssql, 2 mysql, 3 sqlite',
   })
   command('SqlMiniDump', servers.sqlmini_dump, { desc = "Show SqlMiniLsp's schema dump in a split" })

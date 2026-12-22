@@ -7,6 +7,7 @@
 --   })
 --
 -- Every autocmd needs a group and a desc, and is registered (core.registry).
+local constants = require('nvconf.core.constants')
 local flags = require('nvconf.core.flags')
 local registry = require('nvconf.core.registry')
 
@@ -26,6 +27,7 @@ local PASS_THROUGH = { 'group', 'pattern', 'buffer', 'callback', 'command', 'onc
 ---@field nested? boolean
 ---@field os? integer flags.os gate
 ---@field category? string
+---@field _level? integer internal: frames up to the defining call (a helper that creates one for its caller)
 
 ---@type table<string, boolean>
 local registered = {}
@@ -56,23 +58,14 @@ end
 ---@return integer?
 function M.autocmd(events, opts)
   assert(type(opts) == 'table' and opts.group and opts.desc, 'autocmd: group and desc are required')
-  local file, line = registry.caller(CALLER_LEVEL)
+  local file, line = registry.caller(opts._level or CALLER_LEVEL)
   local key = key_of(events, opts)
   -- once per place and events / pattern: one line may make several (the plugin manager's
   -- CmdUndefined trigger per plugin), and the same one again (a buffer's) is one entry
   local id = ('%s:%d %s'):format(file, line, key)
   if not registered[id] then
     registered[id] = true
-    registry.add({
-      kind = 'autocmd',
-      key = key,
-      desc = opts.desc,
-      scope = opts.buffer and 'buffer' or 'global',
-      file = file,
-      line = line,
-      category = opts.category,
-      gate = opts.os and ('os:' .. flags.os_names(opts.os)) or nil,
-    })
+    registry.define({ kind = 'autocmd', key = key, scope = opts.buffer and 'buffer' or 'global', file = file, line = line }, opts)
   end
   if not flags.os_allows(opts.os) then
     return nil
@@ -82,6 +75,22 @@ function M.autocmd(events, opts)
     aopts[k] = opts[k]
   end
   return vim.api.nvim_create_autocmd(events, aopts)
+end
+
+---Runs fn once, a moment after startup (constants.AFTER_STARTUP_MS after VimEnter): work no one
+---waits for, such as writing a log or the keymap export.
+---@param fn fun()
+---@param opts { group: integer|string, desc: string }
+function M.after_startup(fn, opts)
+  M.autocmd('VimEnter', {
+    group = opts.group,
+    once = true,
+    callback = function()
+      vim.defer_fn(fn, constants.AFTER_STARTUP_MS)
+    end,
+    desc = opts.desc,
+    _level = CALLER_LEVEL + 1,
+  })
 end
 
 ---Runs the autocmds of an event (nvim_exec_autocmds).

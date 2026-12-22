@@ -9,6 +9,11 @@ local M = {}
 
 local DEFAULT_TIMEOUT_MS = 10000
 
+-- the user's scripts run with this (a venv's python first on PATH counts)
+M.PYTHON = 'python'
+-- Windows PowerShell running a script file, whatever the execution policy: the file comes next
+M.POWERSHELL_FILE = { 'powershell', '-NoProfile', '-ExecutionPolicy', 'Bypass', '-File' }
+
 M.is_windows = vim.fn.has('win32') == 1
 M.is_mac = vim.fn.has('mac') == 1
 M.is_linux = not M.is_windows and not M.is_mac
@@ -54,6 +59,12 @@ end
 ---@return boolean
 function M.executable(name)
   return vim.fn.executable(name) == 1
+end
+
+---Asks a program started with run_async() to end (on Windows it is ended).
+---@param proc vim.SystemObj
+function M.stop(proc)
+  proc:kill('sigterm')
 end
 
 ---@class nvconf.RunOpts

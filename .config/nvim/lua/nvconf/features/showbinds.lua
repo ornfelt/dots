@@ -4,6 +4,7 @@
 -- copied to the clipboard. The lines are the keymap export's (nvconf.core.registry), read from
 -- memory, so they are always current and need no file (B103: the old list's absence was a Lua
 -- error).
+local clipboard = require('nvconf.core.clipboard')
 local command = require('nvconf.core.command')
 local keymap = require('nvconf.core.keymap')
 local picker = require('nvconf.picker')
@@ -15,8 +16,6 @@ local HEADING = '^##%s*(.+)$'
 local MAX_LINE = 160
 local ELLIPSIS = '...'
 local CATEGORY_TITLE = 'Category'
-local MSG_COPIED = 'Copied to clipboard: %s'
-local CLIPBOARD = '+'
 
 ---Categories and their lines from text in nvim.txt's format: lines before the first '## ' and
 ---lines starting with '#' are skipped, long lines cut to MAX_LINE.
@@ -46,12 +45,6 @@ function M.categories()
   return M.parse(registry.export_lines())
 end
 
----@param line string
-local function copy(line)
-  vim.fn.setreg(CLIPBOARD, line)
-  require('nvconf.core.log').info(MSG_COPIED:format(line))
-end
-
 ---Picks a line of a category (lines: its lines) and copies it.
 ---@param name string
 ---@param lines string[]
@@ -60,7 +53,7 @@ local function pick_line(name, lines)
     title = name,
     command = true,
     on_choice = function(items)
-      copy(items[1].text)
+      clipboard.copy(items[1].text)
     end,
   })
 end
@@ -99,9 +92,7 @@ function M.setup()
   end, {
     nargs = '?',
     complete = function(lead)
-      local names = vim.tbl_filter(function(n)
-        return vim.startswith(n:lower(), lead:lower())
-      end, vim.tbl_keys(M.categories()))
+      local names = command.matching(vim.tbl_keys(M.categories()), lead)
       table.sort(names)
       return names
     end,

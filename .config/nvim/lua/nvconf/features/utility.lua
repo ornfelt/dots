@@ -2,6 +2,7 @@
 -- lines otherwise), run the command written on the line or in the selection (<leader>,), count
 -- the characters of a word or the selection (<leader>cc), copy the command / search history to the
 -- clipboard (:CopyHist).
+local clipboard = require('nvconf.core.clipboard')
 local command = require('nvconf.core.command').command
 local flags = require('nvconf.core.flags')
 local keymap = require('nvconf.core.keymap')
@@ -9,7 +10,6 @@ local log = require('nvconf.core.log')
 
 local M = {}
 
-local CLIPBOARD = '+'
 -- a leading comment marker <leader>, removes: #, /, //, --, and mixes such as #--
 local COMMENT_PREFIX = '^%s*([#/]?/?%-?%-?)'
 local HISTORY_DEFAULT_COUNT = 50
@@ -20,7 +20,6 @@ local HISTORIES = { ':', '/', '=', '@', '>' }
 local HISTORY_NAMES = { 'cmd', 'search', 'expr', 'input', 'debug', ':', '/', '=', '@', '>' }
 
 local MSG_CALC_ERROR = 'E15: Invalid expression: %s'
-local MSG_COPIED = 'Copied to clipboard: %s'
 local MSG_COUNT = 'Character count: %d'
 local MSG_COUNT_BYTES = 'Character count: %d (%d bytes)'
 local MSG_HISTORY_COPIED = 'Copied %d history items to clipboard'
@@ -96,8 +95,7 @@ function M.run_line()
   local text = selected_text() or vim.api.nvim_get_current_line()
   text = text:gsub(COMMENT_PREFIX, ''):gsub('^%s+', '')
   if require('nvconf.settings').get('DebugPrint') then
-    vim.fn.setreg(CLIPBOARD, text)
-    log.info(MSG_COPIED:format(text))
+    clipboard.copy(text)
     return
   end
   local ok, err = pcall(vim.cmd, text)
@@ -139,7 +137,7 @@ function M.copy_history(opts)
     log.info(MSG_NO_HISTORY)
     return
   end
-  vim.fn.setreg(CLIPBOARD, table.concat(lines, '\n'))
+  clipboard.set(table.concat(lines, '\n'))
   log.info(MSG_HISTORY_COPIED:format(#lines))
 end
 
@@ -151,11 +149,7 @@ function M.setup()
   keymap.map('<leader>cc', M.count, { mode = flags.mode.NX, desc = 'Count the characters of the word under the cursor (or the selection)' })
   command('CopyHist', M.copy_history, {
     nargs = '*',
-    complete = function(lead)
-      return vim.tbl_filter(function(name)
-        return vim.startswith(name, lead)
-      end, HISTORY_NAMES)
-    end,
+    complete = HISTORY_NAMES,
     desc = 'Copy the last N history entries (default 50, every history) to the clipboard: [N] [type]',
   })
 end

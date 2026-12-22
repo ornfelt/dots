@@ -91,11 +91,7 @@ function M.pick(items, opts)
     actions.close(bufnr)
     if #list > 0 then
       picker.after_close(function()
-        fn(list, {
-          refresh = function(new_items)
-            M.pick(picker.items(new_items), opts)
-          end,
-        })
+        picker.deliver(M, opts, fn, list)
       end)
     end
   end

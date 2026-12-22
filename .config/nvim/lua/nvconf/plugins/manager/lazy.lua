@@ -54,7 +54,7 @@ local function bootstrap()
   local root = vim.fs.joinpath(vim.fn.stdpath('data'), ROOT_DIR)
   local path = vim.fs.joinpath(root, 'lazy.nvim')
   if not vim.uv.fs_stat(path) then
-    local res = platform.run({ 'git', 'clone', '--filter=blob:none', '--branch=' .. BRANCH, REPO, path }, { timeout = CLONE_TIMEOUT_MS })
+    local res = platform.run({ require('nvconf.core.git').PROGRAM, 'clone', '--filter=blob:none', '--branch=' .. BRANCH, REPO, path }, { timeout = CLONE_TIMEOUT_MS })
     if not res.ok then
       log.error('lazy.nvim: cloning ' .. REPO .. ' failed: ' .. res.stderr)
       return nil

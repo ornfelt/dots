@@ -266,18 +266,6 @@ function M.expand(body)
   vim.snippet.expand(type(body) == 'function' and body() or body --[[@as string]])
 end
 
----The group of a filetype (nil when it has none).
----@param filetype string
----@return nvconf.SnippetGroup?
-function M.group_of(filetype)
-  for _, g in ipairs(M.GROUPS) do
-    if vim.tbl_contains(g.filetypes, filetype) then
-      return g
-    end
-  end
-  return nil
-end
-
 function M.setup()
   for _, g in ipairs(M.GROUPS) do
     local defs = {}

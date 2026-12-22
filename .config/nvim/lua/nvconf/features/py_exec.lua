@@ -17,7 +17,6 @@ local settings = require('nvconf.settings')
 local M = {}
 
 local SCRIPTS = 'dev/py/my_py/scripts' -- under $code_root_dir
-local PYTHON = 'python'
 local SETTING = 'PythonExecCommand'
 -- a first line holding this (spaces removed, any case) picks the per-file model script
 local MODEL_LINE = '--model:'
@@ -71,7 +70,7 @@ function M.type_command()
   if not save() then
     return
   end
-  local cmd = '!' .. PYTHON .. ' ' .. paths.shell(M.scripts_dir() .. '/', true)
+  local cmd = '!' .. platform.PYTHON .. ' ' .. paths.shell(M.scripts_dir() .. '/', true)
   local keys = ':' .. cmd
   if not keymap.VISUAL_MODES[vim.fn.mode()] then
     -- the file and the line after the cursor; back over them by characters, not bytes (B97)
@@ -99,7 +98,7 @@ function M.exec()
   -- the old message's form: the file quoted, then the line(s)
   log.debug(('args: "%s" %s'):format(args[1], table.concat(args, ' ', 2)))
   vim.api.nvim_echo({ { MSG_RUNNING:format(name) } }, false, {})
-  platform.run_async(vim.list_extend({ PYTHON, script }, args), {}, function(res)
+  platform.run_async(vim.list_extend({ platform.PYTHON, script }, args), {}, function(res)
     local lines = res.lines
     if not res.ok then
       vim.list_extend(lines, platform.split_lines(res.stderr))

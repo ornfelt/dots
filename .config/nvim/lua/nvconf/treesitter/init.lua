@@ -130,9 +130,7 @@ function M.setup()
   end, {
     bang = true,
     nargs = '?',
-    complete = function()
-      return META_ARGS
-    end,
+    complete = META_ARGS,
     desc = "Copy the buffer with long function bodies replaced by '...'; ! keeps comments, json / meta / metadata adds a JSON header",
   })
   command.command('FindCustomTypes', function(args)

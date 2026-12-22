@@ -222,7 +222,7 @@ function M.run(opts)
   table.sort(decl_list, function(a, b)
     return a.row < b.row
   end)
-  vim.list_extend(out, { '', 'File: ' .. (fname ~= '' and fname or '[No Name]'), '' })
+  vim.list_extend(out, { '', 'File: ' .. (fname ~= '' and fname or require('nvconf.core.constants').NO_NAME), '' })
   vim.list_extend(out, { ('>> Custom Type Declarations (%d)'):format(#decl_list), RULE })
   for _, d in ipairs(decl_list) do
     table.insert(out, ('  %-38s [%s]  line %d, col %d'):format(d.name, d.kind, d.row + 1, d.col + 1))

@@ -11,6 +11,7 @@
 -- file, the newest kept, in the old format ("YYYY-MM-DD HH:MM:SS  /path/file.lua") so
 -- nvim_lua_usage_report.py still reads it. Off with the LoadLog setting.
 local constants = require('nvconf.core.constants')
+local paths = require('nvconf.core.paths')
 
 local M = {}
 
@@ -25,10 +26,6 @@ local DEBUG_SETTING = 'DebugPrint'
 ---@type table<string, integer> path -> os.time() of its load, this session
 local loaded = {}
 local dirty = false
-local config_dir ---@type string? normalized, with a trailing slash
-local fold = vim.fn.has('win32') == 1 and string.lower or function(s)
-  return s
-end
 
 ---@param msg string
 ---@param level integer
@@ -74,26 +71,17 @@ function M.debug(msg)
   end
 end
 
----@param path string
----@return string
-local function normalize(path)
-  return (vim.trim(path):gsub('^@', ''):gsub('\\', '/'):gsub('/+', '/'))
-end
-
----@return string
-local function config_prefix()
-  if not config_dir then
-    config_dir = normalize(vim.fn.stdpath('config')) .. '/'
-  end
-  return config_dir
+---Shows lines in the message area (:messages keeps them): a listing a command asked for.
+---@param lines string[]
+function M.echo(lines)
+  vim.api.nvim_echo({ { table.concat(lines, '\n') } }, true, {})
 end
 
 ---Records that a file of the config ran. Files outside the config dir are ignored.
----@param path string
+---@param path string a file name, or a chunk's source ('@' in front)
 function M.loaded(path)
-  path = normalize(path)
-  local prefix = config_prefix()
-  if fold(path:sub(1, #prefix)) == fold(prefix) and not loaded[path] then
+  path = paths.normalize((vim.trim(path):gsub('^@', ''))) --[[@as string]]
+  if not loaded[path] and paths.under(path, paths.config_dir()) then
     loaded[path] = os.time()
     dirty = true
   end
@@ -114,16 +102,12 @@ end
 ---@return string[]
 local function merged_lines(path)
   local lines, index = {}, {}
-  local f = io.open(path, 'r')
-  if f then
-    for line in f:lines() do
-      local p = line:match(PATH_IN_LINE)
-      if p and not index[p] then
-        table.insert(lines, line)
-        index[p] = #lines
-      end
+  for _, line in ipairs(paths.read_lines(path) or {}) do
+    local p = line:match(PATH_IN_LINE)
+    if p and not index[p] then
+      table.insert(lines, line)
+      index[p] = #lines
     end
-    f:close()
   end
   for p, t in vim.spairs(loaded) do
     local line = LINE_FORMAT:format(os.date(TIME_FORMAT, t), p)
@@ -137,26 +121,15 @@ local function merged_lines(path)
   return lines
 end
 
----Writes the load log if a file ran since the last write and the LoadLog setting is on: a
----temp file renamed over the log, so a reader never sees half a file.
+---Writes the load log if a file ran since the last write and the LoadLog setting is on.
 function M.flush()
   if not dirty or not require('nvconf.settings').get(LOG_SETTING) then
     return
   end
   local path = M.log_path()
-  vim.fn.mkdir(vim.fs.dirname(path), 'p')
-  local tmp = ('%s.%d.tmp'):format(path, vim.uv.os_getpid())
-  local f, err = io.open(tmp, 'w')
-  if not f then
-    M.error('load log: cannot write ' .. tmp .. ': ' .. tostring(err))
-    return
-  end
-  f:write(table.concat(merged_lines(path), '\n') .. '\n')
-  f:close()
-  local ok, rerr = vim.uv.fs_rename(tmp, path)
+  local ok, err = paths.write_lines(path, merged_lines(path))
   if not ok then
-    os.remove(tmp)
-    M.error('load log: cannot replace ' .. path .. ': ' .. tostring(rerr))
+    M.error('load log: cannot write ' .. path .. ': ' .. tostring(err))
     return
   end
   dirty = false
@@ -168,7 +141,7 @@ function M.start(already)
   for _, p in ipairs(already) do
     M.loaded(p)
   end
-  local lua_dir = config_prefix() .. 'lua/'
+  local lua_dir = paths.join(paths.config_dir(), 'lua') .. '/'
   local tops = {}
   for name in vim.fs.dir(lua_dir) do
     tops[(name:gsub('%.lua$', ''))] = true
@@ -208,14 +181,7 @@ function M.setup_autocmds()
     end,
     desc = 'Load log: note a config file nvim sourced',
   })
-  au.autocmd('VimEnter', {
-    group = group,
-    once = true,
-    callback = function()
-      vim.defer_fn(M.flush, constants.AFTER_STARTUP_MS)
-    end,
-    desc = 'Load log: write it after startup',
-  })
+  au.after_startup(M.flush, { group = group, desc = 'Load log: write it after startup' })
   au.autocmd('VimLeavePre', {
     group = group,
     callback = M.flush,

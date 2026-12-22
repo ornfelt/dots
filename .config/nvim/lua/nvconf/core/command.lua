@@ -2,7 +2,7 @@
 --
 --   local command = require('nvconf.core.command').command
 --   command('DiffTab', diff_tab, { desc = 'Diff this file with another open one' })
---   command('SqlMiniSwitch', switch, { nargs = 1, complete = complete_envs, desc = '...' })
+--   command('SqlMiniSwitch', switch, { nargs = 1, complete = { '1', '2', '3' }, desc = '...' })
 --   command('Fmt', format, { buffer = ev.buf, desc = '...' })           -- buffer-local
 --
 -- Every command is registered (core.registry), also when its gate (os / when, as for maps) is
@@ -29,7 +29,7 @@ local CALLER_LEVEL = 2 -- registry.caller() -> command() -> the defining call
 ---@field bang? boolean
 ---@field bar? boolean
 ---@field register? boolean
----@field complete? string|function
+---@field complete? string|function|string[] a list: its entries that start with what is typed, any case
 ---@field addr? string
 ---@field keepscript? boolean
 ---@field preview? function
@@ -37,7 +37,6 @@ local CALLER_LEVEL = 2 -- registry.caller() -> command() -> the defining call
 
 ---@type table<string, boolean>
 local registered = {}
-
 
 ---Creates a user command. Returns whether it was created (false: its gate is off).
 ---@param name string
@@ -51,17 +50,7 @@ function M.command(name, fn, opts)
   local id = ('%s:%d:%s'):format(file, line, name)
   if not registered[id] then
     registered[id] = true
-    registry.add({
-      kind = 'command',
-      key = name,
-      desc = opts.desc,
-      scope = buffer and 'buffer' or 'global',
-      file = file,
-      line = line,
-      category = opts.category,
-      gate = opts.os and ('os:' .. flags.os_names(opts.os)) or nil,
-      hidden = opts.hidden,
-    })
+    registry.define({ kind = 'command', key = name, scope = buffer and 'buffer' or 'global', file = file, line = line }, opts)
   end
   if not (flags.os_allows(opts.os) and require('nvconf.settings').holds(opts.when)) then
     return false
@@ -70,12 +59,29 @@ function M.command(name, fn, opts)
   for _, k in ipairs(PASS_THROUGH) do
     copts[k] = opts[k]
   end
+  local list = opts.complete
+  if type(list) == 'table' then
+    -- nvim shows a function's answer as it is: filtering it is the function's job (N51)
+    copts.complete = function(lead)
+      return M.matching(list, lead)
+    end
+  end
   if buffer then
     vim.api.nvim_buf_create_user_command(buffer == true and 0 or buffer --[[@as integer]], name, fn, copts)
   else
     vim.api.nvim_create_user_command(name, fn, copts)
   end
   return true
+end
+
+---The candidates that start with what is typed so far, any case: a `complete` function's answer.
+---@param candidates string[]
+---@param lead string
+---@return string[]
+function M.matching(candidates, lead)
+  return vim.tbl_filter(function(c)
+    return vim.startswith(c:lower(), lead:lower())
+  end, candidates)
 end
 
 ---Deletes a user command (buffer-local with buffer).

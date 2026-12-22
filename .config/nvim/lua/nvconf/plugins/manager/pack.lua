@@ -8,6 +8,7 @@
 --
 -- Commands: :VimPackStatus, :VimPackCleanInactive, :VimPackLog.
 local log = require('nvconf.core.log')
+local paths = require('nvconf.core.paths')
 
 local M = {}
 
@@ -104,7 +105,7 @@ local function status()
   end
   local lines, missing = {}, {}
   local installed = on_disk()
-  table.insert(lines, ('vim.pack manages %d plugins (lock file: %s)'):format(#installed, vim.fs.joinpath(vim.fn.stdpath('config'), LOCK_FILE)))
+  table.insert(lines, ('vim.pack manages %d plugins (lock file: %s)'):format(#installed, paths.join(paths.config_dir(), LOCK_FILE)))
   table.insert(lines, string.rep('-', RULE_WIDTH))
   for _, p in ipairs(installed) do
     local s = state[p.spec.name]
@@ -119,7 +120,7 @@ local function status()
     table.insert(lines, string.rep('-', RULE_WIDTH))
     table.insert(lines, 'Loaded at startup but not on the runtimepath: ' .. table.concat(missing, ', '))
   end
-  vim.api.nvim_echo({ { table.concat(lines, '\n') } }, true, {})
+  log.echo(lines)
 end
 
 local function clean_inactive()
@@ -148,7 +149,7 @@ local function open_log()
     log.warn('vim.pack: no log at ' .. path)
     return
   end
-  vim.cmd.edit(require('nvconf.core.paths').ex(path))
+  paths.open(path)
 end
 
 function M.commands()

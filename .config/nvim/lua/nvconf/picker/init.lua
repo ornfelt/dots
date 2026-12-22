@@ -95,18 +95,37 @@ function M.items(items)
   return out
 end
 
----Each item's text -> the item (fzf and fzf-lua hand back the text); the first of a repeated text
----wins.
+---The items' texts for fzf and fzf-lua, and the way back from the texts they return to the items
+---(the first item of a repeated text).
 ---@param items nvconf.PickItem[]
----@return table<string, nvconf.PickItem>
-function M.by_text(items)
-  local map = {}
-  for _, it in ipairs(items) do
-    if map[it.text] == nil then
-      map[it.text] = it
-    end
+---@return string[] texts, fun(chosen: string[]?): nvconf.PickItem[] items_of
+function M.texts(items)
+  local texts, by_text = {}, {}
+  for i, it in ipairs(items) do
+    texts[i] = it.text
+    by_text[it.text] = by_text[it.text] or it
   end
-  return map
+  return texts, function(chosen)
+    return vim.tbl_map(function(text)
+      return by_text[text]
+    end, chosen or {})
+  end
+end
+
+---Hands the chosen items to a picker's function; nothing when there are none. ctx.refresh() opens
+---the adapter's list again with new items.
+---@param adapter { pick: fun(items: nvconf.PickItem[], opts: nvconf.PickOpts) }
+---@param opts nvconf.PickOpts
+---@param fn fun(items: nvconf.PickItem[], ctx: nvconf.PickContext)
+---@param chosen nvconf.PickItem[]
+function M.deliver(adapter, opts, fn, chosen)
+  if #chosen > 0 then
+    fn(chosen, {
+      refresh = function(new_items)
+        adapter.pick(M.items(new_items), opts)
+      end,
+    })
+  end
 end
 
 ---A vim key in fzf's notation (fzf's --expect, fzf-lua's actions): <C-t> -> ctrl-t, <M-x> ->

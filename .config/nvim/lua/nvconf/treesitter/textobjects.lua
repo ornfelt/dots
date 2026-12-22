@@ -99,10 +99,7 @@ end
 ---@param first integer
 ---@param last integer
 function M.select_lines(first, last)
-  local mode = vim.api.nvim_get_mode().mode
-  if mode:find('^[vV\22]') then
-    vim.cmd('normal! \27')
-  end
+  require('nvconf.core.keymap').exit_visual()
   -- {n}G jumps without a count trick: V0j selected two lines for a one-line range (B29)
   vim.cmd(('normal! %dGV%dG'):format(first + 1, last + 1))
 end

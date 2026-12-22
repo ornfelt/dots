@@ -27,15 +27,8 @@ function M.substitute_in_lines()
   type_command((':%d,%ds%s'):format(first, last, SEP))
 end
 
----The pattern for text as it is: very nomagic (\V), so only \ and the separator are escaped (B98:
----regex characters acted and a , ended the pattern); line breaks become \n.
----@param text string
----@return string
-function M.literal_pattern(text)
-  return '\\V' .. vim.fn.escape(text, '\\' .. SEP):gsub('\n', '\\n')
-end
-
----`:%s,<selection>,` for the selected text, trimmed: type the replacement (and ,flags).
+---`:%s,<selection>,` for the selected text, trimmed and taken literally (B98: regex characters
+---acted and a , ended the pattern): type the replacement (and ,flags).
 function M.replace_selection()
   -- read off the buffer: yanking would overwrite a register
   local lines = keymap.selection()
@@ -44,7 +37,8 @@ function M.replace_selection()
     return
   end
   local text = table.concat(lines, '\n')
-  type_command((':%%s%s%s%s'):format(SEP, M.literal_pattern(vim.trim(text)), SEP))
+  local pattern = require('nvconf.keymaps.search').literal_pattern(vim.trim(text), SEP)
+  type_command((':%%s%s%s%s'):format(SEP, pattern, SEP))
 end
 
 function M.setup()

@@ -9,7 +9,7 @@
 --   grep.run('setqflist', grep.SCOPES.git)          -- no prompt: true when something was found
 --   grep.search(grep.SCOPES.cwd_ext)                -- the prompt, as the keys do
 local backends = require('nvconf.grep.backends')
-local constants = require('nvconf.core.constants')
+local git = require('nvconf.core.git')
 local flags = require('nvconf.core.flags')
 local keymap = require('nvconf.core.keymap')
 local paths = require('nvconf.core.paths')
@@ -163,7 +163,7 @@ local function run_vimgrep(pattern, scope, target)
   local log = require('nvconf.core.log')
   local files
   if target.repo then
-    local res = platform.run(vim.list_extend(vim.list_slice(constants.GIT), backends.ls_files_args(scope)), { cwd = target.root, timeout = TIMEOUT_MS })
+    local res = git.run(target.root, backends.ls_files_args(scope), { timeout = TIMEOUT_MS })
     if not res.ok then
       log.error('git ls-files: ' .. vim.trim(res.stderr))
       return false
@@ -182,7 +182,7 @@ local function run_vimgrep(pattern, scope, target)
   log.debug(cmd)
   local ok, err = pcall(vim.cmd, cmd)
   if not ok then
-    log.warn(tostring(err):match('E%d+:[^\n]*') or tostring(err))
+    log.warn((log.vim_message(err):match('^[^\n]*')))
     return false
   end
   return true

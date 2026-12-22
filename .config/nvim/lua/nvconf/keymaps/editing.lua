@@ -71,7 +71,7 @@ function M.setup()
     -- line too (B54, N26)
     { '<leader>p', 'P', mode = F.mode.X, desc = 'Replace the selection with the register, which keeps its text' },
     -- the start of <leader>db / df / dc / di / dw on purpose (B53: the user's choice, R19)
-    { '<leader>d', '"_d', prefix = true, desc = 'Delete into the void register (an operator: <leader>dw, <leader>dd)' },
+    { '<leader>d', '"_d', prefix = true, desc = 'Delete into the void register (an operator: <leader>dd, <leader>d$)' },
     { '<leader>d', '"_d', mode = F.mode.X, desc = 'Delete the selection into the void register' },
   })
 

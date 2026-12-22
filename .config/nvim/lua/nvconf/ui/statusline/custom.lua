@@ -12,7 +12,7 @@ local M = {}
 
 local EXPR = "%{%v:lua.require'nvconf.ui.statusline.custom'.render()%}"
 local SEP = ' | '
-local NO_NAME = '[No Name]'
+local NO_NAME = require('nvconf.core.constants').NO_NAME
 local MODIFIED = '[+]'
 local LINE_COL = '%l:%c'
 local MODES = {

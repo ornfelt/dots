@@ -81,7 +81,7 @@ function M.setup()
   keymap.map('<leader>o', '<C-^>', { desc = 'Edit the alternate file' })
 
   keymap.map('<M-m>', function()
-    paths.open(paths.join(vim.fn.stdpath('config') --[[@as string]], 'init.lua'), paths.OPEN.TAB)
+    paths.open(paths.join(paths.config_dir(), 'init.lua'), paths.OPEN.TAB)
   end, { desc = "The nvim config's init.lua in a new tab" })
   keymap.map('<M-,>', function()
     M.open_in_tab(platform.is_windows and FILES.ps_profile or FILES.zshrc)

@@ -68,25 +68,6 @@ local sets = {}
 ---@type table<string, boolean> file:line:lhs of runtime buffer maps already registered
 local registered = {}
 
-
----@param opts nvconf.MapOpts
----@return string?
-local function gate_text(opts)
-  local parts = {}
-  if opts.os then
-    table.insert(parts, 'os:' .. flags.os_names(opts.os))
-  end
-  if opts.term then
-    table.insert(parts, 'term:' .. flags.term_names(opts.term))
-  end
-  if type(opts.when) == 'table' then
-    table.insert(parts, ('setting:%s=%s'):format(opts.when.setting, vim.inspect(opts.when.value)))
-  elseif opts.when then
-    table.insert(parts, 'when')
-  end
-  return #parts > 0 and table.concat(parts, ',') or nil
-end
-
 ---@param opts nvconf.MapOpts
 ---@return boolean
 local function gate_open(opts)
@@ -204,23 +185,14 @@ function M.map(lhs, rhs, opts)
   local id = ('%s:%d:%s'):format(file, line, lhs)
   if not (runtime_buffer and registered[id]) then
     registered[id] = true
-    local e = registry.add({
+    warn_conflicts(registry.define({
       kind = 'map',
       key = lhs,
-      desc = opts.desc,
       modes = opts.mode or flags.mode.N,
       scope = runtime_buffer and 'buffer' or 'global',
       file = file,
       line = line,
-      category = opts.category,
-      gate = gate_text(opts),
-      os = opts.os,
-      term = opts.term,
-      when = type(opts.when) == 'table' and opts.when or nil,
-      overrides = opts.overrides,
-      prefix = opts.prefix,
-    })
-    warn_conflicts(e)
+    }, opts))
   end
   if not gate_open(opts) then
     return false
@@ -275,33 +247,33 @@ function M.declare(lhs, opts)
     elseif opts.set then
       scope = 'buffer'
     end
-    warn_conflicts(registry.add({
+    warn_conflicts(registry.define({
       kind = 'map',
       key = lhs,
-      desc = opts.desc,
       modes = opts.mode or flags.mode.N,
       scope = scope,
       set = opts.set,
       shadows = opts.filetype ~= nil or opts.set ~= nil,
-      prompt = opts.prompt,
-      overrides = opts.overrides,
       file = file,
       line = line,
-      category = opts.category,
-      gate = gate_text(opts),
-      os = opts.os,
-      when = type(opts.when) == 'table' and opts.when or nil,
-    }))
+    }, opts))
   end
   return lhs
 end
 
----Removes a map this config set.
+---Removes a map this config set, from its registry entry too.
 ---@param lhs string
 ---@param opts? { mode?: integer, buffer?: integer|boolean }
 function M.unmap(lhs, opts)
   opts = opts or {}
-  pcall(vim.keymap.del, flags.to_modes(opts.mode or flags.mode.N), lhs, { buffer = opts.buffer })
+  local mask = opts.mode or flags.mode.N
+  pcall(vim.keymap.del, flags.to_modes(mask), lhs, { buffer = opts.buffer })
+  for _, e in ipairs(registry.list({ kind = 'map', nkey = registry.normalize_key(lhs), scope = opts.buffer and 'buffer' or 'global' })) do
+    e.modes = bit.band(e.modes, bit.bnot(mask))
+    if e.modes == 0 then
+      registry.remove(e)
+    end
+  end
 end
 
 ---@class nvconf.BufferSetOpts
@@ -314,28 +286,21 @@ end
 ---@param opts? nvconf.BufferSetOpts
 function M.buffer_set(name, defs, opts)
   opts = opts or {}
-  local file, line = registry.caller(2)
+  local file, line = registry.caller(CALLER_LEVEL)
   sets[name] = { defs = defs, opts = opts }
+  local scope = opts.filetypes and ('ft:' .. table.concat(opts.filetypes, ',')) or 'buffer'
   for _, d in ipairs(defs) do
-    local e = registry.add({
+    assert(d.desc, ('keymap.buffer_set %s: desc is required for %s'):format(name, d[1]))
+    d.category = d.category or opts.category
+    warn_conflicts(registry.define({
       kind = 'map',
       key = d[1],
-      desc = d.desc,
       modes = d.mode or flags.mode.N,
-      scope = opts.filetypes and ('ft:' .. table.concat(opts.filetypes, ',')) or 'buffer',
+      scope = scope,
       set = name,
       file = file,
       line = line,
-      category = d.category or opts.category,
-      gate = gate_text(d),
-      os = d.os,
-      term = d.term,
-      when = type(d.when) == 'table' and d.when or nil,
-      overrides = d.overrides,
-      prefix = d.prefix,
-    })
-    assert(e.desc, ('keymap.buffer_set %s: desc is required for %s'):format(name, d[1]))
-    warn_conflicts(e)
+    }, d))
   end
   if opts.filetypes then
     local au = require('nvconf.core.autocmd')
@@ -367,7 +332,7 @@ M.VISUAL_MODES = { v = true, V = true, ['\22'] = true }
 
 ---Leaves visual mode (a map's function that works on the selection marks: '< and '> are set then).
 function M.exit_visual()
-  if vim.fn.mode():match('^[vV\22]') then
+  if M.VISUAL_MODES[vim.fn.mode()] then
     vim.cmd('normal! \27')
   end
 end
@@ -383,12 +348,6 @@ function M.selection(as_type)
     return nil
   end
   return vim.fn.getregion(vim.fn.getpos('v'), vim.fn.getpos('.'), { type = as_type or mode }), mode
-end
-
----The names of the declared buffer sets.
----@return string[]
-function M.set_names()
-  return vim.tbl_keys(sets)
 end
 
 return M

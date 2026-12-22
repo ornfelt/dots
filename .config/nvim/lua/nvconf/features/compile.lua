@@ -24,7 +24,7 @@ local MSG_NOT_CONFIGURED = 'Compilation of %s extensions not configured..'
 local MSG_GRIP = 'grip: previewing %s in the browser (stopped when nvim exits or on the next <M-x> here)'
 
 -- the build script and how it runs, per OS
-M.BUILD_SCRIPT = platform.is_windows and { file = './build.ps1', cmd = 'powershell -NoProfile -ExecutionPolicy ByPass -File build.ps1' }
+M.BUILD_SCRIPT = platform.is_windows and { file = './build.ps1', cmd = table.concat(platform.POWERSHELL_FILE, ' ') .. ' build.ps1' }
   or { file = './build.sh', cmd = 'bash ./build.sh' }
 -- the filetypes of a project that has a build script
 M.BUILD_SCRIPT_FILETYPES = {
@@ -123,7 +123,7 @@ local grips = {} ---@type table<string, vim.SystemObj> file -> its grip
 local function preview_markdown()
   local file = vim.api.nvim_buf_get_name(0)
   if grips[file] then
-    grips[file]:kill('sigterm')
+    platform.stop(grips[file])
   end
   if vim.tbl_isempty(grips) then
     local au = require('nvconf.core.autocmd')
@@ -131,7 +131,7 @@ local function preview_markdown()
       group = au.augroup('nvconf.compile.grip'),
       callback = function()
         for _, p in pairs(grips) do
-          p:kill('sigterm')
+          platform.stop(p)
         end
       end,
       desc = 'Stop the markdown previews (grip) when nvim exits',

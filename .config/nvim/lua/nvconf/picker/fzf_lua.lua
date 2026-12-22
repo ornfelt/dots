@@ -9,32 +9,19 @@ local GIT_FILES_ARGS = { 'ls-files', '--exclude-standard' }
 
 ---@return boolean
 function M.available()
-  return require('nvconf.plugins.manager').load(PLUGIN) and pcall(require, 'fzf-lua')
+  return require('nvconf.plugins.manager').load(PLUGIN) and pcall(require, PLUGIN)
 end
 
 ---@param items nvconf.PickItem[]
 ---@param opts nvconf.PickOpts
 function M.pick(items, opts)
   local picker = require('nvconf.picker')
-  local by_text = picker.by_text(items)
-  local texts = vim.tbl_map(function(it)
-    return it.text
-  end, items)
+  local texts, items_of = picker.texts(items)
 
   ---@param fn fun(list: nvconf.PickItem[], ctx: nvconf.PickContext)
   local function action(fn)
     return function(selected)
-      local list = {}
-      for _, text in ipairs(selected or {}) do
-        table.insert(list, by_text[text])
-      end
-      if #list > 0 then
-        fn(list, {
-          refresh = function(new_items)
-            M.pick(picker.items(new_items), opts)
-          end,
-        })
-      end
+      picker.deliver(M, opts, fn, items_of(selected))
     end
   end
 
@@ -45,12 +32,12 @@ function M.pick(items, opts)
       acts[k] = action(a[2])
     end
   end
-  require('fzf-lua').fzf_exec(texts, { prompt = opts.title .. '> ', actions = acts })
+  require(PLUGIN).fzf_exec(texts, { prompt = opts.title .. '> ', actions = acts })
 end
 
 ---@param opts nvconf.FilesOpts
 function M.files(opts)
-  local fzf = require('fzf-lua')
+  local fzf = require(PLUGIN)
   local fopts = { cwd = opts.cwd }
   if opts.on_choice then
     fopts.actions = {
@@ -63,8 +50,7 @@ function M.files(opts)
     }
   end
   if opts.git and require('nvconf.core.paths').git_root(opts.cwd) then
-    local cmd = vim.list_extend(vim.list_slice(require('nvconf.core.constants').GIT), GIT_FILES_ARGS)
-    fopts.cmd = table.concat(cmd, ' ')
+    fopts.cmd = table.concat(require('nvconf.core.git').cmd(GIT_FILES_ARGS), ' ')
     fzf.git_files(fopts)
   else
     fzf.files(fopts)

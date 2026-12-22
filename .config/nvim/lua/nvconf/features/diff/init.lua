@@ -12,7 +12,7 @@
 --               (the patch text and the header reading: nvconf.features.diff.patch)
 --   :DiffCp     copy this file and another window's file to {local_dir}/testing_files/test1/2.txt
 local buffers = require('nvconf.core.buffers')
-local command = require('nvconf.core.command').command
+local commands = require('nvconf.core.command')
 local git_tab = require('nvconf.features.git_tab')
 local keymap = require('nvconf.core.keymap')
 local log = require('nvconf.core.log')
@@ -483,18 +483,13 @@ end
 function M.complete(arglead, cmdline)
   local rest = cmdline:match('Diff%s+(.*)$') or ''
   local source = rest:match('^(%S+)%s')
-  local function starting(list)
-    return vim.tbl_filter(function(x)
-      return vim.startswith(x, arglead)
-    end, list)
-  end
   if not source then
-    return starting(source_names())
+    return commands.matching(source_names(), arglead)
   elseif source == 'file' then
     return vim.fn.getcompletion(arglead, 'file')
   elseif source == 'ref' then
     local loc = git_tab.location()
-    return loc and starting(git_tab.branches(loc.root)) or {}
+    return loc and commands.matching(git_tab.branches(loc.root), arglead) or {}
   end
   return {}
 end
@@ -551,6 +546,7 @@ function M.copy_pair()
 end
 
 function M.setup()
+  local command = commands.command
   -- <leader>d is also the void delete (R19, kept): this waits timeoutlen after it
   keymap.map('<leader>di', function()
     M.choose()

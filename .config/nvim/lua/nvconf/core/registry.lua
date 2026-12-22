@@ -4,10 +4,11 @@
 --
 -- The export writes the registry in the format of the keybind tool's editors/nvim.txt
 -- (`keybind | description (modes) | file:line` under `## <Category>` headings), which
--- ParseSourceKeybinds reads instead of the old `-- bind` comments. It runs once after startup when
+-- ParseSourceKeybinds reads. It runs once after startup when
 -- the KeymapExport setting is on and the content changed, and with :KeymapExport at any time.
 local constants = require('nvconf.core.constants')
 local flags = require('nvconf.core.flags')
+local paths = require('nvconf.core.paths')
 
 local M = {}
 
@@ -63,37 +64,30 @@ local KEY_NAMES = {
 
 ---@type nvconf.Entry[]
 local entries = {}
+local last_seq = 0
 -- the map entries by their key as nvim reads it, and by every proper start of it: the conflict
 -- check looks a new key up instead of comparing it with every entry (that grew with each group
 -- moved into the registry and cost ~9 ms at startup by run 8)
 local by_key = {} ---@type table<string, nvconf.Entry[]>
 local by_start = {} ---@type table<string, nvconf.Entry[]>
-local config_dir ---@type string
-
----@return string
-local function config_prefix()
-  if not config_dir then
-    config_dir = vim.fs.normalize(vim.fn.stdpath('config')) .. '/'
-  end
-  return config_dir
-end
+local relative = {} ---@type table<string, string> a chunk's source -> its path as entries keep it
 
 ---The defining file (relative to the config dir) and line of the call `level` frames up.
 ---@param level integer
 ---@return string file, integer line
 function M.caller(level)
   local info = debug.getinfo(level + 1, 'Sl')
-  local src = (info and info.source or '?'):gsub('^@', ''):gsub('\\', '/')
-  local prefix = config_prefix()
-  if vim.startswith(src, prefix) then
-    src = src:sub(#prefix + 1)
+  local source = info and info.source or '?'
+  if not relative[source] then
+    local file = source:gsub('^@', '')
+    relative[source] = paths.under(file, paths.config_dir()) or paths.normalize(file)
   end
-  return src, info and info.currentline or 0
+  return relative[source], info and info.currentline or 0
 end
 
 ---The category of a defining file: lua/nvconf/features/diff.lua -> Diff, lua/nvconf/lsp/init.lua
-----> Lsp, lua/nvconf/plugins/setup/treesj.lua -> Treesj, an old module (lua/keybindings/diff.lua)
-----> Diff.
+----> Lsp, lua/nvconf/plugins/setup/treesj.lua -> Treesj; a file outside lua/nvconf/ by its own name
+---(after/ftplugin/c.lua -> C).
 ---@param file string relative to the config dir
 ---@return string
 function M.category_of(file)
@@ -131,7 +125,8 @@ function M.add(e)
   e.scope = e.scope or 'global'
   e.category = e.category or M.category_of(e.file)
   table.insert(entries, e)
-  e.seq = #entries
+  last_seq = last_seq + 1
+  e.seq = last_seq
   if e.kind == 'map' then
     local key = M.normalize_key(e.key)
     e.nkey = key
@@ -144,6 +139,41 @@ function M.add(e)
     end
   end
   return e
+end
+
+---Why a definition may be off on this PC, from its gates: 'os:windows', 'term:tmux',
+---'setting:AiMode=gp', 'when' for a function; nil without one.
+---@param opts { os?: integer, term?: integer, when?: nvconf.Gate }
+---@return string?
+local function gate_text(opts)
+  local parts = {}
+  if opts.os then
+    table.insert(parts, 'os:' .. flags.os_names(opts.os))
+  end
+  if opts.term then
+    table.insert(parts, 'term:' .. flags.term_names(opts.term))
+  end
+  if type(opts.when) == 'table' then
+    table.insert(parts, ('setting:%s=%s'):format(opts.when.setting, vim.inspect(opts.when.value)))
+  elseif opts.when then
+    table.insert(parts, 'when')
+  end
+  return #parts > 0 and table.concat(parts, ',') or nil
+end
+
+---Adds the entry of a map, command or autocmd as its definition's options describe it: e holds
+---what only its kind knows (key, scope, modes, where), the rest comes from opts.
+---@param e table the entry's own fields: kind, key, file, line, scope, ...
+---@param opts table the definition's options (nvconf.MapOpts, CommandOpts, AutocmdOpts, DeclareOpts)
+---@return nvconf.Entry
+function M.define(e, opts)
+  e.desc = opts.desc
+  e.category = opts.category
+  e.gate = gate_text(opts)
+  e.os, e.term = opts.os, opts.term
+  e.when = type(opts.when) == 'table' and opts.when or nil
+  e.overrides, e.prefix, e.prompt, e.hidden = opts.overrides, opts.prefix, opts.prompt, opts.hidden
+  return M.add(e)
 end
 
 ---Entries matching every field of filter (all when nil).
@@ -163,9 +193,24 @@ function M.list(filter)
   end, entries)
 end
 
----Removes every entry (tests).
-function M.clear()
-  entries, by_key, by_start = {}, {}, {}
+---Takes an entry out again.
+---@param e nvconf.Entry
+function M.remove(e)
+  local function drop(list)
+    for i, other in ipairs(list or {}) do
+      if other == e then
+        table.remove(list, i)
+        return
+      end
+    end
+  end
+  drop(entries)
+  if e.nkey then
+    drop(by_key[e.nkey])
+    for i = 1, #e.nkey - 1 do
+      drop(by_start[e.nkey:sub(1, i)])
+    end
+  end
 end
 
 ---A key as vim compares it (<leader> expanded, <C-a> and <c-A> the same).
@@ -371,21 +416,12 @@ end
 ---@param force? boolean
 ---@return string path, boolean written
 function M.export(force)
-  local paths = require('nvconf.core.paths')
   local path = M.export_path()
-  local lines = M.export_lines()
-  if not force then
-    local old = paths.read_lines(path)
-    if old and vim.deep_equal(old, lines) then
-      return path, false
-    end
+  local written, err = (force and paths.write_lines or paths.write_changed)(path, M.export_lines())
+  if err then
+    require('nvconf.core.log').error('keymap export: cannot write ' .. path .. ': ' .. err)
   end
-  local ok, err = paths.write_lines(path, lines)
-  if not ok then
-    require('nvconf.core.log').error('keymap export: cannot write ' .. path .. ': ' .. tostring(err))
-    return path, false
-  end
-  return path, true
+  return path, written
 end
 
 ---The deferred export after startup and :KeymapExport.
@@ -395,18 +431,11 @@ function M.setup()
     local path = M.export(true)
     require('nvconf.core.log').info('keymaps exported to ' .. path)
   end, { desc = 'Write every map, command and autocmd to the keybind export file' })
-  au.autocmd('VimEnter', {
-    group = au.augroup('nvconf.registry'),
-    once = true,
-    callback = function()
-      vim.defer_fn(function()
-        if require('nvconf.settings').get(EXPORT_SETTING) then
-          M.export()
-        end
-      end, constants.AFTER_STARTUP_MS)
-    end,
-    desc = 'Keymap export: write it after startup when it changed',
-  })
+  au.after_startup(function()
+    if require('nvconf.settings').get(EXPORT_SETTING) then
+      M.export()
+    end
+  end, { group = au.augroup('nvconf.registry'), desc = 'Keymap export: write it after startup when it changed' })
 end
 
 return M

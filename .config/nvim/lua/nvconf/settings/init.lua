@@ -86,16 +86,20 @@ local function convert(d, raw)
   return nil
 end
 
+---The file's raw value of a row ('' of a non-string row counts as missing).
+---@param d nvconf.SettingDef
+---@return string?
+local function raw_of(d)
+  local raw = store.read(d.key)
+  return not (raw == '' and d.type ~= 'string') and raw or nil
+end
+
 ---The value in the file, checked; the default when missing or not allowed.
 ---@param key string
 ---@return boolean|string
 function M.stored(key)
   local d = def_of(key)
-  local raw = store.read(d.key)
-  if raw == '' and d.type ~= 'string' then
-    raw = nil
-  end
-  local v = convert(d, raw)
+  local v = convert(d, raw_of(d))
   if v == nil then
     return d.default
   end
@@ -209,6 +213,31 @@ function M.command_name(d)
   return d.command or (PREFIX[d.type] .. d.key)
 end
 
+---The rows whose value in the file is not one they allow (the default is used).
+---@return { key: string, raw: string }[]
+function M.invalid()
+  local list = {}
+  for _, d in ipairs(defs.list) do
+    local raw = raw_of(d)
+    if raw ~= nil and convert(d, raw) == nil then
+      table.insert(list, { key = d.key, raw = raw })
+    end
+  end
+  return list
+end
+
+---The keys of the file no row reads.
+---@return string[]
+function M.unknown()
+  local list = {}
+  for k in vim.spairs(store.values()) do
+    if not by_key[k] then
+      table.insert(list, k)
+    end
+  end
+  return list
+end
+
 ---The listing :PrintConfig and :Setting show: every row, its value, its default.
 ---@return string[]
 function M.listing()
@@ -222,25 +251,11 @@ function M.listing()
     local mark = value == default and '' or (' (default ' .. (default == '' and '""' or default) .. ')')
     table.insert(lines, ('  %-' .. width .. 's%s%s%s%s%s'):format(d.key, SHOW_SEP, value == '' and '""' or value, mark, SHOW_SEP, '- ' .. d.desc))
   end
-  local unknown = {}
-  for k in vim.spairs(store.values()) do
-    if not by_key[k] then
-      table.insert(unknown, k)
-    end
-  end
+  local unknown = M.unknown()
   if #unknown > 0 then
     table.insert(lines, '  Not used by the config: ' .. table.concat(unknown, ', '))
   end
   return lines
-end
-
----@param lines string[]
-local function echo(lines)
-  local chunks = {}
-  for _, l in ipairs(lines) do
-    table.insert(chunks, { l .. '\n' })
-  end
-  vim.api.nvim_echo(chunks, true, {})
 end
 
 ---@param ok boolean
@@ -268,9 +283,7 @@ local function complete(arg_lead, cmd_line)
       candidates = d.type == 'boolean' and { TRUE, FALSE } or vim.list_slice(choices(d))
     end
   end
-  return vim.tbl_filter(function(c)
-    return vim.startswith(c:lower(), arg_lead:lower())
-  end, candidates)
+  return require('nvconf.core.command').matching(candidates, arg_lead)
 end
 
 ---Seeds the file, applies the rows that set something at startup, creates the commands.
@@ -278,6 +291,7 @@ function M.setup()
   store.seed()
   vim.g.tabline_show_index = M.get('ShowTabIndex')
   local command = require('nvconf.core.command').command
+  local log = require('nvconf.core.log')
   for _, d in ipairs(defs.list) do
     local name = M.command_name(d)
     if d.type == 'boolean' then
@@ -295,16 +309,16 @@ function M.setup()
     end
   end
   command('PrintConfig', function()
-    echo(M.listing())
+    log.echo(M.listing())
   end, { desc = 'List every setting with its value, default and meaning' })
   command('Setting', function(args)
     local key, value = args.fargs[1], args.fargs[2]
     if not key then
-      echo(M.listing())
+      log.echo(M.listing())
     elseif not by_key[key:lower()] then
       report(false, 'unknown setting: ' .. key)
     elseif value == nil then
-      echo({ MSG_SET:format(def_of(key).key, to_text(M.get(key))) })
+      log.echo({ MSG_SET:format(def_of(key).key, to_text(M.get(key))) })
     else
       report(M.set(key, table.concat(vim.list_slice(args.fargs, 2), ' ')))
     end

@@ -11,7 +11,6 @@
 --   lsp.setup()                -- nvconf.init, after the completion setup
 --   lsp.found('roslyn')        -- what a server's program check found (its after/lsp file uses it)
 --   lsp.status()               -- every row's state, as :LspServers shows it
-local constants = require('nvconf.core.constants')
 local flags = require('nvconf.core.flags')
 local log = require('nvconf.core.log')
 local paths = require('nvconf.core.paths')
@@ -130,7 +129,7 @@ end
 ---@param s nvconf.ServerDef
 ---@return nvconf.ServerStatus
 function M.check(s)
-  local file = paths.join(vim.fn.stdpath('config'), AFTER_LSP:format(s.name))
+  local file = paths.join(paths.config_dir(), AFTER_LSP:format(s.name))
   local st = { file = paths.is_file(file) and file or nil } ---@type nvconf.ServerStatus
   local why = gated_off(s)
   if why then
@@ -170,17 +169,27 @@ local function register(s)
   end
 end
 
+---Every row's outcome, in the table's order (nothing before setup()).
+---@return { name: string, state: string, detail: string }[]
+function M.servers()
+  local list = {}
+  for _, s in ipairs(servers.list) do
+    local st = status[s.name]
+    if st then
+      table.insert(list, { name = s.name, state = st.state, detail = st.detail or '' })
+    end
+  end
+  return list
+end
+
 ---The check's outcome, one line per server, then the enabled ones.
 ---@return string[]
 function M.status()
   local lines, enabled = {}, {}
-  for _, s in ipairs(servers.list) do
-    local st = status[s.name]
-    if st then
-      table.insert(lines, LINE_FORMAT:format(st.state, s.name, st.detail or ''))
-      if st.state == STATE.READY then
-        table.insert(enabled, s.name)
-      end
+  for _, s in ipairs(M.servers()) do
+    table.insert(lines, LINE_FORMAT:format(s.state, s.name, s.detail))
+    if s.state == STATE.READY then
+      table.insert(enabled, s.name)
     end
   end
   table.insert(lines, 'ENABLED: ' .. (#enabled > 0 and table.concat(enabled, ', ') or '(none)'))
@@ -195,13 +204,9 @@ end
 
 ---Writes the status file when its content changed.
 local function write_log()
-  local lines = M.status()
-  local old = paths.read_lines(M.log_path())
-  if not (old and vim.deep_equal(old, lines)) then
-    local ok, err = paths.write_lines(M.log_path(), lines)
-    if not ok then
-      log.error('LSP: cannot write ' .. M.log_path() .. ': ' .. tostring(err))
-    end
+  local _, err = paths.write_changed(M.log_path(), M.status())
+  if err then
+    log.error('LSP: cannot write ' .. M.log_path() .. ': ' .. err)
   end
 end
 
@@ -242,14 +247,7 @@ function M.setup()
 
   local au = require('nvconf.core.autocmd')
   local group = au.augroup('nvconf.lsp')
-  au.autocmd('VimEnter', {
-    group = group,
-    once = true,
-    callback = function()
-      vim.defer_fn(write_log, constants.AFTER_STARTUP_MS)
-    end,
-    desc = 'LSP: write the server check to lsp_servers.txt after startup',
-  })
+  au.after_startup(write_log, { group = group, desc = 'LSP: write the server check to lsp_servers.txt after startup' })
   au.autocmd('VimLeavePre', {
     group = group,
     callback = function()
@@ -258,11 +256,7 @@ function M.setup()
     desc = "LSP: stop the servers still starting, which nvim's exit handler leaves running (N50)",
   })
   require('nvconf.core.command').command('LspServers', function()
-    local chunks = { { 'LSP servers (' .. M.log_path() .. ')\n' } }
-    for _, l in ipairs(M.status()) do
-      table.insert(chunks, { l .. '\n' })
-    end
-    vim.api.nvim_echo(chunks, true, {})
+    log.echo(vim.list_extend({ 'LSP servers (' .. M.log_path() .. ')' }, M.status()))
   end, { desc = "List every language server of the config: enabled, missing (why) or off on this PC" })
 end
 

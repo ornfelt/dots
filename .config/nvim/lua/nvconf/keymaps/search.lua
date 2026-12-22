@@ -5,16 +5,15 @@ local keymap = require('nvconf.core.keymap')
 
 local M = {}
 
-local CLIPBOARD = '+'
-local MSG_EMPTY = 'Clipboard is empty!'
 -- very nomagic: only \ means something in the pattern
 local LITERAL = [[\V]]
 
----A search pattern that matches text literally, line breaks included.
+---A pattern that matches text literally, line breaks included.
 ---@param text string
+---@param sep? string the character that ends the pattern in its command (default /; replace's :s,)
 ---@return string
-function M.literal_pattern(text)
-  return LITERAL .. vim.fn.escape(text, [[\/]]):gsub('\r?\n', [[\n]])
+function M.literal_pattern(text, sep)
+  return LITERAL .. vim.fn.escape(text, [[\]] .. (sep or '/')):gsub('\r?\n', [[\n]])
 end
 
 ---Searches forward for pattern as / would: the search register and history set (highlighted when
@@ -35,12 +34,10 @@ end
 ---<leader>/: the clipboard's text, found literally (B52: it ran as `:/<text>`, so a regex character
 ---changed the match and the lines after the first ran as Ex commands).
 function M.search_clipboard()
-  local text = vim.fn.getreg(CLIPBOARD)
-  if text == '' then
-    require('nvconf.core.log').warn(MSG_EMPTY)
-    return
+  local text = require('nvconf.core.clipboard').get()
+  if text then
+    M.search(M.literal_pattern(text))
   end
-  M.search(M.literal_pattern(text))
 end
 
 ---<leader>%: starts a search typed inside the selection (/\%V). Visual mode is left first: '/'

@@ -5,7 +5,7 @@ if vim.pack == nil then
   return
 end
 
-vim.loader.enable()
+require('nvconf.core.module_cache').enable()
 
 -- before any map or plugin: <leader> and <localleader> are both space
 vim.g.mapleader = ' '

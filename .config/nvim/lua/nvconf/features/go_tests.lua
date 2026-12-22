@@ -2,8 +2,8 @@
 -- current file's own <name>_test.go first, marked (Current). Enter opens one; <C-e> runs its tests
 -- and marks it ✅ / ❌ when they end. The tests run as `go test -v -run '^(TestA|TestB)$' .` in
 -- the file's dir, so the rest of its package compiles with them (B20); the output is printed.
-local constants = require('nvconf.core.constants')
 local command = require('nvconf.core.command')
+local git = require('nvconf.core.git')
 local paths = require('nvconf.core.paths')
 local platform = require('nvconf.core.platform')
 local picker = require('nvconf.picker')
@@ -69,13 +69,12 @@ end
 ---@param current? string the current file's <name>_test.go
 ---@return string[]
 function M.test_files(root, current)
-  local cmd = vim.list_extend(vim.list_slice(constants.GIT), { '-C', root, 'ls-files', '-z', '--cached', '--others', '--exclude-standard', '--', TEST_GLOB })
-  local res = platform.run(cmd)
+  local res = git.run(root, { 'ls-files', '-z', '--cached', '--others', '--exclude-standard', '--', TEST_GLOB })
   local files = {}
   if current and paths.is_file(current) then
     table.insert(files, current)
   end
-  for _, rel in ipairs(vim.split(res.stdout, '\0', { trimempty = true })) do
+  for rel in git.fields(res.stdout) do
     local path = paths.join(root, rel)
     if path ~= current then
       table.insert(files, path)

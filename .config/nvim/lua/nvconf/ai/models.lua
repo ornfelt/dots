@@ -95,7 +95,7 @@ function M.print_from_script()
     log.error(MSG_NO_SCRIPT:format(script))
     return
   end
-  local res = platform.run({ 'python', script }, { timeout = SCRIPT_TIMEOUT_MS })
+  local res = platform.run({ platform.PYTHON, script }, { timeout = SCRIPT_TIMEOUT_MS })
   if not res.ok then
     local why = platform.split_lines(res.stderr)
     log.error(MSG_SCRIPT_FAILED:format(vim.fs.basename(script), res.code, why[#why] or ''))
@@ -176,11 +176,7 @@ function M.setup()
     M.print_by_request(a.args)
   end, {
     nargs = '?',
-    complete = function(lead)
-      return vim.tbl_filter(function(n)
-        return vim.startswith(n, lead:lower())
-      end, PROVIDER_NAMES)
-    end,
+    complete = PROVIDER_NAMES,
     desc = "Put a provider's model ids (openai, anthropic, googleai; default openai) below the cursor line",
   })
 end

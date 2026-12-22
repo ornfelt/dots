@@ -6,7 +6,7 @@
 --   local backends = require('nvconf.grep.backends')
 --   local argv, cwd = backends.ripgrep('foo', { recursive = true }, { root = '/src', repo = false })
 --   local file, lnum, col, text = backends.parse('C:/x/a.lua:3:7:foo', true, '/src')
-local constants = require('nvconf.core.constants')
+local git = require('nvconf.core.git')
 local paths = require('nvconf.core.paths')
 
 local M = {}
@@ -87,13 +87,13 @@ function M.ripgrep(pattern, scope, target)
 end
 
 ---git grep, run in the root (its paths are relative to it). --no-index searches a plain dir: a
----cwd scope, or a git scope outside a repo. Paths unquoted (constants.GIT, N20).
+---cwd scope, or a git scope outside a repo. Paths unquoted (core.git, N20).
 ---@param pattern string
 ---@param scope nvconf.GrepScope
 ---@param target nvconf.GrepTarget
 ---@return string[] argv, string cwd
 function M.gitgrep(pattern, scope, target)
-  local argv = vim.list_extend(vim.list_slice(constants.GIT), { '--no-pager', 'grep', '--line-number', '--column', '--no-color', '-I', '-E' })
+  local argv = git.cmd({ '--no-pager', 'grep', '--line-number', '--column', '--no-color', '-I', '-E' })
   if M.ignore_case(pattern) then
     table.insert(argv, '--ignore-case')
   end

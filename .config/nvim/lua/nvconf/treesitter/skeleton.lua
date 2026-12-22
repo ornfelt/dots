@@ -13,7 +13,6 @@ local PLACEHOLDER = '...'
 local META_HEADER = '--- SKELETON METADATA ---'
 local SKELETON_HEADER = '--- SKELETON ---'
 local CAPTURE = 'func'
-local REGISTER = '+'
 
 -- the function-like nodes whose bodies are replaced, per treesitter language
 local JS_FUNCTIONS = [[
@@ -299,7 +298,7 @@ function M.copy(opts)
     log.error('SkeletonCopy failed: ' .. tostring(result))
     return
   end
-  vim.fn.setreg(REGISTER, M.format_combined_text(result))
+  require('nvconf.core.clipboard').set(M.format_combined_text(result))
   log.info(('Buffer skeleton %s%scopied to clipboard'):format(opts.keep_comments and '' or '(no comments) ', opts.meta and '(with JSON metadata) ' or ''))
 end
 

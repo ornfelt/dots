@@ -116,31 +116,6 @@ function M.to_modes(mask)
   return modes
 end
 
----The mask of a mode string or list as vim.keymap.set takes it ('n', { 'n', 'v' }, '', '!').
----@param modes string|string[]
----@return integer
-function M.from_modes(modes)
-  if type(modes) == 'string' then
-    modes = { modes }
-  end
-  local mask = 0
-  for _, m in ipairs(modes) do
-    local found = false
-    for _, sh in ipairs(MODE_SHORTHANDS) do
-      if m == sh[2] then
-        mask, found = bit.bor(mask, sh[1]), true
-      end
-    end
-    for _, ml in ipairs(MODE_LETTERS) do
-      if m == ml[2] then
-        mask, found = bit.bor(mask, ml[1]), true
-      end
-    end
-    assert(found, 'unknown mode: ' .. vim.inspect(m))
-  end
-  return mask
-end
-
 ---Short readable mode names for lists and the export, sorted: 'n,v', 'i,n,x', 'n,o,v' (:map).
 ---@param mask integer
 ---@return string
