@@ -50,7 +50,8 @@ end
 ---@return string
 function M.cache_file(source)
   local path = vim.fs.normalize(source, { expand_env = false })
-  return vim.fs.joinpath(vim.loader.path, vim.uri_encode(path, CACHE_NAME_ENCODING) .. CACHE_SUFFIX)
+  local encode = vim.uri and vim.uri.encode or vim.uri_encode -- nvim 0.13, 0.12
+  return vim.fs.joinpath(vim.loader.path, encode(path, CACHE_NAME_ENCODING) .. CACHE_SUFFIX)
 end
 
 ---Turns vim.loader on, with a fallback for cache files that do not load: require() gets its modules

@@ -183,6 +183,41 @@ t.describe('a forced stop (N66)', function()
     t.eq({}, warnings('spec_stopped', { 'powershell.exe', '-NoProfile', '-Command', 'Start-Sleep 60' }, true))
     t.eq({ 'Client spec_crashed quit with exit code 3' }, warnings('spec_crashed', { 'cmd.exe', '/d', '/c', 'exit 3' }, false))
   end)
+  t.it('nor is a clean stop, whatever the exit code (N75: tsc ends with 1)', function()
+    local name = 'spec_exit_1'
+    vim.lsp.config(name, {
+      cmd = function(dispatchers)
+        return {
+          request = function(method, _, callback)
+            callback(nil, method == 'initialize' and { capabilities = {} } or nil)
+            return true, 1
+          end,
+          notify = function(method)
+            if method == 'exit' then
+              dispatchers.on_exit(1, 0)
+            end
+            return true
+          end,
+          is_closing = function()
+            return false
+          end,
+          terminate = function() end,
+        }
+      end,
+    })
+    lsp.stop_whole_tree(name)
+    local seen = t.notifications(function()
+      local id = assert(vim.lsp.start(vim.lsp.config[name], { attach = false }))
+      vim.wait(PROCESS_WAIT_MS, function()
+        return vim.lsp.get_client_by_id(id).initialized
+      end, 20)
+      vim.lsp.get_client_by_id(id):stop()
+      t.truthy(vim.wait(PROCESS_WAIT_MS, function()
+        return vim.lsp.get_client_by_id(id) == nil
+      end, 20), 'has ended')
+    end)
+    t.eq({}, seen)
+  end)
   t.it('is set up for every enabled server (N71)', function()
     for _, s in ipairs(lsp.servers()) do
       if s.state == lsp.STATE.READY then
@@ -243,6 +278,107 @@ t.describe('phpactor finder (N62)', function()
   end)
   t.it('runs in the arch distribution', function()
     t.eq({ 'wsl', '-d', 'arch', 'phpactor' }, (find(true, { 'Ubuntu', 'arch' })))
+  end)
+end)
+
+t.describe("TypeScript's own server (R41)", function()
+  ---A tsc and its package.json, laid out as npm does it on this OS.
+  ---@param version string
+  ---@return string tsc
+  local function fake_npm(version)
+    local dir = t.tmpdir('npm ' .. version)
+    local package = { vim.json.encode({ name = 'typescript', version = version }) }
+    if platform.is_windows then
+      t.write(dir .. '/tsc.cmd', { '' })
+      t.write(dir .. '/node_modules/typescript/package.json', package)
+      return dir .. '/tsc.cmd'
+    end
+    t.write(dir .. '/lib/node_modules/typescript/bin/tsc', { '' })
+    t.write(dir .. '/lib/node_modules/typescript/package.json', package)
+    vim.fn.mkdir(dir .. '/bin', 'p')
+    assert(vim.uv.fs_symlink(dir .. '/lib/node_modules/typescript/bin/tsc', dir .. '/bin/tsc'))
+    return dir .. '/bin/tsc'
+  end
+  t.it('a global tsc 7 or later is one, compared as a number', function()
+    for _, version in ipairs({ '7.0.2', '10.1.0' }) do
+      local tsc = fake_npm(version)
+      t.eq(tsc, servers.find_tsc(tsc))
+    end
+  end)
+  t.it('TypeScript 6 is none, and the reason names it', function()
+    local found, why = servers.find_tsc(fake_npm('6.0.3'))
+    t.eq(nil, found)
+    t.truthy(why:find('TypeScript 6.0.3', 1, true), why)
+  end)
+  t.it('ts_ls runs only without it', function()
+    local find_tsc = servers.find_tsc
+    for _, tsc in ipairs({ 'tsc', false }) do
+      servers.find_tsc = function()
+        return tsc or nil, 'none'
+      end
+      local ok, st = pcall(lsp.check, servers.get('ts_ls'))
+      servers.find_tsc = find_tsc
+      t.truthy(ok, st)
+      t.eq(tsc and true or false, st.state == lsp.STATE.SKIPPED, st.detail)
+    end
+  end)
+end)
+
+t.describe('the Python servers (R42)', function()
+  ---@param value string PythonServer
+  ---@param has_ty boolean
+  ---@return table<string, string> states by server
+  local function states(value, has_ty)
+    local out, executable = {}, platform.executable
+    platform.executable = function(name)
+      if name == 'ty' then
+        return has_ty
+      end
+      return executable(name)
+    end
+    local ok, err = pcall(t.with_setting, 'PythonServer', value, function()
+      for _, name in ipairs({ 'ty', 'ruff', 'pyright' }) do
+        out[name] = lsp.check(servers.get(name)).state
+      end
+    end)
+    platform.executable = executable
+    t.truthy(ok, err)
+    return out
+  end
+  t.it('ty: pyright is off', function()
+    t.eq(lsp.STATE.SKIPPED, states('ty', true).pyright)
+  end)
+  t.it('pyright: ty and ruff are off', function()
+    local st = states('pyright', true)
+    t.eq({ lsp.STATE.SKIPPED, lsp.STATE.SKIPPED }, { st.ty, st.ruff })
+    t.truthy(st.pyright ~= lsp.STATE.SKIPPED, st.pyright)
+  end)
+  t.it('a PC without ty keeps pyright', function()
+    t.truthy(states('ty', false).pyright ~= lsp.STATE.SKIPPED)
+  end)
+end)
+
+t.describe('inlay hints (R45)', function()
+  t.it('<leader>li turns them on and off in the buffer, and says when no server has them', function()
+    vim.cmd.enew({ bang = true })
+    local buf = vim.api.nvim_get_current_buf()
+    local toggle = require('nvconf.lsp.keymaps').toggle_inlay_hints
+    local texts = {}
+    local function run()
+      for _, n in ipairs(t.notifications(toggle)) do
+        table.insert(texts, n[1])
+      end
+      return vim.lsp.inlay_hint.is_enabled({ bufnr = buf })
+    end
+    t.eq(false, run())
+    local client = t.fake_lsp(buf, { inlayHintProvider = true }, {
+      ['textDocument/inlayHint'] = function()
+        return {}
+      end,
+    })
+    t.eq({ true, false }, { run(), run() })
+    t.eq({ 'No language server of this buffer gives inlay hints', 'Inlay hints: on', 'Inlay hints: off' }, texts)
+    client:stop(true)
   end)
 end)
 
@@ -454,7 +590,8 @@ end)
 t.describe('completion', function()
   local engine = settings.get('CompletionEngine')
   t.it("'completeopt' is set once, by nvconf.completion (B17)", function()
-    t.eq('menu,menuone,noselect', vim.o.completeopt)
+    local own = engine == settings.COMPLETION_ENGINES.BUILTIN and ',popup,fuzzy' or ''
+    t.eq('menu,menuone,noselect' .. own, vim.o.completeopt)
   end)
   t.it('the keys are declared for every engine, beside global maps of the same key', function()
     local keys = vim.tbl_map(function(e)

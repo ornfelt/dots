@@ -333,13 +333,15 @@ end
 ---Starts an in-process language server on buf. It answers initialize with capabilities, a method
 ---in handlers with what its function returns for the params (nil reaches the client as a JSON
 ---null) and shutdown with nil. Returns the initialized client and the methods it was asked, in
----order. name stands in for a real server's (default 'fake').
+---order. name stands in for a real server's (default 'fake'); later answers after the request has
+---returned, as a real server does (nvim's completion needs that).
 ---@param buf integer
 ---@param capabilities table
 ---@param handlers? table<string, fun(params: table): any>
 ---@param name? string
+---@param later? boolean
 ---@return vim.lsp.Client, string[]
-function M.fake_lsp(buf, capabilities, handlers, name)
+function M.fake_lsp(buf, capabilities, handlers, name, later)
   local asked = {}
   local id = vim.lsp.start({
     name = name or FAKE_LSP_NAME,
@@ -351,7 +353,8 @@ function M.fake_lsp(buf, capabilities, handlers, name)
           if method == 'initialize' then
             callback(nil, { capabilities = capabilities })
           elseif handlers and handlers[method] then
-            callback(nil, handlers[method](params))
+            local answer = later and vim.schedule_wrap(callback) or callback
+            answer(nil, handlers[method](params))
           elseif method == 'shutdown' then
             callback(nil, nil)
           end

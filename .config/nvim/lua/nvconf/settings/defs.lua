@@ -24,7 +24,8 @@ M.PICKERS = { FZF = 'fzf', FZF_LUA = 'fzf_lua', TELESCOPE = 'telescope' }
 M.GREP_BACKENDS = { VIMGREP = 'vimgrep', RIPGREP = 'ripgrep', GITGREP = 'gitgrep', GREP = 'grep' }
 M.AI_MODES = { CHATGPT = 'chatgpt', GP = 'gp' }
 M.PLUGIN_MANAGERS = { PACK = 'pack', LAZY = 'lazy' }
-M.COMPLETION_ENGINES = { CMP = 'cmp', BLINK = 'blink' }
+M.COMPLETION_ENGINES = { CMP = 'cmp', BLINK = 'blink', BUILTIN = 'builtin' }
+M.PYTHON_SERVERS = { TY = 'ty', PYRIGHT = 'pyright' }
 
 -- what each grep backend needs on PATH; vimgrep is vim's own search and always there
 M.GREP_PROGRAMS = {
@@ -161,10 +162,19 @@ M.list = {
     key = 'CompletionEngine',
     type = 'choice',
     default = M.COMPLETION_ENGINES.CMP,
-    values = { M.COMPLETION_ENGINES.CMP, M.COMPLETION_ENGINES.BLINK },
+    values = { M.COMPLETION_ENGINES.CMP, M.COMPLETION_ENGINES.BLINK, M.COMPLETION_ENGINES.BUILTIN },
     session = true,
     restart = true,
-    desc = 'The completion plugin: nvim-cmp or blink.cmp (same keys; the other one is not loaded)',
+    desc = "What completes while typing: nvim-cmp, blink.cmp or nvim's own completion (same keys; only the chosen one is loaded)",
+  },
+  {
+    key = 'PythonServer',
+    type = 'choice',
+    default = M.PYTHON_SERVERS.TY,
+    values = { M.PYTHON_SERVERS.TY, M.PYTHON_SERVERS.PYRIGHT },
+    session = true,
+    restart = true,
+    desc = 'The Python language servers: ty (types) with ruff (lint, format), or pyright alone',
   },
   {
     key = 'KeymapExport',

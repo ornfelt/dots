@@ -56,6 +56,26 @@ t.describe('keymap.map', function()
     t.eq(false, keymap.map('<Plug>nvconf_zz5', '<Nop>', { when = { setting = 'AiMode', value = 'none' }, desc = 'gated' }))
     t.eq(true, keymap.map('<Plug>nvconf_zz6', '<Nop>', { when = { setting = 'AiMode', value = s.get('AiMode') }, desc = 'open' }))
   end)
+  t.it('KeymapWarnBuiltin knows the keys of every section of index.txt (N76)', function()
+    local function warned(key, mode)
+      local msgs = {}
+      t.with_setting('KeymapWarnBuiltin', true, function()
+        msgs = t.notifications(function()
+          keymap.map(key, '<Nop>', { desc = 'a probe', mode = mode })
+        end)
+      end)
+      keymap.unmap(key, { mode = mode })
+      return vim.iter(msgs):any(function(m)
+        return m[1]:find('replaces a builtin key', 1, true) ~= nil
+      end)
+    end
+    for _, key in ipairs({ 'ga', 'zz', '<C-w>+', ']c', 'd', 'x', '<C-a>' }) do
+      t.eq({ key, true }, { key, warned(key, F.mode.N) })
+    end
+    t.eq(true, warned('ip', F.mode.O))
+    t.eq(false, warned('gzq', F.mode.N))
+    t.eq(false, warned('ga', F.mode.I))
+  end)
   t.it('warns about a key the registry already holds', function()
     keymap.map('<Plug>nvconf_zz7', '<Nop>', { desc = 'first' })
     local msgs = t.notifications(function()
@@ -110,7 +130,8 @@ t.describe('command and autocmd', function()
     end, { desc = 'a test command' })
     vim.cmd('NvconfTestCmd')
     t.truthy(ran)
-    t.eq('a test command', vim.api.nvim_get_commands({}).NvconfTestCmd.definition)
+    local cmd = vim.api.nvim_get_commands({}).NvconfTestCmd
+    t.eq('a test command', cmd.desc or cmd.definition) -- nvim 0.13 has a field of its own for it
     t.truthy(entry('NvconfTestCmd', 'command'))
   end)
   t.it('creates an autocmd that needs a group and a desc', function()

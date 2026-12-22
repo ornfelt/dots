@@ -92,6 +92,7 @@ return {
         ignoreDir = IGNORE_DIRS,
       },
       telemetry = { enable = false },
+      hint = { enable = true }, -- shown with <leader>li
     },
   },
 }

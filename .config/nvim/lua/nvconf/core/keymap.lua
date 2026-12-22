@@ -36,10 +36,16 @@ local CALLER_LEVEL = 2
 local INDEX_SECTIONS = {
   ['*insert-index*'] = flags.mode.I,
   ['*normal-index*'] = flags.mode.N,
+  ['*objects*'] = flags.mode.X + flags.mode.O,
+  ['*CTRL-W*'] = flags.mode.N,
+  ['*[*'] = flags.mode.N,
+  ['*g*'] = flags.mode.N,
+  ['*z*'] = flags.mode.N,
+  ['*operator-pending-index*'] = flags.mode.O,
   ['*visual-index*'] = flags.mode.X,
   ['*ex-edit-index*'] = flags.mode.C,
-  ['*objects*'] = flags.mode.O,
 }
+local INDEX_HEADER = '^%d+%.[%d%s]' -- "2.4 Commands starting with 'g'   *g*"
 
 ---@class nvconf.MapOpts
 ---@field desc string what the map does (:map, the pickers, the export)
@@ -76,6 +82,17 @@ end
 
 local builtin_keys ---@type table<string, integer>? key -> modes, from index.txt
 
+---A key as index.txt writes it, in map notation: 'CTRL-W +' -> '<C-W>+', '["x]d{motion}' -> 'd'.
+---@param text string
+---@return string
+local function index_key(text)
+  text = text:gsub('^%["x%]', '')
+  local arg = text:find('{', 2, true)
+  text = arg and text:sub(1, arg - 1) or text
+  text = text:gsub('CTRL%-SHIFT%-(%S)', '<C-S-%1>'):gsub('CTRL%-<(%w+)>', '<C-%1>'):gsub('CTRL%-(%S)', '<C-%1>')
+  return (text:gsub(' ', ''))
+end
+
 ---The builtin command keys of $VIMRUNTIME/doc/index.txt by mode, parsed once.
 ---@return table<string, integer>
 local function builtins()
@@ -86,16 +103,16 @@ local function builtins()
   local path = vim.fs.joinpath(vim.env.VIMRUNTIME, 'doc', 'index.txt')
   local mode
   for line in io.lines(path) do
-    for tag, m in pairs(INDEX_SECTIONS) do
-      if line:find(tag, 1, true) then
-        mode = m
+    if line:find(INDEX_HEADER) then
+      mode = nil
+      for tag, m in pairs(INDEX_SECTIONS) do
+        mode = line:find(tag, 1, true) and m or mode
       end
     end
     -- |i_CTRL-A|	CTRL-A		insert previously inserted text
-    local key = mode and line:match('^|[^|]+|%s+(%S+)')
+    local key = mode and line:match('^|[^|]+|%s+([^\t]+)')
     if key then
-      key = key:gsub('CTRL%-(%S)', '<C-%1>')
-      local ok, norm = pcall(registry.normalize_key, key)
+      local ok, norm = pcall(registry.normalize_key, index_key(key))
       if ok then
         builtin_keys[norm] = bit.bor(builtin_keys[norm] or 0, mode)
       end
@@ -259,6 +276,15 @@ function M.declare(lhs, opts)
     }, opts))
   end
   return lhs
+end
+
+---Sets the map of a key declare() has registered, where no plugin does it (nvim's own completion
+---takes the keys declared for every engine).
+---@param lhs string
+---@param rhs string|function
+---@param opts nvconf.MapOpts
+function M.set_declared(lhs, rhs, opts)
+  set(lhs, rhs, opts, opts.buffer)
 end
 
 ---Removes a map this config set, from its registry entry too.

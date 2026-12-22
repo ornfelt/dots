@@ -68,7 +68,7 @@ local function gated_off(s)
   end
   if not settings.holds(s.when) then
     local w = s.when
-    return type(w) == 'table' and ('%s is not %s'):format(w.setting, vim.inspect(w.value)) or 'its gate is off'
+    return type(w) == 'table' and ('%s is not %s'):format(w.setting, vim.inspect(w.value)) or s.why_off or 'its gate is off'
   end
   return nil
 end
@@ -127,12 +127,16 @@ local function replace_program(name, path)
   end
 end
 
+local EXIT = 'exit' -- the LSP notification that ends a server
+
 ---Windows: a forced stop (nvim quits before the server is ready, or its exit_timeout is over) also
 ---ends the processes the program started. Most servers here are started by a launcher (a scoop shim,
 ---npm's or dotnet's .cmd), and killing that one leaves the server running (N66, N71). Such a stop is
 ---reported as a clean exit: a killed process has exit code 1 on Windows, which nvim warned about as
 ---if the server had crashed (N70). An exit while nvim quits is not reported at all: its messages
----(roslyn.nvim's "Roslyn server stopped") only ended up in the terminal nvim was started from.
+---(roslyn.nvim's "Roslyn server stopped") only ended up in the terminal nvim was started from. Nor is
+---the exit code of a server that was asked to end: TypeScript 7's tsc answers the shutdown and then
+---ends with 1 (N75).
 ---@param name string
 function M.stop_whole_tree(name)
   local base = (vim.lsp.config[name] or {}).cmd
@@ -140,12 +144,12 @@ function M.stop_whole_tree(name)
     cmd = function(dispatchers, config)
       local own = vim.uv.os_getpid()
       local before = vim.api.nvim_get_proc_children(own)
-      local forced = false
+      local asked = false -- by force, or with `exit` after the server has answered `shutdown`
       local on_exit = dispatchers.on_exit
       dispatchers = vim.tbl_extend('force', dispatchers, {
         on_exit = function(code, signal)
           if vim.v.exiting == vim.NIL then
-            on_exit(forced and 0 or code, signal)
+            on_exit(asked and 0 or code, signal)
           end
         end,
       })
@@ -159,10 +163,15 @@ function M.stop_whole_tree(name)
       local pid = vim.iter(vim.api.nvim_get_proc_children(own)):find(function(p)
         return not vim.tbl_contains(before, p)
       end)
+      local notify = rpc.notify
+      rpc.notify = function(method, params)
+        asked = asked or method == EXIT
+        return notify(method, params)
+      end
       local terminate = rpc.terminate
       rpc.terminate = function()
         if not rpc.is_closing() then
-          forced = true
+          asked = true
           if pid then
             platform.kill_tree(pid)
           end

@@ -41,6 +41,8 @@ local PROGRAMS = {
   { { 'make' }, ':MakefileTargets' },
   { { 'jq', 'python3', 'python' }, '<leader>= on JSON' },
   { { 'xmllint', 'python3', 'python' }, '<leader>= on XML' },
+  { { 'shellcheck' }, 'the warnings in shell scripts (bash-language-server runs it)' },
+  { { 'shfmt' }, '<leader>= on shell scripts (bash-language-server runs it)' },
   { { 'grip' }, '<M-x> on markdown' },
   { { 'pdflatex' }, '<M-x> and the build on save of LaTeX files' },
   { { 'xclip', 'xsel', 'wl-copy' }, 'the clipboard (:checkhealth vim.provider)', unix = true },

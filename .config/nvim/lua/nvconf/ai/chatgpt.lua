@@ -21,10 +21,10 @@ M.commands = {
   request = 'ChatGPTRun send_request',
 }
 
--- ChatGPT.nvim's windows (nui.nvim) call vim.fn.bufwinid() with a nil buffer number now and then,
--- which raises: a guarded bufwinid answers -1 for that instead. It replaces the builtin for the
--- rest of the session, so it is only put in once ChatGPT.nvim loads (I26: fixing the nil buffer
--- in the fork and dropping this is an improve-phase item).
+-- The layout ChatGPT.nvim's windows use (nui.nvim, nui/layout/init.lua) calls vim.fn.bufwinid() with
+-- the buffer number of a part that is already unmounted, nil, which raises: a guarded bufwinid
+-- answers -1 for that instead. It replaces the builtin for the rest of the session, so it is only
+-- put in once ChatGPT.nvim loads (I26: the ChatGPT.nvim fork cannot fix it, the call is nui's).
 local function guard_bufwinid()
   local bufwinid = vim.fn.bufwinid
   ---@diagnostic disable-next-line: duplicate-set-field

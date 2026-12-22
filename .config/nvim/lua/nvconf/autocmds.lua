@@ -121,7 +121,8 @@ function M.setup()
   au.autocmd('TextYankPost', {
     group = group,
     callback = function()
-      vim.hl.on_yank()
+      -- nvim 0.13 calls it hl_op and deprecates the old name
+      (vim.hl.hl_op or vim.hl.on_yank)()
     end,
     desc = 'Flash the yanked text',
   })

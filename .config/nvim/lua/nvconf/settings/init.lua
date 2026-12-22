@@ -24,6 +24,7 @@ M.GREP_BACKENDS = defs.GREP_BACKENDS
 M.AI_MODES = defs.AI_MODES
 M.PLUGIN_MANAGERS = defs.PLUGIN_MANAGERS
 M.COMPLETION_ENGINES = defs.COMPLETION_ENGINES
+M.PYTHON_SERVERS = defs.PYTHON_SERVERS
 M.available_grep_backends = defs.available_grep_backends
 
 ---@type table<string, nvconf.SettingDef> by lower-cased key

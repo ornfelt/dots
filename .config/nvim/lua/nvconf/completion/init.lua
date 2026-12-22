@@ -1,7 +1,7 @@
 -- Insert-mode completion, one interface over the engine the CompletionEngine setting picks:
--- nvim-cmp (nvconf.completion.cmp, the default) or blink.cmp (nvconf.completion.blink). Both get
--- the same keys (KEYS below, as abstract actions each adapter maps to its engine), so a switch
--- changes the menu's look, not how it is driven. Only the chosen engine's plugins are installed
+-- nvim-cmp (nvconf.completion.cmp, the default), blink.cmp (nvconf.completion.blink) or nvim's own
+-- (nvconf.completion.builtin). All get the same keys (KEYS below, as abstract actions each adapter
+-- maps to its engine), so a switch changes the menu's look, not how it is driven. Only the chosen engine's plugins are installed
 -- and loaded (the specs' CompletionEngine gates).
 --
 --   local completion = require('nvconf.completion')
@@ -16,6 +16,7 @@ local SETTING = 'CompletionEngine'
 local ADAPTERS = {
   [settings.COMPLETION_ENGINES.CMP] = 'nvconf.completion.cmp',
   [settings.COMPLETION_ENGINES.BLINK] = 'nvconf.completion.blink',
+  [settings.COMPLETION_ENGINES.BUILTIN] = 'nvconf.completion.builtin',
 }
 -- the popup menu for 'complete' / omni completion: shown for one match too, nothing preselected
 local COMPLETEOPT = 'menu,menuone,noselect'
@@ -29,7 +30,7 @@ local SET_NAME = 'completion'
 ---@field mode integer flags.mode
 ---@field desc string
 
----The keys both engines set while their menu can show (each falls back to the key's own meaning
+---The keys every engine sets while their menu can show (each falls back to the key's own meaning
 ---when the menu is closed).
 ---@type nvconf.CompletionKey[]
 M.KEYS = {

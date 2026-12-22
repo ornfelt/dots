@@ -12,7 +12,7 @@ t.no_servers()
 local FAKEBIN = vim.fs.joinpath(vim.env.NVCONF_TEST_ROOT, 'fixtures', 'fakebin')
 local FAKE_ENV = t.fake_env()
 local WAIT_MS = 10000
-local YANK_NS = 'nvim.hlyank'
+local YANK_NS = vim.hl.hl_op and 'nvim.hl.events' or 'nvim.hlyank' -- nvim 0.13, 0.12
 
 ---Opens a scratch file (written) holding text as it is (bytes).
 ---@param dir string

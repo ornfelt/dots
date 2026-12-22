@@ -29,10 +29,13 @@ t.describe('<leader>p', function()
     t.eq({ 'a', 'b', 'a' }, t.lines())
     t.eq('a\n', vim.fn.getreg('+'))
   end)
-  t.it('<leader>P and Q are gone (R7, R26): Q replays the last recorded register again', function()
+  t.it('<leader>P and Q are gone (R7, R26): Q is nvim\'s own again', function()
     t.eq('', vim.fn.maparg('<leader>P', 'n'))
     t.eq('', vim.fn.maparg('<leader>P', 'x'))
     t.eq('', vim.fn.maparg('Q', 'n'))
+    if vim.fn.has('nvim-0.13') == 1 then
+      return -- there Q adds a cursor (multicursor) instead of replaying the last recorded register
+    end
     t.buf({ 'abc' }, { 1, 0 })
     -- typed ('t'), as a recording only takes typed keys; normal mode only, as insert mode's
     -- completion typeahead ends a fed recording early

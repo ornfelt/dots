@@ -272,7 +272,8 @@ function M.open()
   end
   local project = M.project()
   local name = M.names_of(file, project, M.read_meta(project.meta))[1] or vim.fs.basename(file)
-  require('nvconf.features.paths').open_external(URL:format(project.port, vim.uri_encode(name)))
+  local encode = vim.uri and vim.uri.encode or vim.uri_encode -- nvim 0.13, 0.12
+  require('nvconf.features.paths').open_external(URL:format(project.port, encode(name)))
 end
 
 function M.setup()

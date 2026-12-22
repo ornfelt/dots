@@ -8,6 +8,7 @@
 -- defaults need changing, a project under tests/fixtures/lsp/ for its check.
 local paths = require('nvconf.core.paths')
 local platform = require('nvconf.core.platform')
+local settings = require('nvconf.settings')
 
 local M = {}
 
@@ -27,6 +28,7 @@ local M = {}
 ---nil and why not
 ---@field os? integer flags.os (default any)
 ---@field when? nvconf.Gate
+---@field why_off? string what :LspServers says when a function gate keeps the row off
 ---@field skip_paths? string[] buffers whose path holds one of these (any case) get no client
 ---@field enabled_by? string the plugin/ file that enables the server itself; nvim sources it after the
 ---config, so a row that is not READY is disabled again after it
@@ -54,6 +56,17 @@ local SQLMINI_EXE = platform.is_windows and 'SqlMiniLsp.exe' or 'SqlMiniLsp'
 local SQLMINI_TFM = '^net(%d+)%.(%d+)$'
 local CUSTOM_SQL = { setting = 'UseCustomLspForSql', value = false }
 local SKELETON_STUBS = 'skeleton_stubs'
+-- Python: ty with ruff, or pyright alone. A PC without ty keeps pyright, whatever the setting says
+local PYTHON_SETTING = 'PythonServer'
+local PYTHON_SERVERS = settings.PYTHON_SERVERS
+local TY = 'ty'
+local WITH_TY = { setting = PYTHON_SETTING, value = PYTHON_SERVERS.TY }
+-- TypeScript 7 is its own language server (tsc --lsp); the older ones need typescript-language-server
+local TSC = 'tsc'
+local TSC_SERVER_MAJOR = 7
+-- npm's global typescript, seen from its tsc: beside the launcher on Windows, above the script the
+-- link leads to elsewhere
+local TYPESCRIPT_PACKAGES = { 'node_modules/typescript/package.json', '../package.json' }
 -- phpactor on Windows: inside WSL's arch distribution. Every Windows has a wsl.exe on PATH, with or
 -- without WSL (N62): WSL's own program says whether it is installed, the registry which
 -- distributions there are (25 ms, so asked only then)
@@ -189,10 +202,45 @@ function M.find_jdk(dir)
   return best
 end
 
+---The global tsc when it is a language server itself. Its version comes from its package.json: asking
+---tsc would cost a program start at every nvim start.
+---@param tsc? string default the one on PATH
+---@return string?
+---@return string? why not
+function M.find_tsc(tsc)
+  tsc = tsc or vim.fn.exepath(TSC)
+  if tsc == '' then
+    return nil, TSC .. ' not on PATH'
+  end
+  local dir = vim.fs.dirname(vim.uv.fs_realpath(tsc) or tsc)
+  for _, package in ipairs(TYPESCRIPT_PACKAGES) do
+    local file = vim.fs.normalize(paths.join(dir, package))
+    if paths.is_file(file) then
+      local ok, info = pcall(vim.json.decode, table.concat(paths.read_lines(file) or {}, '\n'))
+      local version = ok and type(info) == 'table' and tostring(info.version) or '?'
+      if (tonumber(version:match('^(%d+)')) or 0) >= TSC_SERVER_MAJOR then
+        return tsc
+      end
+      return nil, ('TypeScript %s is no language server (%d or later is)'):format(version, TSC_SERVER_MAJOR)
+    end
+  end
+  return nil, 'no package.json of ' .. tsc
+end
+
 ---@type nvconf.ServerDef[]
 M.list = {
   { name = 'luals', exe = 'lua-language-server', check = { dir = 'lua', file = 'main.lua', symbol = 'greet' } },
-  { name = 'pyright', exe = 'pyright-langserver', check = { dir = 'python', file = 'main.py', symbol = 'greet' } },
+  { name = 'ty', exe = TY, when = WITH_TY, check = { dir = 'python', file = 'main.py', symbol = 'greet' } },
+  { name = 'ruff', exe = 'ruff', when = WITH_TY, check = { dir = 'python', file = 'main.py' } },
+  {
+    name = 'pyright',
+    exe = 'pyright-langserver',
+    when = function()
+      return settings.get(PYTHON_SETTING) == PYTHON_SERVERS.PYRIGHT or not platform.executable(TY)
+    end,
+    why_off = PYTHON_SETTING .. ' is ' .. PYTHON_SERVERS.TY,
+    check = { dir = 'python', file = 'main.py', symbol = 'greet' },
+  },
   { name = 'clangd', exe = 'clangd', check = { dir = 'c', file = 'main.c', symbol = 'greet' } },
   { name = 'gopls', exe = 'gopls', check = { dir = 'go', file = 'main.go', symbol = 'greet' } },
   { name = 'rust_analyzer', exe = 'rust-analyzer', check = { dir = 'rust', file = 'src/main.rs', symbol = 'greet', timeout_ms = SLOW_MS } },
@@ -205,9 +253,22 @@ M.list = {
   },
   -- scoop's jdtls.exe runs python, which runs java
   { name = 'jdtls', exe = 'jdtls', check = { dir = 'java', file = 'src/main/java/demo/Main.java', symbol = 'greet', timeout_ms = SLOW_MS } },
-  { name = 'ts_ls', exe = 'typescript-language-server', check = { dir = 'ts', file = 'main.ts', symbol = 'greet' } },
+  { name = 'tsc', exe = M.find_tsc, check = { dir = 'ts', file = 'main.ts', symbol = 'greet' } },
+  {
+    name = 'ts_ls',
+    exe = 'typescript-language-server',
+    when = function()
+      return M.find_tsc() == nil
+    end,
+    why_off = 'TypeScript 7 has its own server (tsc)',
+    check = { dir = 'ts', file = 'main.ts', symbol = 'greet' },
+  },
   { name = 'bashls', exe = 'bash-language-server', check = { dir = 'sh', file = 'main.sh', symbol = 'greet' } },
   { name = 'yamlls', exe = 'yaml-language-server', check = { dir = 'yaml', file = 'main.yaml' } },
+  -- npm's vscode-langservers-extracted
+  { name = 'jsonls', exe = 'vscode-json-language-server', check = { dir = 'json', file = 'main.json' } },
+  { name = 'html', exe = 'vscode-html-language-server', check = { dir = 'html', file = 'main.html' } },
+  { name = 'cssls', exe = 'vscode-css-language-server', check = { dir = 'css', file = 'main.css' } },
   { name = 'phpactor', exe = M.find_phpactor, check = { dir = 'php', file = 'main.php', symbol = 'greet' } },
   {
     name = 'fsautocomplete',

@@ -1,0 +1,7 @@
+:root {
+  --greet: #83a598;
+}
+
+.greet {
+  color: var(--greet);
+}

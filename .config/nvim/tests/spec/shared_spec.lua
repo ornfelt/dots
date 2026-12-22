@@ -103,10 +103,16 @@ t.describe('paths.write_changed', function()
   end)
 end)
 
+local HEALTH_WAIT_MS = 20000
+
 t.describe(':checkhealth nvconf', function()
   ---@return string
   local function report()
     vim.cmd('checkhealth nvconf')
+    -- nvim 0.13 runs the checks in the background and locks the buffer when they are done
+    vim.wait(HEALTH_WAIT_MS, function()
+      return not vim.bo.modifiable
+    end, 20)
     local text = table.concat(vim.api.nvim_buf_get_lines(0, 0, -1, false), '\n')
     vim.cmd.bwipeout()
     return text
