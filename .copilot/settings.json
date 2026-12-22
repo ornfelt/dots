@@ -11,7 +11,7 @@
     "showModelEffort": true,
     "showContextWindow": true,
     "showYolo": false,
-    "showCustom": false
+    "showCustom": true
   },
   "contextTier": "long_context"
 }
