@@ -5,7 +5,7 @@
       {
         "type": "command",
         "bash": "bash \"$COPILOT_HOOK_DIR/wezterm-copilot-status.sh\" done",
-        "powershell": "try { Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass -Force } catch { }; & (Join-Path $env:COPILOT_HOOK_DIR 'wezterm-copilot-status.ps1') done",
+        "powershell": "$ProgressPreference = 'SilentlyContinue'; $env:PSExecutionPolicyPreference = 'Bypass'; & ([IO.Path]::Combine($env:COPILOT_HOOK_DIR, 'wezterm-copilot-status.ps1')) done",
         "timeoutSec": 10
       }
     ],
@@ -13,7 +13,7 @@
       {
         "type": "command",
         "bash": "bash \"$COPILOT_HOOK_DIR/wezterm-copilot-status.sh\" failed",
-        "powershell": "try { Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass -Force } catch { }; & (Join-Path $env:COPILOT_HOOK_DIR 'wezterm-copilot-status.ps1') failed",
+        "powershell": "$ProgressPreference = 'SilentlyContinue'; $env:PSExecutionPolicyPreference = 'Bypass'; & ([IO.Path]::Combine($env:COPILOT_HOOK_DIR, 'wezterm-copilot-status.ps1')) failed",
         "timeoutSec": 10
       }
     ],
@@ -21,7 +21,7 @@
       {
         "type": "command",
         "bash": "bash \"$COPILOT_HOOK_DIR/wezterm-copilot-status.sh\" clear",
-        "powershell": "try { Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass -Force } catch { }; & (Join-Path $env:COPILOT_HOOK_DIR 'wezterm-copilot-status.ps1') clear",
+        "powershell": "$ProgressPreference = 'SilentlyContinue'; $env:PSExecutionPolicyPreference = 'Bypass'; & ([IO.Path]::Combine($env:COPILOT_HOOK_DIR, 'wezterm-copilot-status.ps1')) clear",
         "timeoutSec": 10
       }
     ]

@@ -22,6 +22,16 @@
 #   context_window.current_context_tokens, displayed_context_limit and
 #   current_context_used_percentage: the numbers behind the footer's "(20%)"
 
+# Before any cmdlet. Copilot runs this every few seconds in the terminal it
+# draws in, and without the profile the first cmdlet that needs a module
+# (New-Object here) searches every PSModulePath folder, showing "Searching for
+# available modules ... Searching UNC share" and "Preparing modules for first
+# use" as a progress bar that flashed over Copilot's screen. No progress, and
+# the module folder on the network share (Documents on work PCs) left out of
+# the search, as the profile does.
+$ProgressPreference = 'SilentlyContinue'
+$env:PSModulePath = (@($env:PSModulePath -split ';' | Where-Object { $_ -and -not $_.StartsWith('\\') })) -join ';'
+
 # Put "ctx " before the context numbers
 $SHOW_CTX_PREFIX = $false
 

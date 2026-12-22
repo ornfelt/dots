@@ -23,6 +23,16 @@
 
 param([ValidateSet('done', 'failed', 'clear')][string]$Action = 'done')
 
+# Before any cmdlet. The hook runs without the profile, in the terminal Copilot
+# draws in, so the first cmdlet that needs a module searches every PSModulePath
+# folder and shows "Searching for available modules ... Searching UNC share" as
+# a progress bar that flashes over Copilot's screen. No progress, and the
+# module folder on the network share (Documents on work PCs) left out of the
+# search, as the profile does. The hook command in wezterm-copilot-status.json
+# runs no cmdlet before this script for the same reason.
+$ProgressPreference = 'SilentlyContinue'
+$env:PSModulePath = (@($env:PSModulePath -split ';' | Where-Object { $_ -and -not $_.StartsWith('\\') })) -join ';'
+
 # Not running inside wezterm: nothing to mark
 if (-not $env:WEZTERM_PANE) { exit 0 }
 
