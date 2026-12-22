@@ -205,6 +205,25 @@ local function write_log()
   end
 end
 
+-- vim.lsp.get_clients' filter field that adds the clients still starting (nvim 0.12 calls it
+-- internal; an nvim without it lists only the initialized ones, which its own exit handler stops)
+local UNINITIALIZED_FILTER = '_uninitialized'
+
+---Stops the clients whose server has not answered initialize yet, at once. nvim's exit handler
+---stops only initialized clients, so a server still starting when nvim quits (pwsh for a .ps1,
+---jdtls for a .java file opened a moment before) kept running for good (N50). Returns how many.
+---@return integer
+function M.stop_starting()
+  local n = 0
+  for _, client in ipairs(vim.lsp.get_clients({ [UNINITIALIZED_FILTER] = true })) do
+    if not client.initialized then
+      client:stop(true)
+      n = n + 1
+    end
+  end
+  return n
+end
+
 ---The defaults, the servers, the attach maps, hover on hold, :LspServers.
 function M.setup()
   if not settings.get(CUSTOM_SQL_SETTING) then
@@ -230,6 +249,13 @@ function M.setup()
       vim.defer_fn(write_log, constants.AFTER_STARTUP_MS)
     end,
     desc = 'LSP: write the server check to lsp_servers.txt after startup',
+  })
+  au.autocmd('VimLeavePre', {
+    group = group,
+    callback = function()
+      M.stop_starting()
+    end,
+    desc = "LSP: stop the servers still starting, which nvim's exit handler leaves running (N50)",
   })
   require('nvconf.core.command').command('LspServers', function()
     local chunks = { { 'LSP servers (' .. M.log_path() .. ')\n' } }

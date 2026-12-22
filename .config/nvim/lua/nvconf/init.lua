@@ -1,11 +1,10 @@
 -- Loads the config in order: the load log, the settings, the shared core's commands, the plugins
 -- (installed and on the runtimepath), the options and the colorscheme, the plugin setups, the
--- tabline and statusline, completion and the language servers, then the areas. Areas not
--- revamped yet are the old modules, required as before; each moves here as it is rewritten (the
--- ledger's queue in my_notes' scripts/vim/nvim_mds/STATUS.md).
+-- tabline and statusline, completion and the language servers, then the areas (FEATURES), each
+-- with its maps, commands and autocmds.
 local M = {}
 
--- the revamped areas: each module's setup() sets its maps, commands and autocmds
+-- the areas: each module's setup() sets its maps, commands and autocmds
 local FEATURES = {
   'nvconf.features.files',
   'nvconf.features.file_list',
@@ -45,21 +44,14 @@ local FEATURES = {
   'nvconf.features.hellow',
   'nvconf.features.snippets',
   'nvconf.features.sql',
-}
--- the old modules still loaded, each with its setup()
-local LEGACY = {
-  'autocmds.md_sync',
+  'nvconf.features.md_sync',
 }
 
----Requires a module (and runs its setup() with setup); a failure is logged and the rest load.
+---Requires a module and runs its setup(); a failure is logged and the rest load.
 ---@param name string
----@param setup? boolean
-local function require_logged(name, setup)
+local function setup_logged(name)
   local ok, err = xpcall(function()
-    local mod = require(name)
-    if setup then
-      mod.setup()
-    end
+    require(name).setup()
   end, debug.traceback)
   if not ok then
     require('nvconf.core.log').error(('loading %s failed: %s'):format(name, err))
@@ -85,10 +77,7 @@ function M.setup()
   require('nvconf.lsp').setup()
 
   for _, name in ipairs(FEATURES) do
-    require_logged(name, true)
-  end
-  for _, name in ipairs(LEGACY) do
-    require_logged(name, true)
+    setup_logged(name)
   end
 end
 

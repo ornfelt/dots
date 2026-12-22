@@ -2,19 +2,15 @@
 -- Pick a category (a module, such as Grep or Qf), then a line of it
 -- (`m-f | Grep every file below the cwd (n,v) | lua/nvconf/grep/init.lua:<line>`), which is
 -- copied to the clipboard. The lines are the keymap export's (nvconf.core.registry), read from
--- memory, so they are always current. While old modules remain (until the revamp's last group)
--- their categories come from the keybind tool's nvim.txt in my_js, when it is there (B103: its
--- absence was a Lua error).
+-- memory, so they are always current and need no file (B103: the old list's absence was a Lua
+-- error).
 local command = require('nvconf.core.command')
 local keymap = require('nvconf.core.keymap')
-local paths = require('nvconf.core.paths')
 local picker = require('nvconf.picker')
 local registry = require('nvconf.core.registry')
 
 local M = {}
 
--- the keybind tool's list, relative to $code_root_dir: the old modules' -- bind comments
-local NVIM_TXT = 'dev/js/my_js/keybinds/keybinds/public/keybinds/editors/nvim.txt'
 local HEADING = '^##%s*(.+)$'
 local MAX_LINE = 160
 local ELLIPSIS = '...'
@@ -44,21 +40,10 @@ function M.parse(lines)
   return cats
 end
 
----Every category with its lines: the registry's, then the old modules' from nvim.txt (only the
----categories the registry has not).
----@param nvim_txt? string the tool's list (default {code_root_dir}/NVIM_TXT)
+---Every category of the registry with its lines.
 ---@return table<string, string[]>
-function M.categories(nvim_txt)
-  local cats = M.parse(registry.export_lines())
-  local root = paths.roots().code_root_dir
-  nvim_txt = nvim_txt or (root and paths.join(root, NVIM_TXT))
-  local old = nvim_txt and paths.read_lines(nvim_txt)
-  for name, lines in pairs(old and M.parse(old) or {}) do
-    if not cats[name] then
-      cats[name] = lines
-    end
-  end
-  return cats
+function M.categories()
+  return M.parse(registry.export_lines())
 end
 
 ---@param line string

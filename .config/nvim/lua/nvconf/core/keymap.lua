@@ -42,7 +42,7 @@ local INDEX_SECTIONS = {
 }
 
 ---@class nvconf.MapOpts
----@field desc? string what the map does (:map, the pickers, the export); required unless legacy
+---@field desc string what the map does (:map, the pickers, the export)
 ---@field mode? integer flags.mode bitmask (default flags.mode.N)
 ---@field buffer? integer|boolean buffer-local (true / 0: the current buffer)
 ---@field silent? boolean default true
@@ -57,7 +57,6 @@ local INDEX_SECTIONS = {
 ---@field prefix? boolean the start of longer maps on purpose (they wait 'timeoutlen'): no conflict
 ---warning for that
 ---@field category? string the export's heading (default: the defining module's area)
----@field legacy? boolean from an old module through the myconfig shim: no desc needed
 ---@field _level? integer internal: frames up to the defining call
 
 ---@class nvconf.MapDef: nvconf.MapOpts
@@ -148,9 +147,6 @@ end
 
 ---@param e nvconf.Entry
 local function warn_conflicts(e)
-  if e.legacy then
-    return -- the old modules' own clashes are old findings, fixed with their files
-  end
   local warn = warn_settings()
   local log = require('nvconf.core.log')
   if warn.conflicts then
@@ -202,7 +198,7 @@ end
 ---@param opts nvconf.MapOpts
 ---@return boolean
 function M.map(lhs, rhs, opts)
-  assert(type(opts) == 'table' and (opts.desc or opts.legacy), 'keymap.map: desc is required for ' .. tostring(lhs))
+  assert(type(opts) == 'table' and opts.desc, 'keymap.map: desc is required for ' .. tostring(lhs))
   local file, line = registry.caller(opts._level or CALLER_LEVEL)
   local runtime_buffer = type(opts.buffer) == 'number' or opts.buffer == true
   local id = ('%s:%d:%s'):format(file, line, lhs)
@@ -221,7 +217,6 @@ function M.map(lhs, rhs, opts)
       os = opts.os,
       term = opts.term,
       when = type(opts.when) == 'table' and opts.when or nil,
-      legacy = opts.legacy,
       overrides = opts.overrides,
       prefix = opts.prefix,
     })

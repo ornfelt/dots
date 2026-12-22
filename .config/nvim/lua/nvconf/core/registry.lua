@@ -53,7 +53,6 @@ local KEY_NAMES = {
 ---@field os integer? the flags.os gate, if any
 ---@field term integer? the flags.term gate, if any
 ---@field when { setting: string, value: any }? the setting gate, if any (a function gate is not kept)
----@field legacy boolean? from an old module (its -- bind comment still documents it)
 ---@field shadows boolean? a buffer-local map meant to hide a global one there (no conflict)
 ---@field overrides boolean? replaces nvim's own key on purpose (no builtin-key warning)
 ---@field prefix boolean? the start of longer maps on purpose (no prefix conflict warning)
@@ -326,13 +325,13 @@ local function export_line(e)
   return ('autocmd %s | %s | %s'):format(e.key, desc, where)
 end
 
----The export's lines: categories sorted, entries in definition order (file, line). Legacy
----entries are left out (the tool still reads their comments), and hidden ones.
+---The export's lines: categories sorted, entries in definition order (file, line). Hidden entries
+---are left out.
 ---@return string[]
 function M.export_lines()
   local by_cat = {}
   for _, e in ipairs(entries) do
-    if not (e.legacy or e.hidden) then
+    if not e.hidden then
       by_cat[e.category] = by_cat[e.category] or {}
       table.insert(by_cat[e.category], e)
     end

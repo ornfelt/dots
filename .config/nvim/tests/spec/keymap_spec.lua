@@ -184,17 +184,10 @@ t.describe('registry export', function()
     t.truthy(text:find('\n## Settings\n', 1, true))
     t.truthy(text:find('cmd ToggleDebugPrint | Toggle the DebugPrint setting', 1, true))
     t.truthy(text:find(registry.export_key('<Plug>nvconf_zz3') .. ' | nv (n,v) | tests/spec/keymap_spec.lua:', 1, true), text)
-    t.truthy(not text:find('legacy', 1, true))
     local path, written = registry.export()
     t.truthy(written)
     local _, again = registry.export()
     t.eq(false, again)
     t.eq(lines, t.read(path))
-  end)
-  t.it('leaves out the old modules\' maps (their comments still document them)', function()
-    for _, e in ipairs(registry.list({ legacy = true })) do
-      t.truthy(not table.concat(registry.export_lines(), '\n'):find(e.file .. ':' .. e.line, 1, true))
-      break
-    end
   end)
 end)

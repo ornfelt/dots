@@ -307,3 +307,47 @@ t.describe('lsp status file (B44)', function()
     t.truthy(lines[#lines]:match('^ENABLED: '), lines[#lines])
   end)
 end)
+
+t.describe('quitting while a server starts (N50)', function()
+  -- a server that never answers initialize and ignores its closed stdin, as pwsh and jdtls do in
+  -- their first seconds: an nvim -l script that only waits (its event loop runs, so it ends on the
+  -- SIGTERM a forced stop sends, as they do)
+  local HANG_S = 120
+  local GONE_WAIT_MS = 5000
+  local CHILD_WAIT_MS = 60000
+  -- run by a child nvim (this run's config and scratch dirs): start the hanging server on a
+  -- buffer, write its pid, quit while it is still uninitialized
+  local CHILD = [[
+local before = {}
+for _, pid in ipairs(vim.api.nvim_get_proc_children(vim.fn.getpid())) do
+  before[pid] = true
+end
+local id = vim.lsp.start({ name = 'nvconf_hang', cmd = { vim.v.progpath, '-l', vim.env.HANG_SCRIPT } })
+local client = vim.lsp.get_client_by_id(id)
+local started = vim.tbl_filter(function(pid)
+  return not before[pid]
+end, vim.api.nvim_get_proc_children(vim.fn.getpid()))
+vim.fn.writefile({ tostring(started[1] or 'none'), tostring(client and client.initialized == true) }, vim.env.HANG_PIDS)
+vim.cmd('qa!')
+]]
+  t.it('stops it with nvim, so no server process is left behind', function()
+    local dir = t.tmpdir('hang')
+    local hang, child, out = dir .. '/hang.lua', dir .. '/child.lua', dir .. '/pids'
+    t.write(hang, { ('vim.wait(%d)'):format(HANG_S * 1000) })
+    t.write(child, vim.split(CHILD, '\n'))
+    vim.system({ vim.v.progpath, '--headless', '-c', 'luafile ' .. vim.fn.fnameescape(child) }, {
+      env = { HANG_SCRIPT = hang, HANG_PIDS = out },
+      stdin = '',
+    }):wait(CHILD_WAIT_MS)
+    local lines = t.read(out)
+    local pid = tonumber(lines[1])
+    t.truthy(pid and lines[2] == 'false', 'the child started an uninitialized server: ' .. table.concat(lines, ' '))
+    local gone = vim.wait(GONE_WAIT_MS, function()
+      return vim.uv.kill(pid, 0) ~= 0
+    end, 100)
+    if not gone then
+      vim.uv.kill(pid, 'sigkill')
+    end
+    t.truthy(gone, 'the hanging server outlived nvim')
+  end)
+end)

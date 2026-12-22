@@ -364,17 +364,48 @@ end
 ---@return string
 function M.collapse(path, opts)
   local p = M.normalize(path) --[[@as string]]
-  local fold = platform.is_windows and string.lower or function(s)
-    return s
-  end
   for _, c in ipairs(collapse_candidates(opts or {})) do
-    local head = p:sub(1, #c.value)
-    local next_char = p:sub(#c.value + 1, #c.value + 1)
-    if fold(head) == fold(c.value) and (next_char == '/' or next_char == '') then
+    if M.under(p, c.value) then
       return c.text .. p:sub(#c.value + 1)
     end
   end
   return p
+end
+
+---A normalized path as the file system compares it: lower case on Windows, as it is elsewhere.
+---@param path string
+---@return string
+function M.fold(path)
+  local p = M.normalize(path) --[[@as string]]
+  return platform.is_windows and p:lower() or p
+end
+
+---Whether two paths name the same file as written (normalized; case ignored on Windows). Links
+---are not followed.
+---@param a string
+---@param b string
+---@return boolean
+function M.same(a, b)
+  return M.fold(a) == M.fold(b)
+end
+
+---The rest of path below dir ('' for dir itself), or nil when path is neither dir nor inside it.
+---dir matches whole segments (/a/b is not under /a/bc) and case is ignored on Windows; the rest
+---keeps path's spelling and its trailing slash (/a/b/ under /a: 'b/').
+---@param path string
+---@param dir string
+---@return string?
+function M.under(path, dir)
+  local p = M.normalize(path) --[[@as string]]
+  local fp, fd = M.fold(p), M.fold(M.strip_slash(M.normalize(dir) --[[@as string]]))
+  if fp == fd then
+    return ''
+  end
+  local prefix = fd:sub(-1) == '/' and fd or (fd .. '/')
+  if fp:sub(1, #prefix) == prefix then
+    return p:sub(#prefix + 1)
+  end
+  return nil
 end
 
 ---The root of the git repo dir is in (default: the current buffer's dir, else the cwd), or nil.
