@@ -5,7 +5,8 @@
 --   - a queries link that points to another copy of the plugin (the old lazy.nvim one, or the
 --     other plugin manager's after a PluginManager switch) or nowhere;
 --   - parsers older than the plugin's parser table (nvim-treesitter's own update(), which does
---     nothing when all are current).
+--     nothing when all are current);
+-- and deletes the parsers a Windows update could not (N74).
 -- The highlighting itself is nvim's (nvconf.treesitter). NVIM_TS_CHECK=0 turns the check off
 -- (the tests do: they share the real parser dir).
 local constants = require('nvconf.core.constants')
@@ -14,6 +15,11 @@ local M = {}
 
 local CHECK_OFF = '0'
 local QUERIES = 'queries'
+local PARSERS = 'parser'
+-- nvim-treesitter replaces a parser by renaming it to `<lang>.so<number>` and deleting that. On
+-- Windows the delete fails while another nvim has the parser loaded, and the file it leaves
+-- counts as a language named `<lang>.so<digit>`.
+local REPLACED = '%.so%d'
 local LINK = 'link'
 
 ---The installed languages whose queries link does not lead to this copy of the plugin.
@@ -36,18 +42,38 @@ function M.stale_queries()
   return stale
 end
 
----Reinstalls the languages with stale queries, then updates the outdated parsers. Both run
----asynchronously; nvim-treesitter reports each language it installs.
+---Deletes the replaced parsers no nvim has loaded any more; one still in use stays.
+function M.remove_replaced()
+  local dir = require('nvim-treesitter.config').get_install_dir(PARSERS)
+  for name in vim.fs.dir(dir) do
+    if name:find(REPLACED) then
+      vim.uv.fs_unlink(vim.fs.joinpath(dir, name))
+    end
+  end
+end
+
+---The installed languages, without the replaced parsers still in use.
+---@return string[]
+function M.installed()
+  return vim.tbl_filter(function(lang)
+    return not lang:find(REPLACED)
+  end, require('nvim-treesitter.config').get_installed())
+end
+
+---Deletes what earlier updates left, reinstalls the languages with stale queries, then updates
+---the outdated parsers. The last two run asynchronously; nvim-treesitter reports each language it
+---installs.
 function M.check()
   local ts = require('nvim-treesitter')
+  M.remove_replaced()
   local stale = M.stale_queries()
   if #stale > 0 then
     require('nvconf.core.log').info('treesitter: reinstalling ' .. #stale .. ' languages whose queries were another plugin copy\'s: ' .. table.concat(stale, ', '))
     ts.install(stale, { force = true }):await(function()
-      ts.update()
+      ts.update(M.installed())
     end)
   else
-    ts.update()
+    ts.update(M.installed())
   end
 end
 

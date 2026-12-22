@@ -5,6 +5,10 @@ local t = dofile(vim.env.NVCONF_TESTS .. '/helpers.lua')
 local autocmds = require('nvconf.autocmds')
 local latex = require('nvconf.features.latex')
 
+-- a server's own message would count as one of pdflatex's: lua-language-server now and then
+-- crashes when several start at the same moment (3.19.1, "Duplicate channel")
+t.no_servers()
+
 local FAKEBIN = vim.fs.joinpath(vim.env.NVCONF_TEST_ROOT, 'fixtures', 'fakebin')
 local FAKE_ENV = t.fake_env()
 local WAIT_MS = 10000

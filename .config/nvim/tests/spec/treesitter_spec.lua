@@ -455,6 +455,60 @@ t.describe('nvim-treesitter adapter', function()
     t.truthy(ok, stale)
     t.eq({ 'c', 'lua' }, stale)
   end)
+  -- N74: a parser another nvim had loaded while it was updated
+  local REPLACED = 'vim.so7.875357562859e+14'
+  local function with_parsers(files, fn)
+    local config = require('nvim-treesitter.config')
+    local real = config.get_install_dir('')
+    local fake = t.tmpdir('ts_replaced')
+    vim.fn.mkdir(fake .. '/queries', 'p')
+    vim.fn.mkdir(fake .. '/parser', 'p')
+    for name, from in pairs(files) do
+      if from == '' then
+        t.write(fake .. '/parser/' .. name, { '' })
+      else
+        assert(vim.uv.fs_copyfile(from, fake .. '/parser/' .. name))
+      end
+    end
+    config.setup({ install_dir = fake })
+    local ok, err = pcall(fn, fake .. '/parser/')
+    config.setup({ install_dir = real })
+    t.truthy(ok, err)
+  end
+  t.it('check() deletes the parsers an update left and updates only real languages (N74)', function()
+    local adapter = require('nvconf.plugins.setup.treesitter')
+    local ts_plugin = require('nvim-treesitter')
+    with_parsers({ ['vim.so'] = '', ['c.so'] = '', [REPLACED] = '' }, function(dir)
+      local update, asked = ts_plugin.update, nil
+      ts_plugin.update = function(langs)
+        asked = langs
+      end
+      local ok, err = pcall(adapter.check)
+      ts_plugin.update = update
+      t.truthy(ok, err)
+      table.sort(asked)
+      t.eq({ 'c', 'vim' }, asked)
+      t.eq(nil, vim.uv.fs_stat(dir .. REPLACED))
+      t.truthy(vim.uv.fs_stat(dir .. 'vim.so'))
+    end)
+  end)
+  if vim.fn.has('win32') == 1 then
+    t.it('a replaced parser still loaded stays and is no language; once free it goes (N74)', function()
+      local adapter = require('nvconf.plugins.setup.treesitter')
+      local parser = vim.api.nvim_get_runtime_file('parser/vim.dll', false)[1]
+      with_parsers({ ['vim.so'] = '', [REPLACED] = parser }, function(dir)
+        local lib = require('ffi').load(t.native(dir .. REPLACED))
+        adapter.remove_replaced()
+        t.truthy(lib and vim.uv.fs_stat(dir .. REPLACED), 'in use')
+        t.eq({ 'vim' }, adapter.installed())
+        lib = nil
+        collectgarbage()
+        collectgarbage()
+        adapter.remove_replaced()
+        t.eq(nil, vim.uv.fs_stat(dir .. REPLACED), 'free')
+      end)
+    end)
+  end
   t.it('the check is off in the tests', function()
     t.eq('0', vim.env.NVIM_TS_CHECK)
   end)
