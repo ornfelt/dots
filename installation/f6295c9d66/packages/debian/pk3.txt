@@ -170,6 +170,7 @@ xserver-xorg-input-libinput
 xserver-xorg-input-synaptics
 xserver-xorg-video-all
 xserver-xorg-video-vesa
+xvfb
 xwayland
 xz-utils
 yad

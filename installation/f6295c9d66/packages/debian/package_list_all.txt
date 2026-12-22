@@ -3197,6 +3197,7 @@ xss-lock
 xssproxy
 xterm
 xtrans-dev
+xvfb
 xwayland
 xxd
 xz-utils
