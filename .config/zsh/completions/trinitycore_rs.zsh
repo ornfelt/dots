@@ -8,7 +8,8 @@
 #   cargo run -p authserver -- --<Tab>
 #
 # -s / --service exists on Windows only, so it is in trinitycore_rs.ps1 and not here. worldserver
-# takes no args until it is ported; it gets the same ones then.
+# takes no args until it is ported; it gets the same ones then. The server args are in
+# _trinitycore.zsh.
 #
 # The C++ tree it comes from ({code_root_dir}/dev/cpp/TrinityCore-3.3.5-with-NPCBots) has the same
 # server args, and its tools are here too:
@@ -24,16 +25,7 @@ typeset -gA _trinitycore_cpp_projects=(
     dev/cpp/TrinityCore-3.3.5-with-NPCBots 'src/server/worldserver/Main.cpp src/tools/mmaps_generator/PathGenerator.cpp'
 )
 
-_trinitycore_rs_authserver() {
-    _arguments \
-        '(- *)'{-h,--help}'[print usage message]' \
-        '(- *)'{-v,--version}'[print version build info]' \
-        '(-c --config)'{-c+,--config=}'[the configuration file (default authserver.conf)]:config file:_files' \
-        '(--config-dir --cd)'{--config-dir=,--cd=}'[the directory with additional config files (default authserver.conf.d)]:config dir:_files -/' \
-        '(-u --update-databases-only)'{-u,--update-databases-only}'[update the databases and stop]'
-}
-
-custom_completion_project_exes _trinitycore_projects authserver=_trinitycore_rs_authserver
+custom_completion_project_exes _trinitycore_projects authserver=_trinitycore_server
 
 _trinitycore_map_extractor() {
     _arguments \
@@ -81,7 +73,7 @@ _trinitycore_mmaps_generator() {
 }
 
 custom_completion_project_exes _trinitycore_cpp_projects \
-    worldserver=_trinitycore_rs_authserver authserver=_trinitycore_rs_authserver \
+    worldserver=_trinitycore_server authserver=_trinitycore_server \
     map_extractor=_trinitycore_map_extractor vmap4_extractor=_trinitycore_vmap4_extractor \
     vmap4_assembler=_trinitycore_vmap4_assembler mmaps_generator=_trinitycore_mmaps_generator
 
@@ -89,7 +81,7 @@ custom_completion_project_exes _trinitycore_cpp_projects \
 _trinitycore_rs_launch() {
     local REPLY
     custom_completion_project _trinitycore_projects || return 1
-    _runner_cargo_workspace $REPLY worldserver {worldserver,authserver}=_trinitycore_rs_authserver
+    _runner_cargo_workspace $REPLY worldserver {worldserver,authserver}=_trinitycore_server
 }
 
 custom_completion_launcher _trinitycore_rs_launch cargo
