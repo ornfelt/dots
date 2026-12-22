@@ -444,9 +444,11 @@ t.describe('nvim-treesitter adapter', function()
     local queries = fake .. '/queries'
     vim.fn.mkdir(queries, 'p')
     vim.fn.mkdir(fake .. '/old_copy/c', 'p')
-    vim.uv.fs_symlink(fake .. '/old_copy/c', queries .. '/c')
-    vim.uv.fs_symlink(install.get_package_path('runtime', 'queries', 'cpp'), queries .. '/cpp')
-    vim.uv.fs_symlink(fake .. '/gone', queries .. '/lua')
+    -- as nvim-treesitter links them: junctions on Windows, which need no privilege
+    local as_dir = { dir = true, junction = true }
+    assert(vim.uv.fs_symlink(fake .. '/old_copy/c', queries .. '/c', as_dir))
+    assert(vim.uv.fs_symlink(install.get_package_path('runtime', 'queries', 'cpp'), queries .. '/cpp', as_dir))
+    assert(vim.uv.fs_symlink(fake .. '/gone', queries .. '/lua', as_dir))
     config.setup({ install_dir = fake })
     local ok, stale = pcall(require('nvconf.plugins.setup.treesitter').stale_queries)
     config.setup({ install_dir = real })

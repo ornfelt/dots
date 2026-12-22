@@ -192,7 +192,8 @@ local function check(s)
       end)
       local found = false
       for _, l in ipairs(locations(r)) do
-        if vim.uri_to_fname(l.uri) == vim.uv.fs_realpath(path) or vim.uri_to_fname(l.uri) == path then
+        -- the buffer gd would show: on Windows some servers write the drive in lower case
+        if vim.uri_to_fname(l.uri) == vim.uv.fs_realpath(path) or vim.uri_to_bufnr(l.uri) == buf then
           found = found or l.line == def
         end
       end

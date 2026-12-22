@@ -28,6 +28,10 @@ local M = {}
 ---@field os? integer flags.os (default any)
 ---@field when? nvconf.Gate
 ---@field skip_paths? string[] buffers whose path holds one of these (any case) get no client
+---@field launcher? boolean the program only starts the server and waits for it, and the server does not
+---end by itself when it is gone: a forced stop on Windows ends both (N66)
+---@field enabled_by? string the plugin/ file that enables the server itself; nvim sources it after the
+---config, so a row that is not READY is disabled again after it
 ---@field check? nvconf.ServerCheck
 
 local DOTNET_TOOLS = '~/.dotnet/tools'
@@ -52,10 +56,19 @@ local SQLMINI_EXE = platform.is_windows and 'SqlMiniLsp.exe' or 'SqlMiniLsp'
 local SQLMINI_TFM = '^net(%d+)%.(%d+)$'
 local CUSTOM_SQL = { setting = 'UseCustomLspForSql', value = false }
 local SKELETON_STUBS = 'skeleton_stubs'
--- phpactor on Windows: inside WSL's arch distribution, when wsl is there
+-- phpactor on Windows: inside WSL's arch distribution. Every Windows has a wsl.exe on PATH, with or
+-- without WSL (N62): WSL's own program says whether it is installed, the registry which
+-- distributions there are (25 ms, so asked only then)
 local WSL = 'wsl'
 local WSL_DISTRO = 'arch'
+local WSL_PROGRAM = 'WSL/wsl.exe'
+local WSL_DISTROS = { 'reg', 'query', [[HKCU\Software\Microsoft\Windows\CurrentVersion\Lxss]], '/s', '/v', 'DistributionName' }
+local WSL_DISTRO_LINE = '^%s*DistributionName%s+REG_SZ%s+(.-)%s*$'
 local PHPACTOR = 'phpactor'
+-- a JDK for jdtls alone, unpacked under DOWNLOADS (its archive's own dir name: jdk-25.0.5.1+2)
+local JDK_DIR = 'lsp'
+local JDK_NAME = '^jdk%-(%d+)'
+local JDTLS_MIN_JAVA = 25
 local SLOW_MS = 120000
 
 ---A path with ~ and the env roots expanded.
@@ -129,16 +142,53 @@ function M.find_sqlmini()
   return { best }
 end
 
+---Whether WSL is installed with the distribution phpactor runs in.
+---@return boolean
+---@return string? why not
+local function has_wsl_distro()
+  local programs = paths.env('ProgramW6432') or paths.env('ProgramFiles')
+  if not (programs and paths.is_file(paths.join(programs, WSL_PROGRAM))) then
+    return false, 'WSL is not installed'
+  end
+  for _, line in ipairs(platform.run(WSL_DISTROS).lines) do
+    if line:match(WSL_DISTRO_LINE) == WSL_DISTRO then
+      return true
+    end
+  end
+  return false, 'no WSL distribution named ' .. WSL_DISTRO
+end
+
 ---@return string[]? cmd prefix
 ---@return string? why not
-local function find_phpactor()
-  if platform.is_windows and platform.executable(WSL) then
-    return { WSL, '-d', WSL_DISTRO, PHPACTOR }
+function M.find_phpactor()
+  local why
+  if platform.is_windows then
+    local has
+    has, why = has_wsl_distro()
+    if has then
+      return { WSL, '-d', WSL_DISTRO, PHPACTOR }
+    end
   end
   if platform.executable(PHPACTOR) then
     return { vim.fn.exepath(PHPACTOR) }
   end
-  return nil, PHPACTOR .. ' not on PATH' .. (platform.is_windows and ', no ' .. WSL or '')
+  return nil, PHPACTOR .. ' not on PATH' .. (why and ', ' .. why or '')
+end
+
+---The newest JDK jdtls can run on under ~/Downloads/lsp, for a PC whose own Java is older and has
+---to stay so (jdtls exits with code 13 on it). nil: none there, jdtls takes $JAVA_HOME or PATH.
+---@param dir? string default ~/Downloads/lsp
+---@return string?
+function M.find_jdk(dir)
+  dir = dir or paths.join(expand(DOWNLOADS), JDK_DIR)
+  local best, best_version
+  for name, kind in vim.fs.dir(dir) do
+    local version = tonumber(name:match(JDK_NAME))
+    if kind == 'directory' and version and version >= JDTLS_MIN_JAVA and (not best_version or version > best_version) then
+      best, best_version = paths.join(dir, name), version
+    end
+  end
+  return best
 end
 
 ---@type nvconf.ServerDef[]
@@ -152,13 +202,15 @@ M.list = {
     name = 'roslyn',
     exe = find_roslyn,
     skip_paths = { SKELETON_STUBS },
+    enabled_by = 'roslyn.nvim/plugin/roslyn.lua',
     check = { dir = 'cs', file = 'Program.cs', symbol = 'Greet', timeout_ms = SLOW_MS },
   },
-  { name = 'jdtls', exe = 'jdtls', check = { dir = 'java', file = 'src/main/java/demo/Main.java', symbol = 'greet', timeout_ms = SLOW_MS } },
+  -- scoop's jdtls.exe runs python, which runs java
+  { name = 'jdtls', exe = 'jdtls', launcher = true, check = { dir = 'java', file = 'src/main/java/demo/Main.java', symbol = 'greet', timeout_ms = SLOW_MS } },
   { name = 'ts_ls', exe = 'typescript-language-server', check = { dir = 'ts', file = 'main.ts', symbol = 'greet' } },
   { name = 'bashls', exe = 'bash-language-server', check = { dir = 'sh', file = 'main.sh', symbol = 'greet' } },
   { name = 'yamlls', exe = 'yaml-language-server', check = { dir = 'yaml', file = 'main.yaml' } },
-  { name = 'phpactor', exe = find_phpactor, check = { dir = 'php', file = 'main.php', symbol = 'greet' } },
+  { name = 'phpactor', exe = M.find_phpactor, check = { dir = 'php', file = 'main.php', symbol = 'greet' } },
   {
     name = 'fsautocomplete',
     exe = { 'fsautocomplete', DOTNET_TOOLS .. '/fsautocomplete' },

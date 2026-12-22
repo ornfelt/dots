@@ -41,7 +41,7 @@ function M.seed()
   if paths.exists(path) or not seed or not paths.is_file(seed) then
     return false
   end
-  vim.fn.mkdir(vim.fs.dirname(path), 'p')
+  paths.make_dir(vim.fs.dirname(path))
   return vim.uv.fs_copyfile(seed, path) == true
 end
 

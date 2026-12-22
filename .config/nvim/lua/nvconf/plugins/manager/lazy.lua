@@ -18,7 +18,9 @@ local LOCK_FILE = 'lazy-lock.json'
 local CLONE_TIMEOUT_MS = 120000
 local COLORSCHEME = 'gruvbox' -- shown while lazy.nvim installs on a new PC
 
----A version for lazy.nvim: a branch / tag / commit name as its `branch`, a range as `version`.
+---A version for lazy.nvim: a branch / tag / commit name as its `branch`, a range as `version` in
+---the one form with both ends it knows, "1.0.0 - 2.0.0" (from it on, below 2.0.0; N68: ">=1.0.0
+---<2.0.0" is none of its forms, so it took the newest commit).
 ---@param version string|vim.VersionRange|nil
 ---@return table
 local function version_fields(version)
@@ -27,16 +29,13 @@ local function version_fields(version)
   elseif type(version) == 'string' then
     return { branch = version }
   end
-  local range = '>=' .. tostring(version.from)
-  if version.to then
-    range = range .. ' <' .. tostring(version.to)
-  end
-  return { version = range }
+  local from = tostring(version.from)
+  return { version = version.to and ('%s - %s'):format(from, tostring(version.to)) or '>=' .. from }
 end
 
 ---@param p nvconf.Plugin
 ---@return table
-local function lazy_spec(p)
+function M.spec(p)
   local spec = vim.tbl_extend('force', {
     url = p.src,
     name = p.name,
@@ -72,7 +71,7 @@ function M.setup(list, _)
     return
   end
   local ok, err = pcall(function()
-    require('lazy').setup(vim.tbl_map(lazy_spec, list), {
+    require('lazy').setup(vim.tbl_map(M.spec, list), {
       root = root,
       lockfile = vim.fs.joinpath(vim.fn.stdpath('data'), LOCK_FILE),
       install = { colorscheme = { COLORSCHEME } },

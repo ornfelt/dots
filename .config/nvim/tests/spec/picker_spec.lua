@@ -428,7 +428,8 @@ t.describe('fzf adapter', function()
     assert(ok, err)
     t.eq(dir, vim.g.spec_fzf_dict.dir)
     t.eq(vim.v.t_func, vim.fn.eval("type(g:spec_fzf_dict['sink*'])"), 'a funcref (E718)')
-    vim.fn.setreg('z', dir .. '/a.txt')
+    -- fzf's own output; the sink takes an absolute path in the OS's form only
+    vim.fn.setreg('z', t.native(dir .. '/a.txt'))
     vim.cmd([[call g:spec_fzf_dict['sink*'](['', @z])]])
     t.eq('from fzf', vim.api.nvim_get_current_line())
     vim.g.spec_fzf_dict = nil

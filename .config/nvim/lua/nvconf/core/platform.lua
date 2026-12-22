@@ -8,6 +8,9 @@
 local M = {}
 
 local DEFAULT_TIMEOUT_MS = 10000
+local BASH = 'bash'
+-- Git for Windows' bash, from the dir its git.exe is in (<Git>/cmd or <Git>/bin)
+local GIT_BASH = '../bin/bash.exe'
 
 -- the user's scripts run with this (a venv's python first on PATH counts)
 M.PYTHON = 'python'
@@ -61,10 +64,46 @@ function M.executable(name)
   return vim.fn.executable(name) == 1
 end
 
+---The bash that runs a script. Windows: Git's, which its installer leaves off PATH (a bash found
+---there may be WSL's, which knows no C:/ paths), else the one on PATH.
+---@return string
+function M.bash()
+  if M.is_windows then
+    local git = vim.fn.exepath('git')
+    local bash = vim.fs.normalize(vim.fs.joinpath(vim.fs.dirname(git), GIT_BASH))
+    if git ~= '' and M.executable(bash) then
+      return bash
+    end
+  end
+  return BASH
+end
+
 ---Asks a program started with run_async() to end (on Windows it is ended).
 ---@param proc vim.SystemObj
 function M.stop(proc)
   proc:kill('sigterm')
+end
+
+---Every process a process started, and theirs, the nearest first.
+---@param pid integer
+---@return integer[]
+function M.descendants(pid)
+  local list = {}
+  for _, child in ipairs(vim.api.nvim_get_proc_children(pid)) do
+    table.insert(list, child)
+    vim.list_extend(list, M.descendants(child))
+  end
+  return list
+end
+
+---Ends a process and all it started. On Windows ending a launcher leaves the program it runs.
+---@param pid integer
+function M.kill_tree(pid)
+  local all = M.descendants(pid)
+  table.insert(all, 1, pid)
+  for _, p in ipairs(all) do
+    vim.uv.kill(p, 'sigkill')
+  end
 end
 
 ---@class nvconf.RunOpts

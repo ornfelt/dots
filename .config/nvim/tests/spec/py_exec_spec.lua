@@ -1,11 +1,9 @@
 -- nvconf.features.py_exec: <leader>h's half-written command line (B97) and <M-c> with a stand-in
--- python (tests/fixtures/fakebin, Unix only) on scratch files under a scratch $code_root_dir.
+-- python (tests/fixtures/fakebin) on scratch files under a scratch $code_root_dir.
 local t = dofile(vim.env.NVCONF_TESTS .. '/helpers.lua')
 local settings = require('nvconf.settings')
 local py = require('nvconf.features.py_exec')
 
-local FAKEBIN = vim.fs.joinpath(vim.env.NVCONF_TEST_ROOT, 'fixtures', 'fakebin')
-local UNIX = vim.fn.has('win32') == 0
 local WAIT_MS = 5000
 
 ---The command line <leader>h leaves (cancelled at once by the feed) and its cursor.
@@ -46,7 +44,7 @@ t.describe('<leader>h', function()
       vim.api.nvim_win_set_cursor(0, { 2, 0 })
       local line, pos = cmdline_after('<leader>h')
       local head = '!python ' .. root .. '/dev/py/my_py/scripts/'
-      t.eq(head .. ' ' .. f .. ' 2', line)
+      t.eq(head .. ' ' .. t.shell_path(f) .. ' 2', line)
       t.eq(#head + 1, pos)
     end)
   end)
@@ -56,7 +54,7 @@ t.describe('<leader>h', function()
       local f = open(t.tmpdir('h2 åäö'), 'räksmörgås.py', { 'x' })
       local line, pos = cmdline_after('<leader>h')
       local head = '!python ' .. root .. '/dev/py/my_py/scripts/'
-      t.eq(head .. " '" .. f .. "' 1", line)
+      t.eq(head .. ' ' .. t.shell_path(f) .. ' 1', line)
       t.eq(#head + 1, pos)
     end)
   end)
@@ -85,8 +83,9 @@ t.describe('script_for', function()
   end)
 end)
 
-if not UNIX then
-  t.skip('<M-c>', 'the stand-in python is a bash script')
+local FAKE_ENV = t.fake_env()
+if not FAKE_ENV then
+  t.skip('<M-c>', 'the stand-in python is a bash script, and there is no bash')
   return
 end
 
@@ -96,10 +95,10 @@ end
 local function with_python(fn)
   local root = t.tmpdir('code')
   local log = vim.fs.joinpath(root, 'python.log')
-  t.with_env({ code_root_dir = root, PATH = FAKEBIN .. ':' .. vim.env.PATH, FAKE_LOG = log }, function()
+  t.with_env(vim.tbl_extend('force', FAKE_ENV, { code_root_dir = root, FAKE_LOG = log }), function()
     fn(root)
   end)
-  return t.read(log)
+  return vim.tbl_map(t.slashes, t.read(log))
 end
 
 ---Waits for <M-c>'s output split.
@@ -127,10 +126,10 @@ t.describe('<M-c>', function()
       height = vim.api.nvim_win_get_height(0)
       settings.set('PythonExecCommand', before, { quiet = true })
       t.eq({ 'q1', 'q2 edited' }, t.read(f), 'saved first')
-      t.eq(('[%s/dev/py/my_py/scripts/read_file.py][%s][2]'):format(root, f), t.read(vim.fs.joinpath(root, 'python.log'))[1])
+      t.eq(('[%s/dev/py/my_py/scripts/read_file.py][%s][2]'):format(root, f), t.slashes(t.read(vim.fs.joinpath(root, 'python.log'))[1]))
     end)
     t.truthy(buf, 'a nofile output split')
-    t.eq({ 'ran read_file.py', f, '2' }, vim.api.nvim_buf_get_lines(buf, 0, -1, false))
+    t.eq({ 'ran read_file.py', f, '2' }, vim.tbl_map(t.slashes, vim.api.nvim_buf_get_lines(buf, 0, -1, false)))
     t.eq('wipe', vim.bo[buf].bufhidden)
     t.eq(20, height)
     t.eq(1, #log)

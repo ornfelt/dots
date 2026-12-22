@@ -52,7 +52,7 @@ M.RUNNERS = {
     windows = { 'g++ -O2 -Wall {%} -o {%<} -std=c++17 -pthread', '{%:r}.exe' },
   },
   java = { unix = { 'time java {%}' }, windows = { 'javac {%}', 'java -cp {%:p:h} {%:t:r}' } },
-  sh = { all = { 'time bash {%}' } },
+  sh = { unix = { 'time bash {%}' } }, -- Windows: below
   python = { unix = { 'time python {%}' }, windows = { 'python {%}' } },
   php = { unix = { 'time php {%}' }, windows = { 'php {%}' } },
   javascript = { unix = { 'time node {%}' }, windows = { 'node {%}' } },
@@ -93,10 +93,30 @@ function M.expand(template)
   end))
 end
 
+---Runs fn with a cwd cmd.exe can work in: on a UNC path it falls back to C:/Windows and finds no
+---file (N67), so a share mapped to a drive (the work PC's H:) is entered by its drive meanwhile.
+---@generic T
+---@param fn fun(): T
+---@return T
+local function in_drive_cwd(fn)
+  local cwd = paths.cwd()
+  local dir = platform.is_windows and paths.is_unc(cwd) and paths.to_drive(cwd) or cwd
+  if dir == cwd then
+    return fn()
+  end
+  vim.fn.chdir(dir)
+  local ok, res = pcall(fn)
+  vim.fn.chdir(cwd)
+  if not ok then
+    error(res, 0)
+  end
+  return res
+end
+
 ---Runs :! commands in order, stopping at the first that fails. False when one did.
 ---@param cmds string[]
 ---@return boolean
-local function bang(cmds)
+local function run_all(cmds)
   for _, c in ipairs(cmds) do
     local ok, err = pcall(vim.cmd, '!' .. M.expand(c))
     if not ok then
@@ -114,6 +134,14 @@ end
 ---@return string[]?
 local function commands_of(r)
   return r.all or (platform.is_windows and r.windows or r.unix)
+end
+
+---@param cmds string[]
+---@return boolean
+local function bang(cmds)
+  return in_drive_cwd(function()
+    return run_all(cmds)
+  end)
 end
 
 local grips = {} ---@type table<string, vim.SystemObj> file -> its grip
@@ -177,6 +205,15 @@ M.RUNNERS.html = {
 }
 for ft, like in pairs(SAME_AS) do
   M.RUNNERS[ft] = M.RUNNERS[like]
+end
+
+-- a shell script on Windows: Git's bash; cmd's `time` is the clock, not a timer (N65)
+if platform.is_windows then
+  M.RUNNERS.sh = {
+    run = function()
+      bang({ paths.shell(platform.bash(), true) .. ' {%}' })
+    end,
+  }
 end
 
 ---<M-x>: save, then the build script or the filetype's runner.

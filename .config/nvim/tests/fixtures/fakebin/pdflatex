@@ -5,7 +5,9 @@
 # is not 0.
 if [[ -n "${FAKE_PDFLATEX_LOG:-}" ]]; then
   printf '[%s]' "$@" >> "$FAKE_PDFLATEX_LOG"
-  printf ' %s\n' "$PWD" >> "$FAKE_PDFLATEX_LOG"
+  dir=$PWD
+  command -v cygpath >/dev/null && dir=$(cygpath -m "$dir") # Windows: C:/..., not /c/...
+  printf ' %s\n' "$dir" >> "$FAKE_PDFLATEX_LOG"
 fi
 sleep "${FAKE_SLEEP:-0}"
 if [[ "${FAKE_EXIT:-0}" != 0 ]]; then

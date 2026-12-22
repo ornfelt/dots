@@ -15,7 +15,7 @@ t.describe('load log', function()
     t.truthy(text:find(cfg .. '/lua/nvconf/features/md_sync.lua', 1, true), 'the last FEATURES module')
     -- read by vim.lsp.enable, reported by nvconf.lsp
     t.truthy(text:find(cfg .. '/after/lsp/luals.lua', 1, true), 'after/lsp/luals.lua')
-    t.truthy(text:match('%d%d%d%d%-%d%d%-%d%d %d%d:%d%d:%d%d  /'), 'line format')
+    t.truthy(text:match('%d%d%d%d%-%d%d%-%d%d %d%d:%d%d:%d%d  %a?:?/'), 'line format')
   end)
   t.it('ignores files outside the config', function()
     log.loaded('/tmp/elsewhere/x.lua')

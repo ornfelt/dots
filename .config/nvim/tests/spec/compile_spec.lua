@@ -6,9 +6,14 @@ local settings = require('nvconf.settings')
 local compile = require('nvconf.features.compile')
 local sql = require('nvconf.features.sql_exec')
 
+local paths = require('nvconf.core.paths')
+
+t.no_servers()
+
 local FAKEBIN = vim.fs.joinpath(vim.env.NVCONF_TEST_ROOT, 'fixtures', 'fakebin')
 local UNIX = vim.fn.has('win32') == 0
-local WAIT_MS = 5000
+local WAIT_MS = 15000 -- only as long as needed; a busy PC starts the stand-ins slowly
+local NO_SPLIT_MS = 500
 
 t.describe('compile.expand', function()
   t.it('fills {%...} in, quoting only a name that needs it, text after a placeholder in the same word', function()
@@ -16,11 +21,34 @@ t.describe('compile.expand', function()
     vim.cmd('edit! ' .. vim.fn.fnameescape(dir .. '/plain.c'))
     vim.cmd('cd ' .. vim.fn.fnameescape(dir))
     t.eq('gcc plain.c -o plain', compile.expand('gcc {%} -o {%<}'))
-    t.eq('run ' .. dir .. '/plain.exe', compile.expand('run {%:p:r}.exe'))
+    t.eq('run ' .. t.shell_path(dir .. '/plain.exe'), compile.expand('run {%:p:r}.exe'))
     vim.cmd('edit! ' .. vim.fn.fnameescape(dir .. '/my prog #2.c'))
-    t.eq([[gcc 'my prog \#2.c' -o 'my prog \#2']], compile.expand('gcc {%} -o {%<}'))
-    t.eq([['my prog \#2.exe']], compile.expand('{%:r}.exe'))
+    t.eq(('gcc %s -o %s'):format(t.shell_path([[my prog \#2.c]]), t.shell_path([[my prog \#2]])), compile.expand('gcc {%} -o {%<}'))
+    t.eq(t.shell_path([[my prog \#2.exe]]), compile.expand('{%:r}.exe'))
     vim.cmd('cd -')
+  end)
+end)
+
+t.describe('a cwd on a network share (N67)', function()
+  local SHARE = '//localhost/C$' -- the C: drive over the network, for an administrator
+  local dir = t.tmpdir('net home')
+  local unc = SHARE .. dir:sub(3)
+  if UNIX or not paths.is_dir(unc) then
+    t.skip('the build runs in its drive form', 'needs Windows and ' .. SHARE)
+    return
+  end
+  t.it('runs in its drive form, the cwd stays', function()
+    local cwd = vim.fn.getcwd()
+    t.write(dir .. '/a b.py', { 'import os', 'open("ran.txt", "w").write(os.getcwd())' })
+    paths.set_drive_map({ { drive = 'C:', unc = SHARE } })
+    vim.cmd.cd(paths.ex(unc))
+    paths.open(unc .. '/a b.py')
+    vim.cmd('silent lua require("nvconf.features.compile").run()')
+    local after = vim.fn.getcwd()
+    vim.cmd.cd(paths.ex(cwd))
+    paths.set_drive_map(nil)
+    t.eq({ t.native(dir) }, t.read(dir .. '/ran.txt'))
+    t.eq(t.native(unc), t.native(after))
   end)
 end)
 
@@ -48,9 +76,18 @@ t.describe('the keys', function()
   end
 end)
 
-if not UNIX then
-  t.skip('<M-x> per filetype', "the stand-in 'shell' is a bash script")
+-- the python ftplugin asks for the python provider: found now, not through the stand-in python
+vim.fn.has('python3')
+local FAKE_ENV = t.fake_env()
+if not FAKE_ENV then
+  t.skip('<M-x> per filetype', "the stand-in 'shell' is a bash script, and there is no bash")
   return
+end
+
+---The stand-in programs on PATH and more env vars.
+---@param vars table<string, string|false>
+local function fakes(vars)
+  return vim.tbl_extend('force', FAKE_ENV, vars)
 end
 
 ---Opens dir/name (written, its filetype detected) with the stand-in 'shell' and the fake programs
@@ -65,37 +102,49 @@ local function compiled(dir, name, opts)
   vim.fn.delete(log)
   local f = vim.fs.joinpath(dir, name)
   t.write(f, opts.lines or { '' })
-  local shell, flag = vim.o.shell, vim.o.shellcmdflag
-  vim.o.shell, vim.o.shellcmdflag = vim.fs.joinpath(FAKEBIN, 'logshell'), '-c'
-  t.with_env({ FAKE_LOG = log, FAKE_FAIL = opts.fail or false, PATH = FAKEBIN .. ':' .. vim.env.PATH }, function()
+  local shell, flag, xquote = vim.o.shell, vim.o.shellcmdflag, vim.o.shellxquote
+  local logshell = vim.fs.joinpath(FAKEBIN, 'logshell')
+  if UNIX then
+    vim.o.shell, vim.o.shellcmdflag = logshell, '-c'
+  else -- Windows starts no script: its bash is the shell
+    vim.o.shell, vim.o.shellcmdflag, vim.o.shellxquote = '"' .. FAKE_ENV.NVCONF_BASH .. '"', logshell .. ' -c', ''
+  end
+  t.with_env(fakes({ FAKE_LOG = log, FAKE_FAIL = opts.fail or false }), function()
     vim.cmd('cd ' .. vim.fn.fnameescape(opts.cwd or dir))
     vim.cmd('silent edit! ' .. vim.fn.fnameescape(f))
     t.feed('<M-x>')
     vim.cmd('cd -')
   end)
-  vim.o.shell, vim.o.shellcmdflag = shell, flag
+  vim.o.shell, vim.o.shellcmdflag, vim.o.shellxquote = shell, flag, xquote
   return t.read(log)
 end
+
+-- cmd has no timer (its `time` is the clock), and Git's bash is not on PATH there (N65)
+local TIME = t.per_os('time ', '')
+local SH = t.per_os('time bash', FAKE_ENV.NVCONF_BASH and require('nvconf.core.paths').shell(FAKE_ENV.NVCONF_BASH))
 
 t.describe('<M-x> per filetype', function()
   t.it('C: the libraries after the source (B66), then the binary by its full path', function()
     local d = t.tmpdir('c')
-    t.eq({ 'gcc -Wall hull.c -o hull -lm -lcurl', 'time ' .. d .. '/hull' }, compiled(d, 'hull.c'))
+    t.eq(t.per_os({ 'gcc -Wall hull.c -o hull -lm -lcurl', 'time ' .. d .. '/hull' }, { 'gcc -Wall hull.c -o hull', 'hull.exe' }), compiled(d, 'hull.c'))
   end)
   t.it('a failed build does not run the old binary (B66)', function()
     local d = t.tmpdir('cfail')
-    t.eq({ 'gcc -Wall hull.c -o hull -lm -lcurl' }, compiled(d, 'hull.c', { fail = 'gcc' }))
+    t.eq({ t.per_os('gcc -Wall hull.c -o hull -lm -lcurl', 'gcc -Wall hull.c -o hull') }, compiled(d, 'hull.c', { fail = 'gcc' }))
   end)
   t.it('C++, Java, shell, Python, PHP, JS, Lua, Rust, C#: the old commands', function()
     local d = t.tmpdir('many')
-    t.eq({ 'g++ -O2 -Wall v.cpp -o v -std=c++17 -lcurl -lcpprest -lcrypto -lssl -lpthread', 'time ' .. d .. '/v' }, compiled(d, 'v.cpp'))
-    t.eq({ 'time java Mast.java' }, compiled(d, 'Mast.java'))
-    t.eq({ 'time bash s.sh' }, compiled(d, 's.sh'))
-    t.eq({ 'time python p.py' }, compiled(d, 'p.py'))
-    t.eq({ 'time php l.php' }, compiled(d, 'l.php', { lines = { '<?php' } }))
-    t.eq({ 'time node c.js' }, compiled(d, 'c.js'))
-    t.eq({ 'time node c.jsx' }, compiled(d, 'c.jsx'))
-    t.eq({ 'time lua m.lua' }, compiled(d, 'm.lua'))
+    t.eq(
+      t.per_os({ 'g++ -O2 -Wall v.cpp -o v -std=c++17 -lcurl -lcpprest -lcrypto -lssl -lpthread', 'time ' .. d .. '/v' }, { 'g++ -O2 -Wall v.cpp -o v -std=c++17 -pthread', 'v.exe' }),
+      compiled(d, 'v.cpp')
+    )
+    t.eq(t.per_os({ 'time java Mast.java' }, { 'javac Mast.java', 'java -cp ' .. t.shell_path(d) .. ' Mast' }), compiled(d, 'Mast.java'))
+    t.eq({ SH .. ' s.sh' }, compiled(d, 's.sh'))
+    t.eq({ TIME .. 'python p.py' }, compiled(d, 'p.py'))
+    t.eq({ TIME .. 'php l.php' }, compiled(d, 'l.php', { lines = { '<?php' } }))
+    t.eq({ TIME .. 'node c.js' }, compiled(d, 'c.js'))
+    t.eq({ TIME .. 'node c.jsx' }, compiled(d, 'c.jsx'))
+    t.eq({ TIME .. 'lua m.lua' }, compiled(d, 'm.lua'))
     t.eq({ 'cargo build && cargo run' }, compiled(d, 'main.rs'))
     t.eq({ 'dotnet build && dotnet run' }, compiled(d, 'Program.cs'))
   end)
@@ -113,32 +162,36 @@ t.describe('<M-x> per filetype', function()
     t.eq(vim.fs.joinpath(d, 'page.html'), opened and vim.fs.normalize(opened))
   end)
   t.it('Go: go run only (B69: `go build <name>` asked for a package)', function()
-    t.eq({ 'time go run hello.go' }, compiled(t.tmpdir('go'), 'hello.go'))
+    t.eq({ TIME .. 'go run hello.go' }, compiled(t.tmpdir('go'), 'hello.go'))
   end)
   t.it('TypeScript: tsc then node on the .js; npm start with a package.json in the cwd', function()
     local d = t.tmpdir('ts')
-    t.eq({ ('tsc %s/app.ts && time node %s/app.js'):format(d, d) }, compiled(d, 'app.ts'))
-    t.eq({ ('tsc %s/view.tsx && time node %s/view.js'):format(d, d) }, compiled(d, 'view.tsx'))
+    local function built(ts, js)
+      ts, js = t.shell_path(d .. '/' .. ts), t.shell_path(d .. '/' .. js)
+      return t.per_os({ ('tsc %s && time node %s'):format(ts, js) }, { 'tsc ' .. ts, 'node ' .. js })
+    end
+    t.eq(built('app.ts', 'app.js'), compiled(d, 'app.ts'))
+    t.eq(built('view.tsx', 'view.js'), compiled(d, 'view.tsx'))
     t.write(d .. '/package.json', { '{}' })
-    t.eq({ 'time npm start' }, compiled(d, 'app.ts'))
+    t.eq({ TIME .. 'npm start' }, compiled(d, 'app.ts'))
   end)
-  t.it('LaTeX: pdflatex, then zathura on the pdf in the background', function()
+  t.it('LaTeX: pdflatex, then (not on Windows) zathura on the pdf in the background', function()
     local d = t.tmpdir('tex')
-    t.eq({ 'pdflatex doc.tex', ('zathura %s/doc.pdf &'):format(d) }, compiled(d, 'doc.tex', { lines = { '\\documentclass{article}' } }))
+    t.eq(t.per_os({ 'pdflatex doc.tex', ('zathura %s/doc.pdf &'):format(d) }, { 'pdflatex doc.tex' }), compiled(d, 'doc.tex', { lines = { '\\documentclass{article}' } }))
   end)
   t.it('a space or # in the name is quoted (B68)', function()
     local d = t.tmpdir('my proj')
-    t.eq({ "gcc -Wall 'a b.c' -o 'a b' -lm -lcurl", "time '" .. d .. "/a b'" }, compiled(d, 'a b.c'))
+    t.eq(t.per_os({ "gcc -Wall 'a b.c' -o 'a b' -lm -lcurl", "time '" .. d .. "/a b'" }, { 'gcc -Wall "a b.c" -o "a b"', '"a b.exe"' }), compiled(d, 'a b.c'))
   end)
-  t.it('PrioritizeBuildScript: ./build.sh in the cwd runs instead, for a project filetype only', function()
+  t.it('PrioritizeBuildScript: ./build.sh (build.ps1) in the cwd runs instead, for a project filetype only', function()
     local d = t.tmpdir('bs')
-    t.write(d .. '/build.sh', { 'echo build' })
+    t.write(d .. t.per_os('/build.sh', '/build.ps1'), { 'echo build' })
     local before = settings.get('PrioritizeBuildScript')
     settings.set('PrioritizeBuildScript', true, { quiet = true })
-    t.eq({ 'bash ./build.sh' }, compiled(d, 'm.lua'))
-    t.eq({ 'time bash s.sh' }, compiled(d, 's.sh'))
+    t.eq({ t.per_os('bash ./build.sh', 'powershell -NoProfile -ExecutionPolicy Bypass -File build.ps1') }, compiled(d, 'm.lua'))
+    t.eq({ SH .. ' s.sh' }, compiled(d, 's.sh'))
     settings.set('PrioritizeBuildScript', false, { quiet = true })
-    t.eq({ 'time lua m.lua' }, compiled(d, 'm.lua'))
+    t.eq({ TIME .. 'lua m.lua' }, compiled(d, 'm.lua'))
     settings.set('PrioritizeBuildScript', before, { quiet = true })
   end)
   t.it('Markdown: grip on the file in the background (B70), nvim not waiting', function()
@@ -146,7 +199,7 @@ t.describe('<M-x> per filetype', function()
     local f = vim.fs.joinpath(d, 'README.md')
     local log = vim.fs.joinpath(d, 'grip.log')
     t.write(f, { '# hi' })
-    t.with_env({ FAKE_LOG = log, PATH = FAKEBIN .. ':' .. vim.env.PATH }, function()
+    t.with_env(fakes({ FAKE_LOG = log }), function()
       vim.cmd('silent edit! ' .. vim.fn.fnameescape(f))
       local start = vim.uv.hrtime()
       t.feed('<M-x>')
@@ -155,7 +208,7 @@ t.describe('<M-x> per filetype', function()
         return #t.read(log) > 0
       end)
     end)
-    t.eq({ '[' .. f .. '][--browser]' }, t.read(log))
+    t.eq({ '[' .. f .. '][--browser]' }, vim.tbl_map(t.slashes, t.read(log)))
     -- the stand-in stays up like a server: stopped as nvim would stop it on exit
     vim.api.nvim_exec_autocmds('VimLeavePre', {})
   end)
@@ -169,7 +222,7 @@ local function sql_root(name, runners)
   for rel in pairs(runners) do
     local f = vim.fs.joinpath(root, 'dev/sql/my_sql', rel)
     t.write(f, { '#!/usr/bin/env bash', 'echo "' .. rel .. '"', 'for a in "$@"; do echo "$a"; done' })
-    vim.fn.setfperm(f, 'rwxr-xr-x')
+    t.make_program(f)
   end
   return root
 end
@@ -179,18 +232,19 @@ end
 ---@param root string
 ---@param keys string
 ---@param lang? string SqlExecLang
+---@param wait_ms? integer how long the split is waited for
 ---@return string[]?, string?, integer?
-local function sql_run(root, keys, lang)
+local function sql_run(root, keys, lang, wait_ms)
   local before = settings.get('SqlExecLang')
   settings.set('SqlExecLang', lang or 'cs', { quiet = true })
   local lines, bt, height
-  t.with_env({ code_root_dir = root, PATH = FAKEBIN .. ':' .. vim.env.PATH, FAKE_LOG = root .. '/py.log' }, function()
+  t.with_env(fakes({ code_root_dir = root, FAKE_LOG = root .. '/py.log' }), function()
     vim.cmd('silent! only!')
     local f = vim.fs.joinpath(t.tmpdir('sqlfile'), 'q.sql')
     t.write(f, { 'select 1;', 'select 2;', 'select 3;' })
     vim.cmd('silent edit! ' .. vim.fn.fnameescape(f))
     t.feed(keys)
-    vim.wait(WAIT_MS, function()
+    vim.wait(wait_ms or WAIT_MS, function()
       return #vim.api.nvim_tabpage_list_wins(0) > 1
     end)
     if #vim.api.nvim_tabpage_list_wins(0) > 1 then
@@ -241,7 +295,7 @@ t.describe('SqlExec (<M-x> in a SQL file)', function()
       t.eq(nil, sql.runner())
     end)
     local seen = t.notifications(function()
-      t.eq(nil, (sql_run(root, '<M-x>')))
+      t.eq(nil, (sql_run(root, '<M-x>', nil, NO_SPLIT_MS)))
     end)
     t.truthy(seen[1] and seen[1][1]:match('^SqlExec: no build found under'), seen[1] and seen[1][1])
   end)

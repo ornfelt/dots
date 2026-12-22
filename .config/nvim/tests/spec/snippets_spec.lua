@@ -114,7 +114,7 @@ t.describe('hellow', function()
     t.eq(want, t.lines())
     t.eq({ 2, 0 }, vim.api.nvim_win_get_cursor(0))
     t.eq('n', vim.fn.mode())
-    t.eq(dir .. '/first.txt', vim.fn.expand('#:p'))
+    t.eq(dir .. '/first.txt', t.slashes(vim.fn.expand('#:p')))
   end)
   t.it('every filetype with a template has its file', function()
     local missing = {}

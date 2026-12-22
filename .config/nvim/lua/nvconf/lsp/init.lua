@@ -14,6 +14,7 @@
 local flags = require('nvconf.core.flags')
 local log = require('nvconf.core.log')
 local paths = require('nvconf.core.paths')
+local platform = require('nvconf.core.platform')
 local servers = require('nvconf.lsp.servers')
 local settings = require('nvconf.settings')
 
@@ -22,6 +23,7 @@ local M = {}
 local LOG_FILE = 'lsp_servers.txt'
 local DEFAULT_ROOT_MARKERS = { '.git' }
 local AFTER_LSP = 'after/lsp/%s.lua'
+local KEEP_DISABLED_GROUP = 'nvconf.lsp.keep_disabled'
 -- the filetype of the files SqlMiniLsp serves while sql buffers have sqls (UseCustomLspForSql off)
 local CUSTOM_SQL_SETTING = 'UseCustomLspForSql'
 local CUSTOM_SQL_FILETYPE = 'csql'
@@ -125,6 +127,38 @@ local function replace_program(name, path)
   end
 end
 
+---A forced stop also ends the processes the server's launcher started. Killing a launcher on Windows
+---leaves them running: java stayed when jdtls had not started yet or took longer than its
+---exit_timeout (N66).
+---@param name string
+function M.stop_whole_tree(name)
+  local base = (vim.lsp.config[name] or {}).cmd
+  vim.lsp.config(name, {
+    cmd = function(dispatchers, config)
+      local own = vim.uv.os_getpid()
+      local before = vim.api.nvim_get_proc_children(own)
+      local rpc
+      if type(base) == 'function' then
+        rpc = base(dispatchers, config)
+      else
+        rpc = vim.lsp.rpc.start(base, dispatchers, { cwd = config.cmd_cwd, env = config.cmd_env, detached = config.detached })
+      end
+      -- the client does not tell its process: it is the one just added
+      local pid = vim.iter(vim.api.nvim_get_proc_children(own)):find(function(p)
+        return not vim.tbl_contains(before, p)
+      end)
+      local terminate = rpc.terminate
+      rpc.terminate = function()
+        if pid and not rpc.is_closing() then
+          platform.kill_tree(pid)
+        end
+        terminate()
+      end
+      return rpc
+    end,
+  })
+end
+
 ---Checks a row without changing anything: its gates, then its program.
 ---@param s nvconf.ServerDef
 ---@return nvconf.ServerStatus
@@ -142,6 +176,21 @@ function M.check(s)
   return st
 end
 
+---Disables a server again when its plugin's plugin/ file has enabled it: nvim sources that file
+---after the config (N61).
+---@param s nvconf.ServerDef
+function M.keep_disabled(s)
+  local au = require('nvconf.core.autocmd')
+  au.autocmd('SourcePost', {
+    group = au.augroup(KEEP_DISABLED_GROUP, { clear = false }),
+    pattern = '*/' .. s.enabled_by,
+    callback = function()
+      vim.lsp.enable(s.name, false)
+    end,
+    desc = ('LSP: keep %s off, its program is missing (N61)'):format(s.name),
+  })
+end
+
 ---Checks one row and enables or disables its server.
 ---@param s nvconf.ServerDef
 local function register(s)
@@ -149,6 +198,9 @@ local function register(s)
   status[s.name] = st
   if st.state ~= STATE.READY then
     vim.lsp.enable(s.name, false) -- a plugin may have enabled it (roslyn.nvim)
+    if s.enabled_by then
+      M.keep_disabled(s)
+    end
     return
   end
   local ok, err = pcall(function()
@@ -157,6 +209,9 @@ local function register(s)
     end
     if s.skip_paths then
       skip_paths(s.name, s.skip_paths)
+    end
+    if s.launcher and platform.is_windows then
+      M.stop_whole_tree(s.name)
     end
     vim.lsp.enable(s.name)
   end)

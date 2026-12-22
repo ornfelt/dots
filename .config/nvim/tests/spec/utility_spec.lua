@@ -143,7 +143,11 @@ t.describe(':FileInfo', function()
   local f = dir .. '/target.txt'
   vim.fn.writefile({ string.rep('x', 2047) }, f)
   vim.fn.setfperm(f, 'rw-------')
-  vim.uv.fs_symlink(f, dir .. '/link.txt')
+  -- the type, permissions and owner lines are Linux's (and a link needs a privilege on Windows)
+  local unix = vim.fn.has('win32') == 0
+  if unix then
+    assert(vim.uv.fs_symlink(f, dir .. '/link.txt'))
+  end
   t.it('size, type, permissions of a file by name', function()
     local msg = texts(function()
       vim.cmd('FileInfo ' .. vim.fn.fnameescape(f))
@@ -151,15 +155,17 @@ t.describe(':FileInfo', function()
     t.truthy(msg:find('Bytes: 2048', 1, true), msg)
     t.truthy(msg:find('KB:    2.00', 1, true), msg)
     t.truthy(msg:find('MB:    0.00', 1, true), msg)
-    t.truthy(msg:find('Type: -', 1, true), msg)
-    t.truthy(msg:find('Perms: rw------- (600)', 1, true), msg)
+    t.eq(unix, msg:find('Type: -', 1, true) ~= nil, msg)
+    t.eq(unix, msg:find('Perms: rw------- (600)', 1, true) ~= nil, msg)
   end)
-  t.it('a link shows as one (N35)', function()
-    local msg = texts(function()
-      vim.cmd('FileInfo ' .. vim.fn.fnameescape(dir .. '/link.txt'))
-    end)[1]
-    t.truthy(msg:find('Type: l', 1, true), msg)
-  end)
+  if unix then
+    t.it('a link shows as one (N35)', function()
+      local msg = texts(function()
+        vim.cmd('FileInfo ' .. vim.fn.fnameescape(dir .. '/link.txt'))
+      end)[1]
+      t.truthy(msg:find('Type: l', 1, true), msg)
+    end)
+  end
   t.it('this buffer, a missing file, a buffer without a name', function()
     vim.cmd('edit! ' .. vim.fn.fnameescape(f))
     t.truthy(texts(function()

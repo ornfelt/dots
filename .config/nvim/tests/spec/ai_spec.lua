@@ -1,5 +1,5 @@
 -- nvconf.ai: the AI keys' dispatch by AiMode (plugins replaced by spy commands), the lazy plugin
--- setups, the local model commands against a stand-in curl (tests/fixtures/fakebin, Unix only),
+-- setups, the local model commands against a stand-in curl (tests/fixtures/fakebin),
 -- the endpoint resolution and the model lists. No test reaches a provider: run.sh unsets the keys.
 local t = dofile(vim.env.NVCONF_TESTS .. '/helpers.lua')
 local settings = require('nvconf.settings')
@@ -7,8 +7,7 @@ local manager = require('nvconf.plugins.manager')
 local ai = require('nvconf.ai')
 local endpoint = require('nvconf.ai.endpoint')
 
-local FAKEBIN = vim.fs.joinpath(vim.env.NVCONF_TEST_ROOT, 'fixtures', 'fakebin')
-local UNIX = vim.fn.has('win32') == 0
+local FAKE_ENV = t.fake_env()
 local WAIT_MS = 5000
 
 ---Runs fn with the stand-in programs first on PATH and their log at log; returns the log's lines.
@@ -17,7 +16,7 @@ local WAIT_MS = 5000
 ---@return string[]
 local function with_fakes(vars, fn)
   local log = vim.fs.joinpath(t.tmpdir('fake_' .. vim.uv.hrtime()), 'log')
-  vars = vim.tbl_extend('force', { PATH = FAKEBIN .. ':' .. vim.env.PATH, FAKE_LOG = log }, vars)
+  vars = vim.tbl_extend('force', FAKE_ENV --[[@as table]], { FAKE_LOG = log }, vars)
   t.with_env(vars, function()
     fn(log)
   end)
@@ -269,8 +268,8 @@ local function reply_file(name, lines)
   return f
 end
 
-if not UNIX then
-  t.skip('the local model commands', 'the stand-in curl is a bash script')
+if not FAKE_ENV then
+  t.skip('the local model commands', 'the stand-in curl is a bash script, and there is no bash')
 else
   t.describe('the local model commands', function()
     t.it(':LlmStream continues the cursor line with the answer, the buffer as the prompt', function()
@@ -443,8 +442,8 @@ t.describe(':PrintAiModelsByRequest', function()
     t.eq({ 'googleai' }, vim.fn.getcompletion('PrintAiModelsByRequest g', 'cmdline'))
     t.eq('openai', require('nvconf.ai.models').normalize('Chat-GPT'))
   end)
-  if not UNIX then
-    t.skip('asks the API', 'the stand-in curl is a bash script')
+  if not FAKE_ENV then
+    t.skip('asks the API', 'the stand-in curl is a bash script, and there is no bash')
     return
   end
   t.it('puts the ids on one line; the key goes on stdin, not the command line (B63)', function()

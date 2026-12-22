@@ -59,6 +59,12 @@ function M.build(file)
   end)
 end
 
+---Whether a build is running.
+---@return boolean
+function M.is_building()
+  return next(building) ~= nil
+end
+
 function M.setup()
   au.autocmd('BufWritePost', {
     group = au.augroup(GROUP),

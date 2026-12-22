@@ -98,6 +98,20 @@ t.describe('plugins at startup', function()
   end)
 end)
 
+t.describe('lazy.nvim adapter', function()
+  t.it('writes a version range in the form lazy.nvim knows (N68)', function()
+    local spec = require('nvconf.plugins.manager.lazy').spec
+    local function version(v)
+      local s = spec({ name = 'x', src = 'https://example.test/x', version = v })
+      return s.version or s.branch
+    end
+    t.eq('1.0.0 - 2.0.0', version(vim.version.range('1')))
+    t.eq('>=1.2.0', version(vim.version.range('>=1.2.0')))
+    t.eq('main', version('main'))
+    t.eq(nil, version(nil))
+  end)
+end)
+
 t.describe('lazy triggers', function()
   t.it('a lazy map loads its plugin and its setup on the first press', function()
     vim.cmd.edit(FIXTURES .. '/sample.lua')

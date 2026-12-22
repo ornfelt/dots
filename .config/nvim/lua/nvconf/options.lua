@@ -18,9 +18,7 @@ local PYTHON_ENV = 'PYTHON_PATH' -- the python the python provider runs, if set
 local function undo_dir()
   local home = platform.is_windows and paths.env('USERPROFILE') or paths.env('HOME')
   local dir = paths.join(home and paths.normalize(home) or paths.roots().home, UNDO_DIR)
-  if vim.fn.isdirectory(dir) == 0 then
-    vim.fn.mkdir(dir, 'p')
-  end
+  paths.make_dir(dir)
   return dir
 end
 

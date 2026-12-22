@@ -301,11 +301,18 @@ local function stop(client)
   end), client.name .. ' stopped')
 end
 
----A scratch HOME with an sqls connections file.
+---A scratch HOME with an sqls connections file. The file's place on Windows does not follow HOME, so
+---the module is pointed at this one there.
 ---@return string
 local function sqls_home()
   local home = t.tmpdir('home')
-  t.write(vim.fs.joinpath(home, 'Documents/local/sqls_config.txt'), {
+  local file = vim.fs.joinpath(home, 'Documents/local/sqls_config.txt')
+  if vim.fn.has('win32') == 1 then
+    require('nvconf.lsp.sqls').config_path = function()
+      return file
+    end
+  end
+  t.write(file, {
     '# made up',
     'mysql: u:p@tcp(127.0.0.1:9)/game_world',
     'mssql: sqlserver://u:p@127.0.0.1:9?database=onebackoffice',

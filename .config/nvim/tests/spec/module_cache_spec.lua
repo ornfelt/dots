@@ -27,6 +27,43 @@ t.describe('module cache lock', function()
   end)
 end)
 
+t.describe('module cache file that does not load (N60)', function()
+  local dir = t.tmpdir('module_cache_broken')
+  local source = dir .. '/lua/spec_broken.lua'
+  t.write(source, { "return 'from the source'" })
+  t.write(dir .. '/lua/spec_syntax.lua', { 'return return' })
+  vim.opt.runtimepath:append(dir)
+
+  ---Cuts the cache file's code in half; its header (the source's size and date) still matches.
+  local function break_it(file)
+    local f = assert(io.open(file, 'rb'))
+    local data = f:read('*a')
+    f:close()
+    local code = assert(data:find('\27LJ', 1, true), 'LuaJIT code in ' .. file)
+    f = assert(io.open(file, 'wb'))
+    f:write(data:sub(1, math.floor((code + #data) / 2)))
+    f:close()
+  end
+
+  t.it('the module comes from its source, the file is deleted and written again', function()
+    local file = cache.cache_file(source)
+    t.eq('from the source', require('spec_broken'))
+    t.truthy(vim.uv.fs_stat(file), 'cached as ' .. file)
+    break_it(file)
+    package.loaded.spec_broken = nil
+    t.eq('from the source', require('spec_broken'))
+    t.eq(nil, vim.uv.fs_stat(file), 'the broken file is gone')
+    package.loaded.spec_broken = nil
+    t.eq('from the source', require('spec_broken'))
+    t.truthy(vim.uv.fs_stat(file), 'written again')
+  end)
+  t.it('an error in the source is still reported as one', function()
+    local ok, err = pcall(require, 'spec_syntax')
+    t.eq(false, ok)
+    t.truthy(tostring(err):find('spec_syntax.lua:1:', 1, true), err)
+  end)
+end)
+
 t.describe('module cache', function()
   t.it('is on in an nvim that starts alone', function()
     t.eq(true, vim.loader.enabled)

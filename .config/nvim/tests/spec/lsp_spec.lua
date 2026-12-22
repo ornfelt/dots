@@ -9,6 +9,7 @@ local settings = require('nvconf.settings')
 local registry = require('nvconf.core.registry')
 
 local platform = require('nvconf.core.platform')
+local PROCESS_WAIT_MS = 5000
 local OTHER_OS = platform.is_windows and F.os.LINUX or F.os.WINDOWS
 
 ---Starts the fake server with hover and definition; hover answers with hover (nil: a JSON null).
@@ -77,6 +78,113 @@ t.describe('lsp row check', function()
         t.eq(state == lsp.STATE.READY, vim.lsp.is_enabled(name), name)
       end
     end
+  end)
+end)
+
+t.describe('a server its plugin enables (N61)', function()
+  t.it('is off again after the plugin file ran, which nvim does after the config', function()
+    local name, file = 'spec_enabled_by', 'spec_plugin/plugin/server.lua'
+    local path = vim.fs.joinpath(t.tmpdir('enabled_by'), file)
+    t.write(path, { ('vim.lsp.enable(%q)'):format(name) })
+    vim.lsp.config(name, { cmd = { 'none' }, filetypes = { 'spec_none' } })
+    vim.cmd.source(vim.fn.fnameescape(path))
+    t.eq(true, vim.lsp.is_enabled(name), 'on without the guard')
+    lsp.keep_disabled({ name = name, enabled_by = file })
+    vim.cmd.source(vim.fn.fnameescape(path))
+    t.eq(false, vim.lsp.is_enabled(name))
+  end)
+  t.it('names a plugin file that exists', function()
+    for _, s in ipairs(servers.list) do
+      if s.enabled_by then
+        t.eq(1, #vim.api.nvim_get_runtime_file((s.enabled_by:gsub('^[^/]+/', '')), true), s.name)
+      end
+    end
+  end)
+end)
+
+t.describe("a launcher's forced stop (N66)", function()
+  if not platform.is_windows then
+    t.skip('the process tree', 'Windows only')
+    return
+  end
+  t.it('ends the program it started too, also before the server has answered', function()
+    local name = 'spec_launcher'
+    -- cmd starts another cmd, which waits: neither answers nor ends by itself
+    vim.lsp.config(name, { cmd = { 'cmd.exe', '/d', '/c', 'cmd.exe /d /c ping -n 60 127.0.0.1 >nul' } })
+    lsp.stop_whole_tree(name)
+    local before = platform.descendants(vim.uv.os_getpid())
+    local id = assert(vim.lsp.start(vim.lsp.config[name], { attach = false }))
+    local tree = {}
+    vim.wait(PROCESS_WAIT_MS, function()
+      tree = vim.tbl_filter(function(p)
+        return not vim.tbl_contains(before, p)
+      end, platform.descendants(vim.uv.os_getpid()))
+      return #tree >= 3
+    end, 100)
+    t.truthy(#tree >= 3, 'cmd, cmd and ping run')
+    vim.lsp.get_client_by_id(id):stop(true)
+    vim.wait(PROCESS_WAIT_MS, function()
+      return not vim.iter(tree):any(function(p)
+        return vim.uv.kill(p, 0) == 0
+      end)
+    end, 100)
+    t.eq({}, vim.tbl_filter(function(p)
+      return vim.uv.kill(p, 0) == 0
+    end, tree))
+  end)
+end)
+
+t.describe('the JDK of jdtls', function()
+  t.it('is the newest one of version 25 or later, compared as numbers', function()
+    local dir = t.tmpdir('jdks')
+    t.eq(nil, servers.find_jdk(dir))
+    for _, name in ipairs({ 'jdk-21.0.13+9', 'jdtls', 'jdk-9' }) do
+      vim.fn.mkdir(dir .. '/' .. name, 'p')
+    end
+    t.eq(nil, servers.find_jdk(dir), 'none new enough')
+    vim.fn.mkdir(dir .. '/jdk-100.0.1+1', 'p')
+    vim.fn.mkdir(dir .. '/jdk-25.0.5.1+2', 'p')
+    t.eq(dir .. '/jdk-100.0.1+1', servers.find_jdk(dir))
+  end)
+end)
+
+t.describe('phpactor finder (N62)', function()
+  if not platform.is_windows then
+    t.skip('WSL', 'Windows only')
+    return
+  end
+  local run = platform.run
+  ---find_phpactor()'s result with a scratch %ProgramW6432% (WSL in it or not) and WSL distributions.
+  local function find(installed, distros)
+    local programs = t.tmpdir('programs')
+    if installed then
+      t.write(programs .. '/WSL/wsl.exe', { '' })
+    end
+    local asked = false
+    platform.run = function()
+      asked = true
+      return { lines = vim.tbl_map(function(d)
+        return '    DistributionName    REG_SZ    ' .. d
+      end, distros) }
+    end
+    local found, why
+    local ok, err = pcall(t.with_env, { ProgramW6432 = programs, PATH = t.tmpdir('no_programs') .. ';C:/Windows/System32' }, function()
+      found, why = servers.find_phpactor()
+    end)
+    platform.run = run
+    assert(ok, err)
+    return found, why, asked
+  end
+  t.it("wsl.exe alone is not enough: Windows has it without WSL", function()
+    local found, why, asked = find(false, {})
+    t.eq({ 'phpactor not on PATH, WSL is not installed', false }, { why, asked })
+    t.eq(nil, found)
+  end)
+  t.it('WSL without the arch distribution is not enough', function()
+    t.eq('phpactor not on PATH, no WSL distribution named arch', (select(2, find(true, { 'Ubuntu', 'archlinux' }))))
+  end)
+  t.it('runs in the arch distribution', function()
+    t.eq({ 'wsl', '-d', 'arch', 'phpactor' }, (find(true, { 'Ubuntu', 'arch' })))
   end)
 end)
 

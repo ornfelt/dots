@@ -30,6 +30,9 @@ local function out(s)
   io.stdout:write(s .. '\n')
 end
 
+-- a test that takes longer shows its time
+local SLOW_TEST_S = 1
+
 ---@param name string
 ---@param fn fun()
 function M.describe(name, fn)
@@ -42,10 +45,12 @@ end
 ---@param fn fun()
 function M.it(name, fn)
   local full = table.concat(prefix, ' > ') .. ' > ' .. name
+  local start = vim.uv.hrtime()
   local ok, err = xpcall(fn, debug.traceback)
+  local seconds = (vim.uv.hrtime() - start) / 1e9
   if ok then
     results.passed = results.passed + 1
-    out(('  %s  %s'):format(PASS, full))
+    out(('  %s  %s%s'):format(PASS, full, seconds >= SLOW_TEST_S and (' (%.1f s)'):format(seconds) or ''))
   else
     results.failed = results.failed + 1
     out(('  %s  %s\n%s'):format(FAIL, full, tostring(err):gsub('\n', '\n      ')))
@@ -129,6 +134,100 @@ end
 ---@return string[]
 function M.read(path)
   return vim.fn.filereadable(path) == 1 and vim.fn.readfile(path) or {}
+end
+
+local IS_WINDOWS = vim.fn.has('win32') == 1
+
+-- Windows starts no script as a program: an .exe beside a bash script runs it with the bash of
+-- $NVCONF_BASH, its args passed on as they came. Built by the .NET Framework's compiler, which
+-- every Windows has.
+local CSC = 'C:/Windows/Microsoft.NET/Framework64/v4.0.30319/csc.exe'
+local SCRIPT_EXE_CS = [[
+using System; using System.Diagnostics; using System.IO; using System.Reflection;
+class P { static int Main() {
+  string line = Environment.CommandLine;
+  int end = line[0] == '"' ? line.IndexOf('"', 1) + 1 : (line + " ").IndexOf(' ');
+  string script = Path.ChangeExtension(Assembly.GetExecutingAssembly().Location, null);
+  var info = new ProcessStartInfo(Environment.GetEnvironmentVariable("NVCONF_BASH"), "\"" + script + "\"" + line.Substring(end));
+  info.UseShellExecute = false;
+  using (var p = Process.Start(info)) { p.WaitForExit(); return p.ExitCode; }
+} }]]
+local script_exe
+
+---Makes a bash script startable as a program: executable, on Windows with an .exe beside it.
+---@param script string
+function M.make_program(script)
+  if not IS_WINDOWS then
+    vim.fn.setfperm(script, 'rwxr-xr-x')
+    return
+  end
+  if not script_exe then
+    local dir = M.tmpdir('script_exe')
+    M.write(dir .. '/script.cs', vim.split(SCRIPT_EXE_CS, '\n'))
+    local res = vim.system({ CSC, '-nologo', '-out:' .. M.native(dir .. '/script.exe'), M.native(dir .. '/script.cs') }, { text = true }):wait()
+    assert(res.code == 0, res.stdout)
+    script_exe = dir .. '/script.exe'
+  end
+  assert(vim.uv.fs_copyfile(script_exe, script .. '.exe'))
+end
+
+-- the stand-in programs
+local FAKES = { 'curl', 'grip', 'pdflatex', 'python' }
+
+---The env vars that put the stand-in programs (tests/fixtures/fakebin, bash scripts) first on PATH,
+---on Windows run by Git's bash. nil: no bash.
+---@return table<string, string>?
+function M.fake_env()
+  local dir = vim.fs.joinpath(vim.env.NVCONF_TEST_ROOT, 'fixtures', 'fakebin')
+  if not IS_WINDOWS then
+    return { PATH = dir .. ':' .. vim.env.PATH }
+  end
+  local bash = require('nvconf.core.platform').bash()
+  if vim.fn.executable(bash) == 0 then
+    return nil
+  end
+  for _, name in ipairs(FAKES) do
+    M.make_program(vim.fs.joinpath(dir, name))
+  end
+  return { PATH = dir .. ';' .. vim.env.PATH, NVCONF_BASH = bash }
+end
+
+---One of two values by OS.
+---@generic T
+---@param unix T
+---@param windows T
+---@return T
+function M.per_os(unix, windows)
+  if IS_WINDOWS then
+    return windows
+  end
+  return unix
+end
+
+---A path as nvim shows it on this OS (expand('%:p'), completion), with / on Windows too: to
+---compare with a path a spec built.
+---@param path string
+---@return string
+function M.slashes(path)
+  return IS_WINDOWS and (path:gsub('\\', '/')) or path
+end
+
+---A path in the OS's own form: with \ on Windows.
+---@param path string
+---@return string
+function M.native(path)
+  return IS_WINDOWS and (path:gsub('/', '\\')) or path
+end
+
+---A path as core.paths.shell puts it in a :! line. On Windows it holds \ and is always in double
+---quotes; elsewhere only one with a space is quoted, in single quotes.
+---@param path string
+---@return string
+function M.shell_path(path)
+  if IS_WINDOWS then
+    return '"' .. (path:find('^%a:') and M.native(path) or path) .. '"'
+  end
+  return path:find(' ', 1, true) and "'" .. path .. "'" or path
 end
 
 ---Feeds keys as typed, maps applied (<leader> and other <> names work), and waits for them.

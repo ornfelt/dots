@@ -470,13 +470,24 @@ function M.read_lines(path)
   return platform.split_lines(text)
 end
 
+---Creates a dir and its parents, unless it is there. mkdir()'s 'p' fails (E739) when another nvim
+---creates one of them at the same moment - several starting at once with no cache dir yet (N64) -
+---so an error counts only when the dir is still missing after a second try.
+---@param dir string
+function M.make_dir(dir)
+  if M.is_dir(dir) or pcall(vim.fn.mkdir, dir, 'p') or M.is_dir(dir) then
+    return
+  end
+  vim.fn.mkdir(dir, 'p')
+end
+
 ---Writes lines to a file through a temp file renamed over it: a reader never sees half a file.
 ---Creates the dir. Returns true, or false and the error.
 ---@param path string
 ---@param lines string[]
 ---@return boolean, string?
 function M.write_lines(path, lines)
-  vim.fn.mkdir(vim.fs.dirname(path), 'p')
+  M.make_dir(vim.fs.dirname(path))
   local tmp = ('%s.%d.tmp'):format(path, vim.uv.os_getpid())
   local f, err = io.open(tmp, 'w')
   if not f then
