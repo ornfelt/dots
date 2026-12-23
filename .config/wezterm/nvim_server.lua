@@ -99,6 +99,23 @@ if override ~= nil then
   M.enabled = override
 end
 
+-- Fast start (windows): with my nvim fork installed, `vim` in the PowerShell
+-- profile starts the fork itself, which is fast without a server (branch
+-- fast-start of {code_root_dir}/dev/c/neovim). Servers would only sit idle
+-- then, so they stay off, whatever the switches above say. NVIM_FAST_START=0
+-- (user environment variable, then restart wezterm) or removing the fork
+-- brings them back. The profile reads the same variable and the same path.
+M.fast_start_switch = 'NVIM_FAST_START'
+M.fork_exe = (os.getenv('LOCALAPPDATA') or '') .. '\\nvim-fork\\bin\\nvim.exe'
+
+if is_windows and env_bool(M.fast_start_switch) ~= false then
+  local fork = io.open(M.fork_exe, 'rb')
+  if fork then
+    fork:close()
+    M.enabled = false
+  end
+end
+
 -- Hard-coded switch: share a pool of long-lived servers instead of mapping one
 -- server to each pane. Pool servers are never killed automatically; they stay
 -- around when a pane, tab or the whole wezterm instance goes away.

@@ -469,6 +469,35 @@ alias .script_helper="$HOME/.local/bin/my_scripts/2025/script_helper.sh"
 alias .xxx="xset q && xset s off && xset -dpms"
 
 # ---------------------------------------------------------------------------
+# Fast start: my nvim fork instead of a server (off on Linux)
+#
+# The fork ($code_root_dir/dev/c/neovim, branch fast-start) is made for Windows,
+# where starting nvim with this config is slow. Linux is fast without it, so
+# unset means off here; in the PowerShell profile unset means on.
+#
+# NVIM_FAST_START=1 makes `vim` / `vi` start the fork's build, and turns on the
+# faster start in the nvim config and in the fork, which read the same variable.
+# Build it first: git switch fast-start, then make CMAKE_BUILD_TYPE=Release.
+# Leave WEZ_NVIM_SERVERS off then: wezterm only looks for the fork on Windows.
+#
+# ~/.xinitrc exports it for the X session; this covers shells from a tty or ssh.
+# ---------------------------------------------------------------------------
+export NVIM_FAST_START=${NVIM_FAST_START:-0}
+
+VIM_USE_FAST_FORK=false
+case ${NVIM_FAST_START:l} in
+    0|off|false|no) ;;
+    *)
+        # The build, and a checkout that has the fast start (another branch has not)
+        nvim_fork_dir=${code_root_dir:-$HOME}/dev/c/neovim
+        if [[ -x $nvim_fork_dir/build/bin/nvim && -f $nvim_fork_dir/runtime/lua/vim/_core/loader_bundle.lua ]]; then
+            VIM_USE_FAST_FORK=true
+        fi
+        unset nvim_fork_dir
+        ;;
+esac
+
+# ---------------------------------------------------------------------------
 # Headless nvim servers (wezterm)
 #
 # ~/.wezterm/nvim_server.lua keeps `nvim --headless --listen ...` servers warm
@@ -704,7 +733,11 @@ invoke_nvim_server() {
 
 # Overrides the plain `vim` alias set further up; `nvim` is left alone, so
 # there is always a way to start an editor without a server
-if $VIM_USE_NVIM_SERVER; then
+if $VIM_USE_FAST_FORK; then
+    # through the nvimswitch wrapper, which gives the fork its own runtime
+    alias vim='NVIM_VARIANT=fork nvim'
+    alias vi='NVIM_VARIANT=fork nvim'
+elif $VIM_USE_NVIM_SERVER; then
     alias vim='invoke_nvim_server'
     alias vi='invoke_nvim_server'
 fi

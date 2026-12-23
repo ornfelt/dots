@@ -76,6 +76,11 @@ export WEZ_ENABLE_ON_LINUX=0
 export WEZ_NVIM_SERVERS=0
 #export WEZ_NVIM_SERVERS=1
 
+# Fast start of my nvim fork (branch fast-start), one switch for .zshrc `vim`, the nvim config and the fork itself.
+# Made for Windows, where unset means on; Linux starts fast without it, so off here (~/.zshrc says what 1 does)
+export NVIM_FAST_START=0
+#export NVIM_FAST_START=1
+
 exec clipmenud &
 
 # Disable screen blanking / DPMS / bell (must be BEFORE the exec below,
