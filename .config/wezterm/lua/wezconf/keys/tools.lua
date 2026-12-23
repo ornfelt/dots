@@ -1,9 +1,11 @@
 -- Keys that belong to no other area.
 local wezterm = require('wezterm')
 local map = require('wezconf.core.map')
+local markers = require('wezconf.agents.markers')
 local note = require('wezconf.status.note')
 local platform = require('wezconf.core.platform')
 local settings = require('wezconf.core.settings')
+local usage = require('wezconf.status.usage')
 
 local M = {}
 
@@ -20,6 +22,8 @@ function M.setup()
   end
 
   map.key('M', mods.LEADER, note.toggle, { desc = 'Show or hide the text of status_msg.txt on the status line' })
+  map.key('c', mods.LEADER, usage.toggle, { desc = 'Show or hide the Claude usage on the status line' })
+  map.key('C', mods.LEADER, markers.demo, { desc = 'Show what the messages about finished agents look like' })
 
   -- The whip follows the mouse: a left click cracks it and knocks the text about, on the screen only,
   -- a right click moves the lash to the other side. config.whip_cursor changes its looks. The

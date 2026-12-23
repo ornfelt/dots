@@ -4,6 +4,8 @@ local map = require('wezconf.core.map')
 ---@type wezconf.Agent
 local M = {
   name = 'claude',
+  title = 'Claude Code',
+  label = 'claude code',
   processes = { 'claude', 'claude.exe' },
 }
 

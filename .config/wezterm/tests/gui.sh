@@ -38,7 +38,7 @@ while [ $# -gt 0 ]; do
     esac
     shift
 done
-for tool in Xvfb import xdotool xclip; do command -v "$tool" > /dev/null || die "$tool is not installed"; done
+for tool in Xvfb import xdotool xclip git python3; do command -v "$tool" > /dev/null || die "$tool is not installed"; done
 work=$(mktemp -d "${TMPDIR:-/tmp}/wezconf_gui.XXXXXX")
 trap 'wait; rm -rf "$work"' EXIT
 [ -z "$out" ] || mkdir -p "$out"
@@ -55,9 +55,22 @@ run_build() ( # <build>, in a subshell: its own traps and exit code
     failed=0 gui_pid= screen_pid=
     home=$work/$1 results=$work/$1.results
     trap 'kill $gui_pid $screen_pid 2>/dev/null; wait' EXIT
-    mkdir -p "$home/run" "$home/.wezterm" && chmod 700 "$home/run"
+    mkdir -p "$home/run" "$home/.wezterm/claude-status" "$home/notes/scripts/bg" && chmod 700 "$home/run"
+    git init -q -b main "$home" # the panes' dir: a branch with changes
+    # Stands in for the background worker: one answer, dated ahead so it counts for the whole test
+    cat > "$home/notes/scripts/bg/wez_bg_tasks.py" <<-'END'
+	import json, os, time
+	state = {
+	    'updated': time.time() + 15,
+	    'nvim': {'enabled': True, 'servers': 5, 'stale_servers': 2, 'out_of_date': True},
+	    'keyboard': {'enabled': True, 'keychron': True, 'ahk': 0},
+	    'claude_usage': {'enabled': True, 'five_hour': {'percent': 6}, 'seven_day': {'percent': 92}, 'attention': 1},
+	}
+	with open(os.path.expanduser('~/.wezterm/bg-status.json'), 'w') as handle:
+	    json.dump(state, handle)
+	END
     cmd=(env -i "PATH=$PATH" "HOME=$home" "XDG_RUNTIME_DIR=$home/run" LANG=C.UTF-8 LIBGL_ALWAYS_SOFTWARE=1
-        WEZ_NVIM_SERVERS=0 WEZ_BG_TASKS=0 "WEZCONF_TEST_OUT=$results")
+        WEZ_NVIM_SERVERS=0 WEZ_BG_TASKS=1 "my_notes_path=$home/notes" "WEZCONF_TEST_OUT=$results")
     gui=("${BUILDS[$1]}" --config-file "$HERE/gui.lua" start --always-new-process)
     if [ -n "$show_cmd" ]; then printf '%q ' "${cmd[@]}" 'DISPLAY=:<n>' "${gui[@]}"; echo; exit; fi
 

@@ -34,7 +34,8 @@ return {
     function(t)
       t.load('status').setup()
       local entries = t.load('core.registry').list('event')
-      t.eq(#entries, 1)
+      t.eq(#entries, 2)
+      t.eq({ entries[2].name, entries[2].file }, { 'format-tab-title', 'lua/wezconf/status/title.lua' })
       t.eq({ entries[1].name, entries[1].file, entries[1].category }, {
         'update-right-status',
         'lua/wezconf/status/init.lua',

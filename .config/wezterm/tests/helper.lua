@@ -15,8 +15,8 @@ M.HOME = '/home/tester'
 M.WINDOWS_HOME = 'C:/Users/tester'
 local TRIPLES = { linux = 'x86_64-unknown-linux-gnu', windows = 'x86_64-pc-windows-msvc' }
 local NEUTRAL_ENV = {
-  linux = { HOME = M.HOME },
-  windows = { USERPROFILE = 'C:\\Users\\tester', COMPUTERNAME = 'PC' },
+  linux = { HOME = M.HOME, WEZ_BG_TASKS = '0' }, -- no spec starts the worker by accident
+  windows = { USERPROFILE = 'C:\\Users\\tester', COMPUTERNAME = 'PC', WEZ_BG_TASKS = '0' },
 }
 
 shims.install()
@@ -27,6 +27,7 @@ os.getenv = function(name)
 end
 
 local built = nil ---@type table? the config press() uses
+local real_remove, real_glob = os.remove, wezterm.glob
 
 --- Makes the next load() see this OS and only these environment variables.
 ---@param os_name 'linux'|'windows'
@@ -46,13 +47,15 @@ function M.on(os_name, variables)
   end
   shims.handlers = {}
   shims.on_sleep = nil
+  os.remove, wezterm.glob = real_remove, real_glob
   built = nil
   shims.take()
 end
 
---- A fresh start before each spec: Linux, no scene.
+--- A fresh start before each spec: Linux, no scene, nothing remembered over reloads.
 function M.reset()
   M.on('linux')
+  wezterm.GLOBAL = {}
   shims.scene = nil
 end
 
@@ -61,6 +64,46 @@ end
 ---@return any
 function M.load(name)
   return require(NAMESPACE .. (name ~= '' and '.' or '') .. name)
+end
+
+--- Files in memory in place of the disk's, path -> text, for the modules loaded from now on: Lua can't
+--- make the dirs real ones need. The same table after another on() is what a reload finds.
+---@param disk table<string, string>
+---@return table<string, string> disk
+function M.disk(disk)
+  local files = M.load('core.files')
+  files.read = function(path)
+    return disk[path], not disk[path] and path .. ': No such file' or nil
+  end
+  files.write = function(path, text)
+    disk[path] = text
+    return true
+  end
+  files.exists = function(path)
+    return disk[path] ~= nil
+  end
+  os.remove = function(path)
+    disk[path] = nil
+  end
+  wezterm.glob = function(pattern)
+    pattern = '^' .. pattern:gsub('%p', '%%%0'):gsub('%%%*', '[^/]*') .. '$'
+    local found = {}
+    for path in pairs(disk) do
+      if path:find(pattern) then
+        found[#found + 1] = path
+      end
+    end
+    table.sort(found)
+    return found
+  end
+  return disk
+end
+
+--- What format items look like, as shims.lua writes them: '<#98971a>main'.
+---@param items table[]
+---@return string
+function M.look(items)
+  return wezterm.format(items)
 end
 
 --- Presses a key in the current scene, 'LEADER|SHIFT+v', and returns the calls it makes. For a key

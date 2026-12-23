@@ -13,7 +13,10 @@ M.colors = {
   blue = '#458588',
   blue_bright = '#83a598',
   orange_bright = '#fe8019',
+  yellow_bright = '#fabd2f',
+  purple = '#b16286',
   purple_bright = '#d3869b',
+  gray = '#665c54',
   purple_deep = '#7e56c2', -- the wezterm website's
 }
 

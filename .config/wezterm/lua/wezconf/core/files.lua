@@ -1,5 +1,7 @@
 -- Small text files, read and written whole. Nothing here raises: a file that can't be opened is nil
 -- and the reason.
+local wezterm = require('wezterm')
+
 local M = {}
 
 ---@param path string
@@ -12,6 +14,14 @@ function M.read(path)
   local text = file:read('a')
   file:close()
   return text
+end
+
+--- A json file's object or list; nil when the file is missing, half written or something else.
+---@param path string
+---@return table?
+function M.read_json(path)
+  local ok, value = pcall(wezterm.json_parse, M.read(path) or '')
+  return ok and type(value) == 'table' and value or nil
 end
 
 ---@param path string

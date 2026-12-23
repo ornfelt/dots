@@ -1,24 +1,30 @@
 -- The coding agents that may run in a pane, each a module here with what is special about it:
--- name, its processes, how it scrolls. A new agent is a new module in AGENTS.
+-- names, its processes, how it scrolls. A new agent is a new module in AGENTS. markers.lua and
+-- messages.lua show which ones have finished.
 local wezterm = require('wezterm')
 
 local M = {}
 
 ---@class wezconf.Agent
----@field name string
+---@field name string # also in the markers its hooks write
+---@field title string # of a desktop notification
+---@field label string # for a session without a name
 ---@field processes string[] # lower case; on Windows with .exe
 ---@field scroll fun(window: table, pane: table, direction: integer) # 1: down, -1: up
 
 local AGENTS = { 'claude', 'copilot' }
+local DEFAULT_AGENT = 'claude'
 
 -- On Windows the foreground process is the youngest one in the pane, often a child of the agent (an
 -- MCP server, a tool's shell), so its parents are searched too, up to the terminal
 local MAX_PARENTS = 8
 local TERMINALS = { 'wezterm-gui', 'wecterm-gui' }
 
+local by_name = {} ---@type table<string, wezconf.Agent>
 local by_process = {} ---@type table<string, wezconf.Agent>
 for _, module in ipairs(AGENTS) do
   local agent = require('wezconf.agents.' .. module) ---@type wezconf.Agent
+  by_name[agent.name] = agent
   for _, name in ipairs(agent.processes) do
     by_process[name] = agent
   end
@@ -43,11 +49,19 @@ local function find_below(info)
   end
 end
 
+--- An agent by its name; the default one without a name or with one that isn't known.
+---@param name string?
+---@return wezconf.Agent
+function M.named(name)
+  return by_name[name or DEFAULT_AGENT] or by_name[DEFAULT_AGENT]
+end
+
+--- Whether a process name is a wezterm window's (any build).
 ---@param name string
 ---@return boolean
-local function is_terminal(name)
+function M.is_terminal(name)
   for _, terminal in ipairs(TERMINALS) do
-    if name:find(terminal, 1, true) then
+    if name:lower():find(terminal, 1, true) then
       return true
     end
   end
@@ -66,7 +80,7 @@ function M.in_pane(pane)
     end
     info = wezterm.procinfo.get_info_for_pid(info.ppid)
     local name = (info and info.name or ''):lower()
-    if is_terminal(name) then
+    if M.is_terminal(name) then
       break
     end
     agent = by_process[name]

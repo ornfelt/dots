@@ -5,25 +5,25 @@ local constants = require('wezconf.core.constants')
 local events = require('wezconf.core.events')
 local files = require('wezconf.core.files')
 local paths = require('wezconf.core.paths')
+local text = require('wezconf.core.text')
 
 local M = {}
 
 local FILE_NAME = 'status_msg.txt'
 local SEPARATOR = '  '
-local BYTE_ORDER_MARK = '^\xef\xbb\xbf'
 
 ---@return table[] # format items, none while it is hidden or the file is missing or blank
 function M.segments()
   local path = wezterm.GLOBAL.note_visible and paths.in_notes(FILE_NAME)
-  local text = path and files.read(path) or ''
+  local note = text.without_mark(path and files.read(path) or '')
   -- One line, whatever the file has
-  text = text:gsub(BYTE_ORDER_MARK, ''):gsub('%s+', ' '):gsub('^ ', ''):gsub(' $', '')
-  if text == '' then
+  note = text.trim((note:gsub('%s+', ' ')))
+  if note == '' then
     return {}
   end
   return {
     { Foreground = { Color = constants.colors.purple_bright } },
-    { Text = text },
+    { Text = note },
     'ResetAttributes',
     { Text = SEPARATOR },
   }

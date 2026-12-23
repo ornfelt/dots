@@ -3,7 +3,8 @@ local wezterm = require('wezterm')
 
 local M = {}
 
-local ELLIPSIS = '…'
+M.ELLIPSIS = '…'
+local BYTE_ORDER_MARK = '^\xef\xbb\xbf'
 
 --- Text that matches itself in a Lua pattern.
 ---@param text string
@@ -17,6 +18,13 @@ end
 ---@return string
 function M.escape_regex(text)
   return (text:gsub('[%^%$%(%)%[%]{}%.%*%+%?|\\]', '\\%0'))
+end
+
+--- A file's text without the mark some Windows programs start it with.
+---@param text string
+---@return string
+function M.without_mark(text)
+  return (text:gsub(BYTE_ORDER_MARK, ''))
 end
 
 --- Without the white space around it.
@@ -44,7 +52,7 @@ function M.shorten(text, columns)
   if wezterm.column_width(text) <= columns then
     return text
   end
-  return wezterm.truncate_right(text, columns) .. ELLIPSIS
+  return wezterm.truncate_right(text, columns) .. M.ELLIPSIS
 end
 
 --- A path as a URL has it: everything but letters, digits and -._~/ as %XX.

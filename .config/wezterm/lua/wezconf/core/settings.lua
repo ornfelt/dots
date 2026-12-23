@@ -89,6 +89,11 @@ M.definitions = {
     default = 20,
     desc = 'Columns a tab takes at most',
   },
+  tab_title_full_path = {
+    type = 'boolean',
+    default = true,
+    desc = "Tab titles have the dir's whole path, cut at its start; off: only its name",
+  },
   status_messages = {
     type = 'boolean',
     default = true,
@@ -112,6 +117,52 @@ M.definitions = {
     default = true,
     env = { 'WEZ_BG_TASKS' },
     desc = 'Start scripts/bg/wez_bg_tasks.py and show what it finds',
+  },
+  worker_icons = {
+    type = 'boolean',
+    default = true,
+    desc = 'Show icons for the nvim servers and the keyboard; off: only a text when nvim servers are out of date',
+  },
+  worker_counts = {
+    type = 'boolean',
+    default = false,
+    desc = 'Show how many nvim servers are out of date too',
+  },
+  worker_unknown_icon = {
+    type = 'boolean',
+    default = false,
+    desc = 'Show a question mark while the worker does not answer',
+  },
+  pc_remote_warnings = {
+    type = 'boolean',
+    default = true,
+    desc = 'Say so once when pc_remote.py has stopped or has no tailscale',
+  },
+  claude_usage = {
+    type = 'boolean',
+    default = true,
+    os = { linux = false }, -- wez_bg_tasks.py has the same rule: CLAUDE_USAGE_ON_LINUX
+    desc = 'Show the Claude usage; only until LEADER+c is pressed the first time, its choice is remembered',
+  },
+  claude_usage_spend = {
+    type = 'boolean',
+    default = false,
+    desc = 'Show what was spent beyond the subscription too',
+  },
+  claude_usage_attention = {
+    type = 'boolean',
+    default = true,
+    desc = 'Show a flag while a Claude Code session waits for an answer',
+  },
+  agent_markers = {
+    type = 'boolean',
+    default = true,
+    desc = "Mark the tabs whose agent has finished until they're visited, and say so",
+  },
+  agent_short_messages = {
+    type = 'boolean',
+    default = false,
+    desc = "Say it in fewer words: 'gfx (t3 p18)', not 'Finished in gfx (tab 3, pane 18)'",
   },
 }
 

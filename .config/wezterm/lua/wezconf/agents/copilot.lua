@@ -4,6 +4,8 @@ local wezterm = require('wezterm')
 ---@type wezconf.Agent
 local M = {
   name = 'copilot',
+  title = 'GitHub Copilot',
+  label = 'copilot',
   processes = { 'copilot', 'copilot.exe' },
 }
 

@@ -11,9 +11,11 @@ local config = require('wezconf').build()
 local clipboard = require('wezconf.adapters.clipboard')
 local events = require('wezconf.core.events')
 local files = require('wezconf.core.files')
+local markers = require('wezconf.agents.markers')
 local message = require('wezconf.status.message')
 local paths = require('wezconf.core.paths')
 local process = require('wezconf.core.process')
+local worker = require('wezconf.worker')
 
 local SHELL = { '/bin/sh' }
 local MESSAGE = 'A message'
@@ -37,6 +39,24 @@ end
 ---@return integer
 local function tab_id(window)
   return window:active_tab():tab_id()
+end
+
+--- The first pane of a tab.
+---@param window table
+---@param number integer
+---@return integer
+local function pane_of_tab(window, number)
+  return window:mux_window():tabs()[number]:panes()[1]:pane_id()
+end
+
+--- What an agent's hook does when a response ends in that pane.
+---@param pane_id integer
+---@param kind 'done'|'failed'
+---@return string path
+local function write_marker(pane_id, kind)
+  local path = paths.state('claude-status', ('%d-%d.%s'):format(wezterm.procinfo.pid(), pane_id, kind))
+  files.write(path, 'label=demo\n')
+  return path
 end
 
 --- Runs a line of shell, without waiting for it.
@@ -186,6 +206,50 @@ local PROBES = {
       return tab_id(window) == window:mux_window():tabs()[1]:tab_id()
     end,
     keys = { LEADER, '1' },
+  },
+  {
+    'the background worker was started and has answered',
+    function()
+      return worker.state() ~= nil
+    end,
+  },
+  {
+    'LEADER+c turns the usage on and asks the worker for it',
+    function()
+      return files.read(paths.state('claude-usage.toggle')) == 'on'
+        and files.exists(paths.state('claude-usage.request'))
+    end,
+    keys = { LEADER, 'c' },
+  },
+  {
+    'an agent finished in the other tab: that tab has an icon, the marker waits',
+    function()
+      return markers.tab_icon({ panes = { { pane_id = seen.pane } } }) ~= nil and files.exists(seen.marker)
+    end,
+    before = function(window)
+      seen.pane = pane_of_tab(window, 2)
+      seen.marker = write_marker(seen.pane, 'done')
+    end,
+    keys = {},
+  },
+  {
+    'visiting it removes the marker',
+    function()
+      return not files.exists(seen.marker)
+    end,
+    keys = { LEADER, '2' },
+  },
+  {
+    -- Both are there for the screenshot: a named tab, an icon and a message
+    'a tab can have a name; the first one has failed',
+    function(window)
+      return window:active_tab():get_title() == 'named' and files.exists(seen.marker)
+    end,
+    before = function(window)
+      window:active_tab():set_title('named')
+      seen.marker = write_marker(pane_of_tab(window, 1), 'failed')
+    end,
+    keys = {},
   },
   {
     'the list of keys is written',

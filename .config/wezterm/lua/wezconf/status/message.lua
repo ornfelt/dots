@@ -32,7 +32,7 @@ local LOOKS = {
   [M.kinds.WARNING] = { color = colors.orange_bright, prefix = '⚠ ' },
 }
 
-local TIMEOUT_MS = 3000
+M.TIMEOUT_MS = 3000
 local TOAST_TIMEOUT_MS = platform.is_linux and 3000 or 2000
 local SEPARATOR = ' ' -- between the message and the rest of the line
 
@@ -93,7 +93,7 @@ local function show(window, kind, text, opts)
     color = look.color,
     window_id = window:window_id(),
     -- The tick is a second apart and os.time() counts whole seconds
-    expires_at = lasts and os.time() + math.max(1, math.ceil((opts.timeout_ms or TIMEOUT_MS) / 1000)) or nil,
+    expires_at = lasts and os.time() + math.max(1, math.ceil((opts.timeout_ms or M.TIMEOUT_MS) / 1000)) or nil,
   }
   redraw(window)
 end

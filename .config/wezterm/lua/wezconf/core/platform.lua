@@ -51,9 +51,12 @@ local function host_rule()
 end
 M.host = host_rule()
 
+-- Windows' name for this PC, '' on Linux
+M.computer_name = os.getenv('COMPUTERNAME') or ''
+
 -- The names this PC goes by in a file:// URI, lower case
 local own_names = { [''] = true, localhost = true }
-for _, name in ipairs({ wezterm.hostname(), os.getenv('COMPUTERNAME') or '' }) do
+for _, name in ipairs({ wezterm.hostname(), M.computer_name }) do
   own_names[name:lower()] = true
 end
 

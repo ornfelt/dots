@@ -403,6 +403,7 @@ write_file(
 )
 add_tick('tailscale down', { tabs = 2 })
 write_file(state_dir .. 'claude-status/' .. shims.PID .. '-11.failed', 'label=gfx\nerror=rate_limit\n')
+shims.parents[9] = { name = is_windows and 'wezterm-gui.exe' or 'wezterm-gui' } -- the other wezterm still runs
 write_file(state_dir .. 'claude-status/9-4.done', 'label=notes\ntab=2\nagent=copilot\n')
 add_tick('claude markers', { tabs = 2 })
 add_tick('one tab (the bar is hidden)', {})
