@@ -86,8 +86,8 @@ M.notification_separator = '  ·  '
 -- Between the parts of "wezterm 5052, tab 3, pane 18"
 M.location_separator = ', '
 
--- Put status.lua's ✓ / ⚠ in front of the status line message as well. Off
--- by default: the robot and failed icons already say how it ended.
+-- Put status.lua's ✓ / ⚠ in front of the status line message as well, next to
+-- the finished and failed icons, which already say how it ended.
 M.notification_prefix = false
 
 -- Session name and error of the mocked notifications from M.demo

@@ -79,10 +79,10 @@ M.pc_remote_warnings = true
 
 -- Hard-coded switch: how the status line shows what the worker found.
 --   false  only a warning text, and only while the nvim servers are out of
---          date; nothing about the keyboard is ever shown (default)
+--          date; nothing about the keyboard is ever shown
 --   true   two icons, colored by state: one for the nvim servers, one for the
---          keyboard (hidden while green, see M.hide_ok_icons)
-M.use_icons = true
+--          keyboard (see M.hide_ok_icons for the green ones)
+M.use_icons = false
 
 -- Hard-coded switch: leave out the vim / keyboard icon while its state is
 -- green (M.colors.ok), so an icon only shows up when there is something to
@@ -90,7 +90,7 @@ M.use_icons = true
 -- to false to keep the green icons on the status line as well.
 M.hide_ok_icons = true
 
--- Text drawn in warning color in the default (non icon) mode
+-- Text drawn in warning color in text mode (M.use_icons = false)
 M.warning_text = 'nvim servers out of date'
 -- Shown instead of it, in info color, while a lua file in the dotfiles copy of
 -- the config is newer than a running server (see M.colors.info below)
@@ -104,10 +104,9 @@ M.text_count_format = ' (%d/%d)'
 M.icon_count_format = ' %d'
 
 -- Hard-coded switch: draw a dim question mark in icon mode while the worker is
--- not running, or its last result is older than M.stale_seconds. Off by
--- default; there is a short gap between wezterm starting the worker and its
--- first tick, and a marker for it is noise rather than information. Turn it on
--- when you want to see that the worker is not answering.
+-- not running, or its last result is older than M.stale_seconds, to see that it
+-- is not answering. It also shows in the short gap between wezterm starting the
+-- worker and its first tick, where it is noise rather than information.
 M.show_unknown_icon = false
 
 -- Drawn between this module's output and the rest of the right status
@@ -116,14 +115,15 @@ M.separator = '  '
 M.icon_separator = ' '
 
 -- Draw the vim and keyboard icons italic, which the font_rules in wezterm.lua
--- turn into a slightly bigger nerd font (STATUS_ICON_SCALE there)
+-- turn into a nerd font size of their own (STATUS_ICON_SCALE there), bigger
+-- than the one cell they are shrunk to otherwise
 M.bigger_icons = true
 -- Drawn right after each bigger icon, in the same italic run. wezterm only
 -- lets a glyph spill past its cell into a following space of the same run and
 -- shrinks it back to one cell otherwise, which undoes the bigger scale.
 M.bigger_icon_room = ' '
 -- Draw the bigger vim icon dim italic as well, which the font_rules turn into
--- a scale of its own (STATUS_VIM_ICON_SCALE there), a bit below the keyboard's
+-- a scale of its own (STATUS_VIM_ICON_SCALE there)
 M.smaller_vim_icon = true
 
 -- Nerd font glyphs; wezterm falls back to its bundled Symbols Nerd Font when

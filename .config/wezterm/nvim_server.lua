@@ -5,7 +5,7 @@
 -- such servers around so the `vims`/`nvims` shell aliases can attach to one
 -- instead of paying for a cold start every time.
 --
--- Two modes, both off by default:
+-- Two modes, picked by M.use_pool (M.enabled = false turns both off):
 --
 --   pane mode (M.use_pool = false)
 --     One server per wezterm pane, named after this wezterm instance and the

@@ -5,7 +5,7 @@
 --   ✻ 5h 6% · 7d 92% · F 99% +30.19€ ⚑
 --
 -- the 5 hour window, the 7 day window, every per model weekly limit (first
--- letter of the model), the extra usage spent (off by default, like
+-- letter of the model), the extra usage spent (M.show_spend, like
 -- claude_show_spend in awesome) and a flag while a Claude Code session waits
 -- for a permission or an answer. Claude orange, red from 90 % on, grey for an
 -- error without data (!429, !auth, !net, ...).
@@ -16,16 +16,16 @@
 -- already reads. Nothing here touches the network.
 --
 -- Toggle:
---   on by default (M.enabled). leader-c flips it at runtime and remembers the
+--   starts as M.enabled. leader-c flips it at runtime and remembers the
 --   choice in M.toggle_file, which then wins over M.enabled; delete that file to
 --   go back to M.enabled. While it is on, the status tick keeps M.request_file
 --   fresh, and the worker only fetches while that file is fresh - so toggled
 --   off (or every wezterm closed) means no request at all. On a host
 --   M.disabled_hostname_parts names it stays off whatever the toggle says.
 --
--- Needs the worker, i.e. bg_status.enabled. On linux the usage is off until
--- leader-c turns it on (M.enabled_on_linux), and the worker's job waits for
--- that same toggle (CLAUDE_USAGE_ON_LINUX in wez_bg_tasks.py).
+-- Needs the worker, i.e. bg_status.enabled. On linux the usage starts as
+-- M.enabled_on_linux, and the worker's job waits for that same toggle
+-- (CLAUDE_USAGE_ON_LINUX in wez_bg_tasks.py).
 --
 -- Usage from wezterm.lua:
 --   claude_usage.poll(window)       -- from "update-right-status"
@@ -42,9 +42,9 @@ local M = {}
 -- M.toggle_file, i.e. until leader-c is pressed the first time.
 M.enabled = true
 
--- The same default on linux, where it is off for now. leader-c still turns it
--- on (the toggle file wins over both), and wez_bg_tasks.py only fetches on
--- linux while the toggle file says "on".
+-- The same for linux. leader-c works there as well (the toggle file wins over
+-- both), and wez_bg_tasks.py only fetches on linux while the toggle file says
+-- "on".
 M.enabled_on_linux = false
 
 -- Hosts the usage stays off on, whatever M.enabled and the toggle file say: a
