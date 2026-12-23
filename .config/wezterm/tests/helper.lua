@@ -27,7 +27,7 @@ os.getenv = function(name)
 end
 
 local built = nil ---@type table? the config press() uses
-local real_remove, real_glob = os.remove, wezterm.glob
+local real_remove, real_rename, real_glob = os.remove, os.rename, wezterm.glob
 
 --- Makes the next load() see this OS and only these environment variables.
 ---@param os_name 'linux'|'windows'
@@ -47,7 +47,7 @@ function M.on(os_name, variables)
   end
   shims.handlers = {}
   shims.on_sleep = nil
-  os.remove, wezterm.glob = real_remove, real_glob
+  os.remove, os.rename, wezterm.glob = real_remove, real_rename, real_glob
   built = nil
   shims.take()
 end
@@ -79,8 +79,19 @@ function M.disk(disk)
     disk[path] = text
     return true
   end
+  files.append = function(path, text)
+    disk[path] = (disk[path] or '') .. text
+    return true
+  end
   files.exists = function(path)
     return disk[path] ~= nil
+  end
+  os.rename = function(from, to)
+    if disk[from] == nil then
+      return nil, from .. ': No such file'
+    end
+    disk[from], disk[to] = nil, disk[from]
+    return true
   end
   os.remove = function(path)
     disk[path] = nil

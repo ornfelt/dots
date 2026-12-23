@@ -37,6 +37,8 @@ M.gpu_presets = {
   SOFTWARE = 'software', -- CPU rendering: the last resort, remote sessions
 }
 
+M.nvim_server_modes = { POOL = 'pool', PANE = 'pane' }
+
 ---@param set table<string, string>
 ---@return string[] # its values, sorted
 local function values_of(set)
@@ -111,6 +113,32 @@ M.definitions = {
     -- The shells' vim functions and wez_bg_tasks.py read the same variables
     env = { 'WEZ_NVIM_SERVERS', { name = 'WEZ_ENABLE_ON_LINUX', os = 'linux' } },
     desc = 'Keep headless nvim servers ready for the panes',
+  },
+  nvim_server_mode = {
+    type = 'choice',
+    default = M.nvim_server_modes.POOL,
+    values = values_of(M.nvim_server_modes),
+    desc = 'pool: servers any pane can use, which outlive wezterm; pane: one per pane, ended with it',
+  },
+  nvim_pool_size = {
+    type = 'number',
+    default = 5,
+    desc = 'Servers in the pool once wezterm has started, those already there included; about 40 MB each',
+  },
+  nvim_pool_min_free = {
+    type = 'number',
+    default = 2,
+    desc = "The shells' vim starts another server when only this many are free",
+  },
+  nvim_pool_refill = {
+    type = 'boolean',
+    default = false, -- or killing the servers by hand brings them back within a second
+    desc = 'Fill the pool again whenever it has shrunk; off: once per wezterm',
+  },
+  nvim_sync_seconds = {
+    type = 'number',
+    default = 0,
+    desc = 'Pane mode: how often to compare servers and panes; 0: only after the keys that open or close a pane',
   },
   background_worker = {
     type = 'boolean',

@@ -10,6 +10,7 @@ M.colors = {
   red = '#cc241d',
   green = '#98971a',
   aqua = '#689d6a',
+  aqua_bright = '#8ec07c',
   blue = '#458588',
   blue_bright = '#83a598',
   orange_bright = '#fe8019',
@@ -17,6 +18,7 @@ M.colors = {
   purple = '#b16286',
   purple_bright = '#d3869b',
   gray = '#665c54',
+  gray_light = '#928374',
   purple_deep = '#7e56c2', -- the wezterm website's
 }
 

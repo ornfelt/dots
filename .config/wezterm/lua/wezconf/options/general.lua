@@ -1,4 +1,5 @@
--- The terminal itself: the shell, reload, bell, scrollback, keyboard, panes, the mux domain.
+-- The terminal itself: the shell and its environment, reload, bell, scrollback, keyboard, panes, the mux domain.
+local nvim = require('wezconf.nvim')
 local platform = require('wezconf.core.platform')
 local settings = require('wezconf.core.settings')
 
@@ -16,6 +17,7 @@ function M.apply(config)
   if platform.is_windows then
     config.default_prog = WINDOWS_SHELL
   end
+  config.set_environment_variables = nvim.env()
   config.automatically_reload_config = true
   config.audible_bell = 'Disabled'
   config.scrollback_lines = SCROLLBACK_LINES

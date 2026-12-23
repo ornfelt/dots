@@ -88,26 +88,32 @@ function M.in_notes(...)
   return notes_dir and M.join(notes_dir, ...)
 end
 
---- The path of a pane's cwd: a file:// URI, as text or as wezterm's Url object, or nil when
---- wezterm does not know the cwd.
+--- A pane's cwd, wezterm's Url object or its text, as text without the %XX; nil for nil.
 ---
---- The URI is percent-decoded here, from its text: a Url's file_path comes back cut short for a
---- dir like c# (wezterm decodes before it parses, so the # starts a fragment). The host is dropped
---- when it is this PC. On Windows any other host is the server of a UNC path, unless a drive
---- follows (file://PC/C:/dir); on Linux it is dropped too (an ssh session's own cwd).
+--- From the text, as a Url's file_path comes back cut short for a dir like c#: wezterm decodes before it
+--- parses, so the # starts a fragment.
 ---@param uri any
 ---@return string?
-function M.from_uri(uri)
+function M.decode_uri(uri)
   if uri == nil then
     return nil
   end
-  local host, path = tostring(uri):match('^file://([^/]*)(.*)$')
+  local text = tostring(uri):gsub('%%(%x%x)', function(hex)
+    return string.char(tonumber(hex, 16))
+  end)
+  return text
+end
+
+--- The path in a file:// URI that is decoded already; nil for anything else. The host is dropped when it
+--- is this PC. On Windows any other host is the server of a UNC path, unless a drive follows
+--- (file://PC/C:/dir); on Linux it is dropped too (an ssh session's own cwd).
+---@param text string?
+---@return string?
+function M.from_decoded_uri(text)
+  local host, path = (text or ''):match('^file://([^/]*)(.*)$')
   if not host then
     return nil
   end
-  path = path:gsub('%%(%x%x)', function(hex)
-    return string.char(tonumber(hex, 16))
-  end)
   if not platform.is_windows then
     return M.normalize(path)
   end
@@ -119,6 +125,13 @@ function M.from_uri(uri)
     path = '//' .. host .. path
   end
   return M.normalize(path)
+end
+
+--- The path of a pane's cwd; nil when wezterm does not know it.
+---@param uri any
+---@return string?
+function M.from_uri(uri)
+  return M.from_decoded_uri(M.decode_uri(uri))
 end
 
 --- Whether path is dir or below it; the case doesn't matter on Windows.

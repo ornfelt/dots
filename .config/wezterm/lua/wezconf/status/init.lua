@@ -13,7 +13,7 @@ local M = {}
 ---@field dir string? # its cwd, nil when wezterm doesn't know it
 
 -- Modules with poll(window, pane), which run before the line is drawn
-local POLLED = { 'agents.markers', 'worker', 'status.usage' }
+local POLLED = { 'agents.markers', 'nvim', 'worker', 'status.usage' }
 -- Modules of this dir with segments(context): format items. When the line is full its start is cut
 -- off, so what may be long comes first.
 local SEGMENTS = { 'note', 'usage', 'worker', 'git' }

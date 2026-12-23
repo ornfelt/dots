@@ -11,6 +11,7 @@ local M = {}
 function M.build()
   local config = {}
   require('wezconf.options').apply(config)
+  require('wezconf.startup').setup()
   require('wezconf.status').setup()
   require('wezconf.keys').setup()
   require('wezconf.core.export').setup()

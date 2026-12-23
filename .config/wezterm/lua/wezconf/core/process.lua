@@ -7,6 +7,10 @@ local platform = require('wezconf.core.platform')
 
 local M = {}
 
+-- Without a shell in between; they make the dirs above it too, and one that is there is no problem
+local MAKE_DIR = { linux = { 'mkdir', '-p' }, windows = { 'cmd.exe', '/c', 'mkdir' } }
+-- What the names of wezterm's own processes contain, whatever the build: the window, the mux server
+local WEZTERM_NAMES = { 'wezterm', 'wecterm' }
 local PATH_DIR = platform.is_windows and '[^;]+' or '[^:]+' -- one entry of PATH
 
 --- Runs a program and waits for it. It blocks the window meanwhile, so nothing slow belongs here.
@@ -28,6 +32,54 @@ end
 function M.run_background(args)
   local started, err = pcall(wezterm.background_child_process, args)
   return started, not started and tostring(err) or nil
+end
+
+--- Makes a dir, which Lua can't.
+---@param dir string
+---@return boolean ok, string? err
+function M.make_dir(dir)
+  local args = { table.unpack(MAKE_DIR[platform.os]) }
+  args[#args + 1] = platform.is_windows and dir:gsub('/', '\\') or dir -- cmd takes /x for a switch
+  local ok, _, stderr = M.run(args)
+  return ok, stderr
+end
+
+--- The pid of this wezterm.
+---@return integer
+function M.own_pid()
+  return wezterm.procinfo.pid()
+end
+
+--- What the system knows about a process (name, ppid, argv, children); nil when there is none.
+---@param pid integer?
+---@return table?
+function M.info(pid)
+  if not pid then
+    return nil
+  end
+  local ok, info = pcall(wezterm.procinfo.get_info_for_pid, pid)
+  return ok and info or nil
+end
+
+--- Whether a process name is a wezterm's (any build).
+---@param name string?
+---@return boolean
+function M.is_wezterm(name)
+  for _, part in ipairs(WEZTERM_NAMES) do
+    if (name or ''):lower():find(part, 1, true) then
+      return true
+    end
+  end
+  return false
+end
+
+--- Whether a wezterm runs under this pid. Files outlive the wezterm they name, and its pid gets a new
+--- owner.
+---@param pid integer?
+---@return boolean
+function M.wezterm_runs(pid)
+  local info = M.info(pid)
+  return info ~= nil and M.is_wezterm(info.name)
 end
 
 --- The full path of a program on PATH, nil when it isn't there. On Windows with its extension.

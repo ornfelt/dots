@@ -9,7 +9,6 @@
 -- The numbers come from the background worker, which asks for them every 5 minutes and after each
 -- finished response, but only while the request file is fresh. This module keeps it fresh while the
 -- usage is on, so when it is off, or no wezterm is open, nothing is fetched.
-local constants = require('wezconf.core.constants')
 local files = require('wezconf.core.files')
 local log = require('wezconf.core.log')
 local message = require('wezconf.status.message')

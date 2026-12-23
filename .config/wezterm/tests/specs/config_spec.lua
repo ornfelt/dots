@@ -24,7 +24,7 @@ local OWNERS = {
   ['io%.open'] = 'core/files.lua',
   ['target_triple'] = 'core/platform.lua',
   ['wezterm%.home_dir'] = 'none: paths.home()',
-  ['config_builder%('] = 'none: see init.lua',
+  ['config_builder%('] = 'core/platform.lua', -- to ask, not to build with: see init.lua
 }
 local GETENV = 'os%.getenv'
 local GETENV_OWNERS = { ['core/platform.lua'] = true, ['core/paths.lua'] = true }

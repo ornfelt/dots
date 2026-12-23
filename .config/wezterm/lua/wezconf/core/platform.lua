@@ -67,6 +67,17 @@ function M.is_this_host(host)
   return own_names[host:lower()] == true
 end
 
+--- Whether the build knows a config option. In the config itself an unknown one is ignored, but wezterm
+--- opens a window about it at every start; a config_builder refuses it.
+---@param name string
+---@param value any # one the option takes
+---@return boolean
+local function knows_option(name, value)
+  return (pcall(function()
+    wezterm.config_builder()[name] = value
+  end))
+end
+
 -- What only some builds can do, each asked for once
 ---@type table<string, fun(): boolean>
 local CAPABILITIES = {
@@ -79,6 +90,9 @@ local CAPABILITIES = {
   -- Newer than the whip: a fork from in between has the one without the other
   swap_whip_cursor = function()
     return wezterm.has_action('SwapWhipCursorSide')
+  end,
+  close_tab_button = function()
+    return knows_option('show_close_tab_button_in_tabs', false)
   end,
 }
 

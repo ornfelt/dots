@@ -6,6 +6,7 @@ local wezterm = require('wezterm')
 local files = require('wezconf.core.files')
 local map = require('wezconf.core.map')
 local message = require('wezconf.status.message')
+local nvim = require('wezconf.nvim')
 local paths = require('wezconf.core.paths')
 local tmux = require('wezconf.adapters.tmux')
 
@@ -114,9 +115,13 @@ local function split_at_cursor_dir(window, pane)
 end
 
 function M.setup()
-  map.key('Enter', mods.LEADER, act.SplitPane({ direction = 'Right', size = HALF }), { desc = 'New pane to the right' })
-  map.key('<', mods.LEADER, act.SplitPane({ direction = 'Down', size = HALF }), { desc = 'New pane below' })
-  map.key('d', mods.LEADER, split_at_cursor_dir, {
+  map.key('Enter', mods.LEADER, nvim.opens_pane(act.SplitPane({ direction = 'Right', size = HALF })), {
+    desc = 'New pane to the right',
+  })
+  map.key('<', mods.LEADER, nvim.opens_pane(act.SplitPane({ direction = 'Down', size = HALF })), {
+    desc = 'New pane below',
+  })
+  map.key('d', mods.LEADER, nvim.opens_pane(split_at_cursor_dir), {
     desc = "New pane to the right, in the dir of the path under nvim's cursor",
   })
 
@@ -150,7 +155,7 @@ function M.setup()
     map.key(zoom[1], zoom[2], act.TogglePaneZoomState, { desc = 'Zoom the pane, or back' })
   end
   for _, modifiers in ipairs({ mods.LEADER, mods.LEADER_CTRL }) do
-    map.key('q', modifiers, act.CloseCurrentPane({ confirm = false }), { desc = 'Close the pane' })
+    map.key('q', modifiers, nvim.closes_pane(act.CloseCurrentPane({ confirm = false })), { desc = 'Close the pane' })
   end
 end
 

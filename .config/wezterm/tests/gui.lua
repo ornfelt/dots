@@ -6,6 +6,7 @@ local wezterm = require('wezterm')
 -- As ../wezterm.lua does, which would look for lua/ in this dir
 local lua_dir = wezterm.config_dir .. '/../lua/'
 package.path = lua_dir .. '?.lua;' .. lua_dir .. '?/init.lua;' .. package.path
+require('wezconf.core.settings').definitions.nvim_pool_size.default = 2
 local config = require('wezconf').build()
 
 local clipboard = require('wezconf.adapters.clipboard')
@@ -13,6 +14,7 @@ local events = require('wezconf.core.events')
 local files = require('wezconf.core.files')
 local markers = require('wezconf.agents.markers')
 local message = require('wezconf.status.message')
+local nvim_servers = require('wezconf.nvim.servers')
 local paths = require('wezconf.core.paths')
 local process = require('wezconf.core.process')
 local worker = require('wezconf.worker')
@@ -23,6 +25,8 @@ local LEADER = 'ctrl+b'
 local TICK_MS = 200 -- wezterm's default is a second
 local TRIES = 15 -- ticks a probe has to come true: a split or a paste takes a moment
 local COPIED = 'echo pasted'
+local DIRS = { 'a b', 'c#1', '100%' } -- in the home dir: a tab in each is saved and restored
+local PROGRAM = 'sleep' -- runs in the first of them
 
 config.status_update_interval = TICK_MS
 config.default_prog = SHELL -- not the user's shell: nothing of theirs is read or written
@@ -65,14 +69,37 @@ local function shell(script)
   process.run_background({ 'sh', '-c', script })
 end
 
+--- The window's tabs as the restore should make them: 'dir:panes', a program's name, a mark at the active.
+---@param window table
+---@return string
+local function tabs_as_text(window)
+  local active = window:active_tab():tab_id()
+  local tabs = {}
+  for i, tab in ipairs(window:mux_window():tabs()) do
+    local first = tab:panes_with_info()[1].pane
+    local program = paths.basename(first:get_foreground_process_name() or '')
+    local dir = paths.basename(paths.from_uri(first:get_current_working_dir()) or '')
+    tabs[i] = ('%s:%d%s%s'):format(
+      dir,
+      #tab:panes(),
+      program == PROGRAM and ' ' .. program or '',
+      tab:tab_id() == active and ' *' or ''
+    )
+  end
+  return table.concat(tabs, ', ')
+end
+
 ---@class wezconf.Probe
 ---@field [1] string # what holds
----@field [2] fun(window: table, pane: table): boolean?
+---@field [2] fun(window: table, pane: table): boolean?, string? # and what it saw, for a failure
 ---@field keys string[]? # pressed a tick before, as xdotool names them
 ---@field before fun(window: table, pane: table)? # runs before the keys
 
----@type wezconf.Probe[]
-local PROBES = {
+-- Each part has a window of its own, at the same time as the others
+---@type table<string, wezconf.Probe[]>
+local PARTS = {}
+
+PARTS.keys = {
   {
     'a handler can wait for a program',
     function()
@@ -259,6 +286,91 @@ local PROBES = {
   },
 }
 
+PARTS.sessions = {
+  {
+    'LEADER+m saves the tabs',
+    function()
+      return files.exists(paths.state('sessions', 'wezterm_state_coding.json')), seen.saved
+    end,
+    before = function(window)
+      for i, name in ipairs(DIRS) do
+        local dir = paths.in_home(name)
+        process.make_dir(dir)
+        local tab, pane = window:mux_window():spawn_tab({ cwd = dir }) -- with args, wezterm ignores the cwd
+        if i == 1 then
+          pane:send_text(PROGRAM .. ' 1000\n')
+        elseif i == 2 then
+          pane:split({ direction = 'Right', cwd = dir })
+          seen.saved_active = tab
+        end
+      end
+      seen.saved_active:activate()
+      wezterm.sleep_ms(1000) -- the program is there
+      seen.saved = tabs_as_text(window)
+    end,
+    keys = { LEADER, 'm' },
+  },
+  {
+    'LEADER+. restores them in an empty window, and its first pane goes',
+    function(window)
+      seen.restored = tabs_as_text(window)
+      return seen.restored == seen.saved, ('%d tab before it, then %s'):format(seen.before_restore, seen.restored)
+    end,
+    before = function(window)
+      local spare = window:mux_window():spawn_tab({ args = SHELL })
+      local old = window:mux_window():tabs()
+      spare:activate()
+      for _, tab in ipairs(old) do
+        if tab:tab_id() ~= spare:tab_id() then
+          for _, pane in ipairs(tab:panes()) do
+            process.run({ 'kill', '-9', tostring(pane:get_foreground_process_info().pid) })
+            pane:send_text('exit\n')
+          end
+        end
+      end
+      for _ = 1, 30 do
+        wezterm.sleep_ms(100)
+        if #window:mux_window():tabs() == 1 then
+          break
+        end
+      end
+      seen.before_restore = #window:mux_window():tabs()
+    end,
+    keys = { LEADER, 'period' },
+  },
+  {
+    'the pool of nvim servers is there, and a client gets an answer',
+    function()
+      local pool = nvim_servers.list(true)
+      if #pool ~= 2 or not (pool[1].alive and pool[2].alive) then
+        return false
+      end
+      local address = nvim_servers.address(pool[1].name)
+      local ok, stdout = process.run({ 'nvim', '--server', address, '--remote-expr', '6*7' })
+      return ok and stdout:match('%d+') == '42'
+    end,
+  },
+  {
+    'LEADER+r reports them',
+    function()
+      local text = files.read(paths.in_home('wez_nvim_log.txt')) or ''
+      return text:find('result: pool: 2 free (min 2), 2 total', 1, true) ~= nil
+    end,
+    keys = { LEADER, 'r' },
+  },
+  {
+    'ended servers take their files with them',
+    function()
+      return #nvim_servers.list(false) == 0
+    end,
+    before = function()
+      nvim_servers.kill(nvim_servers.list(true), true)
+    end,
+    keys = {},
+  },
+}
+
+local PROBES = PARTS[os.getenv('WEZCONF_TEST_PART')]
 local lines, next_probe, pressed, busy, tries = {}, 1, false, false, 0
 
 --- One step of the probes: presses the keys of the next one, or looks at what became of them.
@@ -279,14 +391,18 @@ local function step(window, pane)
     end
     return
   end
-  local ok, result = pcall(probe[2], window, pane)
+  local ok, result, saw = pcall(probe[2], window, pane)
   tries = tries + 1
   if not (ok and result) and tries < TRIES then
     return
   end
   pressed, tries = false, 0
   next_probe = next_probe + 1
-  lines[#lines + 1] = (ok and result and 'ok ' or 'FAIL ') .. probe[1] .. (ok and '' or ': ' .. tostring(result))
+  if ok and result then
+    lines[#lines + 1] = 'ok ' .. probe[1]
+  else
+    lines[#lines + 1] = ('FAIL %s: %s'):format(probe[1], tostring(ok and saw or result))
+  end
   if next_probe > #PROBES then
     lines[#lines + 1] = 'done'
     files.write(assert(os.getenv('WEZCONF_TEST_OUT')), table.concat(lines, '\n') .. '\n')

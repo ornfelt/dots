@@ -20,8 +20,8 @@ function M.apply(config)
   config.tab_bar_at_bottom = true
   config.hide_tab_bar_if_only_one_tab = settings.get('hide_tab_bar_with_one_tab')
   config.show_new_tab_button_in_tab_bar = false
-  if platform.is_windows then
-    config.show_close_tab_button_in_tabs = false -- unknown to 20240203, which ignores it
+  if platform.is_windows and platform.has('close_tab_button') then
+    config.show_close_tab_button_in_tabs = false
   end
   config.switch_to_last_active_tab_when_closing_tab = true
   config.tab_max_width = settings.get('tab_max_width')

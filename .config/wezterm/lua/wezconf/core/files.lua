@@ -4,6 +4,8 @@ local wezterm = require('wezterm')
 
 local M = {}
 
+local NEW_SUFFIX = '.new' -- of the file replace() writes first
+
 ---@param path string
 ---@return string? text, string? err
 function M.read(path)
@@ -44,6 +46,25 @@ end
 ---@return boolean ok, string? err
 function M.write(path, text)
   return put(path, 'w', text)
+end
+
+--- Replaces a file's contents by way of a new file beside it: after a crash halfway the old contents are
+--- still there, never half of the new ones.
+---@param path string
+---@param text string
+---@return boolean ok, string? err
+function M.replace(path, text)
+  local new_path = path .. NEW_SUFFIX
+  local ok, err = M.write(new_path, text)
+  if not ok then
+    return false, err
+  end
+  local renamed, rename_err = os.rename(new_path, path)
+  if not renamed then
+    os.remove(path) -- Windows doesn't rename onto a file that is there
+    renamed, rename_err = os.rename(new_path, path)
+  end
+  return renamed == true, rename_err
 end
 
 ---@param path string

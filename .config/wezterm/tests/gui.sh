@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Runs this config in a real window of its own, on a screen nobody sees (Xvfb), with the probes of
 # gui.lua, which also press keys, then takes a screenshot. Scratch HOME, empty environment; only the wezterm it started is
-# stopped. The builds run at the same time, each on a screen of its own.
+# stopped. The builds and the parts of the probes run at the same time, each on a screen of its own.
 #
 # Usage examples:
 #   ./gui.sh                         every build present
@@ -19,7 +19,9 @@ usage() { sed -n '2,/^set -u/p' "$0" | sed '$d; s/^# \{0,1\}//'; }
 HERE=$(dirname "$(readlink -f "$0")")
 WAIT_SECONDS=60
 SCREEN=1200x800x24
-NO_WINDOW_MANAGER='window::os::x11::connection'
+# Xvfb has no window manager and no notification daemon, which wezterm reports as errors
+NOT_HERE='window::os::x11::connection|wezterm_toast_notification::dbus'
+PARTS=(keys sessions)
 BUILD_NAMES=(installed fork wecterm)
 declare -A BUILDS=(
     [installed]=/usr/bin/wezterm-gui
@@ -38,7 +40,7 @@ while [ $# -gt 0 ]; do
     esac
     shift
 done
-for tool in Xvfb import xdotool xclip git python3; do command -v "$tool" > /dev/null || die "$tool is not installed"; done
+for tool in Xvfb import xdotool xclip git python3 nvim; do command -v "$tool" > /dev/null || die "$tool is not installed"; done
 work=$(mktemp -d "${TMPDIR:-/tmp}/wezconf_gui.XXXXXX")
 trap 'wait; rm -rf "$work"' EXIT
 [ -z "$out" ] || mkdir -p "$out"
@@ -50,11 +52,20 @@ wait_for() { # <command...>: until it succeeds, at most WAIT_SECONDS
 finished() { # <results> <log>: the probes ran, or the config failed
     grep -qs '^done$' "$1" || grep -qs 'stack traceback' "$2"
 }
+end_servers() { # <home>: the nvim servers of a run whose probes didn't get to it
+    local pid_file pid
+    for pid_file in "$1"/.wezterm/nvim-servers/*.pid; do
+        [ -s "$pid_file" ] || continue
+        pid=$(< "$pid_file")
+        # only one that listens in this home
+        tr '\0' ' ' 2> /dev/null < "/proc/$pid/cmdline" | grep -qF -- "--listen $1/" && kill "$pid"
+    done
+}
 
-run_build() ( # <build>, in a subshell: its own traps and exit code
-    failed=0 gui_pid= screen_pid=
-    home=$work/$1 results=$work/$1.results
-    trap 'kill $gui_pid $screen_pid 2>/dev/null; wait' EXIT
+run_part() ( # <build> <part>, in a subshell: its own traps and exit code
+    failed=0 gui_pid= screen_pid= name=$1-$2
+    home=$work/$name results=$work/$name.results
+    trap 'kill $gui_pid $screen_pid 2>/dev/null; end_servers "$home"; wait' EXIT
     mkdir -p "$home/run" "$home/.wezterm/claude-status" "$home/notes/scripts/bg" && chmod 700 "$home/run"
     git init -q -b main "$home" # the panes' dir: a branch with changes
     # Stands in for the background worker: one answer, dated ahead so it counts for the whole test
@@ -69,32 +80,34 @@ run_build() ( # <build>, in a subshell: its own traps and exit code
 	with open(os.path.expanduser('~/.wezterm/bg-status.json'), 'w') as handle:
 	    json.dump(state, handle)
 	END
-    cmd=(env -i "PATH=$PATH" "HOME=$home" "XDG_RUNTIME_DIR=$home/run" LANG=C.UTF-8 LIBGL_ALWAYS_SOFTWARE=1
-        WEZ_NVIM_SERVERS=0 WEZ_BG_TASKS=1 "my_notes_path=$home/notes" "WEZCONF_TEST_OUT=$results")
+    # -C: a program that writes in its current dir must not do so in the config's, which reloads every window
+    cmd=(env -i -C "$home" "PATH=$PATH" "HOME=$home" "XDG_RUNTIME_DIR=$home/run" LANG=C.UTF-8 LIBGL_ALWAYS_SOFTWARE=1
+        WEZ_NVIM_SERVERS=1 WEZ_BG_TASKS=1 "my_notes_path=$home/notes" "WEZCONF_TEST_OUT=$results" "WEZCONF_TEST_PART=$2")
     gui=("${BUILDS[$1]}" --config-file "$HERE/gui.lua" start --always-new-process)
     if [ -n "$show_cmd" ]; then printf '%q ' "${cmd[@]}" 'DISPLAY=:<n>' "${gui[@]}"; echo; exit; fi
 
     Xvfb -displayfd 3 -screen 0 "$SCREEN" 3> "$home/display" 2> /dev/null & screen_pid=$!
-    wait_for test -s "$home/display" || { bad "$1: no Xvfb"; exit 1; }
+    wait_for test -s "$home/display" || { bad "$name: no Xvfb"; exit 1; }
     display=:$(cat "$home/display")
     "${cmd[@]}" "DISPLAY=$display" "${gui[@]}" > "$home/log" 2>&1 & gui_pid=$!
     wait_for finished "$results" "$home/log"
-    if ! grep -qs '^done$' "$results"; then bad "$1: the probes didn't finish"; tail -20 "$home/log"; exit 1; fi
+    if ! grep -qs '^done$' "$results"; then bad "$name: the probes didn't finish"; tail -20 "$home/log"; exit 1; fi
     sleep 1 # the last message is drawn
-    DISPLAY=$display import -window root "${out:-$work}/$1.png" 2> /dev/null
-    while read -r line; do bad "$1: $line"; done < <(grep '^FAIL' "$results")
-    # Xvfb has no window manager, which wezterm reports as an error
-    if grep ERROR "$home/log" | grep -qv "$NO_WINDOW_MANAGER"; then
-        bad "$1: errors in the log"; grep -A3 ERROR "$home/log" | grep -v "$NO_WINDOW_MANAGER" | head -20
+    DISPLAY=$display import -window root "${out:-$work}/$name.png" 2> /dev/null
+    while read -r line; do bad "$name: $line"; done < <(grep '^FAIL' "$results")
+    if grep ERROR "$home/log" | grep -qvE "$NOT_HERE"; then
+        bad "$name: errors in the log"; grep -A3 ERROR "$home/log" | grep -vE "$NOT_HERE" | head -20
     fi
-    ok "$1: $(grep -c '^ok ' "$results") probes passed${out:+, $out/$1.png}"
+    ok "$name: $(grep -c '^ok ' "$results") probes passed${out:+, $out/$name.png}"
     exit "$failed"
 )
 
 for build in "${BUILD_NAMES[@]}"; do
     [ -z "$only_build" ] || [ "$only_build" = "$build" ] || continue
-    if [ -x "${BUILDS[$build]}" ]; then run_build "$build" > "$work/$build.out" 2>&1 & pids+=($!)
-    else warn "$build: not built (${BUILDS[$build]})"; fi
+    [ -x "${BUILDS[$build]}" ] || { warn "$build: not built (${BUILDS[$build]})"; continue; }
+    for part in "${PARTS[@]}"; do
+        run_part "$build" "$part" > "$work/$build-$part.out" 2>&1 & pids+=($!)
+    done
 done
 for pid in "${pids[@]}"; do wait "$pid" || failed=1; done
 cat "$work"/*.out

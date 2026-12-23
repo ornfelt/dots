@@ -14,11 +14,11 @@
 -- Files, because a hook has no way to reach its pane's terminal: no /dev/tty on Windows, and
 -- "wezterm cli" can't set a user variable in every build.
 local wezterm = require('wezterm')
-local agents = require('wezconf.agents')
 local constants = require('wezconf.core.constants')
 local files = require('wezconf.core.files')
 local messages = require('wezconf.agents.messages')
 local paths = require('wezconf.core.paths')
+local process = require('wezconf.core.process')
 local settings = require('wezconf.core.settings')
 local text = require('wezconf.core.text')
 
@@ -45,7 +45,7 @@ local DEMO = { label = 'demo', error = 'rate_limit' }
 ---@field tab string?
 ---@field agent string?
 
-local own_instance = tostring(wezterm.procinfo.pid())
+local own_instance = tostring(process.own_pid())
 local markers = {} ---@type table<string, wezconf.Marker> # by file name
 
 -- The markers seen by the last scan, as text: this survives a reload, `markers` doesn't, and what was
@@ -69,16 +69,11 @@ local function read_fields(path)
   return fields
 end
 
---- Whether the wezterm of a marker still runs; yes when the hook couldn't tell which one it is. A marker
---- outlives its wezterm, and the pid gets a new owner.
+--- Whether the wezterm of a marker still runs; yes when the hook couldn't tell which one it is.
 ---@param instance string
 ---@return boolean
 local function is_running(instance)
-  if instance == UNKNOWN_INSTANCE then
-    return true
-  end
-  local info = wezterm.procinfo.get_info_for_pid(tonumber(instance))
-  return info ~= nil and agents.is_terminal(info.name)
+  return instance == UNKNOWN_INSTANCE or process.wezterm_runs(math.tointeger(tonumber(instance)))
 end
 
 ---@param name string

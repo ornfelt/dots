@@ -1,5 +1,6 @@
 -- tmux in a pane: keys that both have go to tmux, which has its own panes, windows and copies. Its
 -- side of them is in ~/.tmux.conf. Another multiplexer would be a module with the same functions.
+local wezterm = require('wezterm')
 local log = require('wezconf.core.log')
 local map = require('wezconf.core.map')
 local platform = require('wezconf.core.platform')
@@ -7,7 +8,10 @@ local process = require('wezconf.core.process')
 
 local M = {}
 
+local act = wezterm.action
+
 local NAME = 'tmux'
+local PREFIX = { key = 'a', mods = map.mods.CTRL } -- tmux's prefix in ~/.tmux.conf
 local PANE_DIR = '#{pane_current_path}'
 
 --- Whether tmux is what runs in the pane.
@@ -35,6 +39,15 @@ function M.key_or(key, mods, fn)
       fn(window, pane)
     end
   end
+end
+
+--- Presses tmux's prefix and a key.
+---@param window table
+---@param pane table
+---@param key string
+function M.press(window, pane, key)
+  map.send(window, pane, PREFIX.key, PREFIX.mods)
+  window:perform_action(act.SendString(key), pane)
 end
 
 --- Goes to tmux's next (1) or previous (-1) window.

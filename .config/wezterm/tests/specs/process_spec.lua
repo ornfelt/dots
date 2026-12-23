@@ -68,6 +68,26 @@ return {
     end,
   },
   {
+    "a wezterm by its process's name: every build, its mux server too, but not the pid's next owner",
+    function(t)
+      local process = t.load('core.process')
+      local pid = 700
+      for name, expected in pairs({
+        ['wezterm-gui'] = true,
+        ['wecterm-gui'] = true,
+        ['WezTerm-Gui.exe'] = true,
+        ['wezterm-mux-ser'] = true, -- Linux cuts a name to 15 characters
+        ['firefox'] = false,
+        [''] = false,
+      }) do
+        t.shims.parents[pid] = { name = name }
+        t.eq(process.wezterm_runs(pid), expected, name)
+      end
+      t.shims.parents[pid] = nil
+      t.eq({ process.wezterm_runs(pid), process.wezterm_runs(nil) }, { false, false })
+    end,
+  },
+  {
     'debug messages are written only with the setting on',
     function(t)
       local log = t.load('core.log')

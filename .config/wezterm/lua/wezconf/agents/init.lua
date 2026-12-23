@@ -1,7 +1,7 @@
 -- The coding agents that may run in a pane, each a module here with what is special about it:
 -- names, its processes, how it scrolls. A new agent is a new module in AGENTS. markers.lua and
 -- messages.lua show which ones have finished.
-local wezterm = require('wezterm')
+local process = require('wezconf.core.process')
 
 local M = {}
 
@@ -18,7 +18,6 @@ local DEFAULT_AGENT = 'claude'
 -- On Windows the foreground process is the youngest one in the pane, often a child of the agent (an
 -- MCP server, a tool's shell), so its parents are searched too, up to the terminal
 local MAX_PARENTS = 8
-local TERMINALS = { 'wezterm-gui', 'wecterm-gui' }
 
 local by_name = {} ---@type table<string, wezconf.Agent>
 local by_process = {} ---@type table<string, wezconf.Agent>
@@ -37,7 +36,7 @@ local function find_below(info)
   if not info then
     return nil
   end
-  local agent = by_process[(info.name or ''):lower()]
+  local agent = by_process[(info.name or ''):lower()] ---@type wezconf.Agent?
   if agent then
     return agent
   end
@@ -56,18 +55,6 @@ function M.named(name)
   return by_name[name or DEFAULT_AGENT] or by_name[DEFAULT_AGENT]
 end
 
---- Whether a process name is a wezterm window's (any build).
----@param name string
----@return boolean
-function M.is_terminal(name)
-  for _, terminal in ipairs(TERMINALS) do
-    if name:lower():find(terminal, 1, true) then
-      return true
-    end
-  end
-  return false
-end
-
 --- The agent that runs in a pane, nil without one.
 ---@param pane table
 ---@return wezconf.Agent?
@@ -78,12 +65,12 @@ function M.in_pane(pane)
     if agent or not info or (info.ppid or 0) == 0 then
       break
     end
-    info = wezterm.procinfo.get_info_for_pid(info.ppid)
-    local name = (info and info.name or ''):lower()
-    if M.is_terminal(name) then
+    info = process.info(info.ppid)
+    local name = info and info.name or ''
+    if process.is_wezterm(name) then
       break
     end
-    agent = by_process[name]
+    agent = by_process[name:lower()]
   end
   return agent
 end
