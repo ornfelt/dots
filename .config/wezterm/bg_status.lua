@@ -80,9 +80,15 @@ M.pc_remote_warnings = true
 -- Hard-coded switch: how the status line shows what the worker found.
 --   false  only a warning text, and only while the nvim servers are out of
 --          date; nothing about the keyboard is ever shown (default)
---   true   two permanently visible icons, colored by state: one for the nvim
---          servers, one for the keyboard
+--   true   two icons, colored by state: one for the nvim servers, one for the
+--          keyboard (hidden while green, see M.hide_ok_icons)
 M.use_icons = true
+
+-- Hard-coded switch: leave out the vim / keyboard icon while its state is
+-- green (M.colors.ok), so an icon only shows up when there is something to
+-- see. The other colors are always drawn, the keyboard's blue included. Set it
+-- to false to keep the green icons on the status line as well.
+M.hide_ok_icons = true
 
 -- Text drawn in warning color in the default (non icon) mode
 M.warning_text = 'nvim servers out of date'
@@ -404,7 +410,7 @@ end
 --- Icon, color and optional count for the nvim servers, or nil for no icon.
 -- blue   a lua file in the dotfiles copy is newer than a running server
 -- orange the servers predate the live config
--- green  in sync
+-- green  in sync (no icon with M.hide_ok_icons)
 -- Nothing is drawn while no server is running: with the headless servers
 -- switched off there is nothing that could be out of sync, and an icon for it
 -- would just be noise. (Return M.icons.nvim, M.colors.dim here instead to get
@@ -421,12 +427,15 @@ local function nvim_icon(nvim)
   if nvim.out_of_date then
     return M.icons.nvim, M.colors.warn, icon_counts(nvim)
   end
+  if M.hide_ok_icons then
+    return nil
+  end
   return M.icons.nvim, M.colors.ok
 end
 
 --- Icon and color for the keyboard.
 -- blue   the keychron is plugged in and does the remapping itself
--- green  no keychron, ahk is doing it instead
+-- green  no keychron, ahk is doing it instead (no icon with M.hide_ok_icons)
 -- orange neither or both, i.e. caps lock is unmapped or mapped twice; that
 --        normally lasts for a single tick while the worker catches up
 local function keyboard_icon(keyboard)
@@ -438,6 +447,9 @@ local function keyboard_icon(keyboard)
     return M.icons.keyboard, M.colors.info
   end
   if not keyboard.keychron and ahk_running then
+    if M.hide_ok_icons then
+      return nil
+    end
     return M.icons.keyboard, M.colors.ok
   end
   return M.icons.keyboard, M.colors.warn
