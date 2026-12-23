@@ -11,6 +11,7 @@ local PICKER_SETTING = 'SelectedFilePicker'
 local COMMANDS_SETTING = 'UseFilePickerForCommands'
 local WAIT_MS = 3000
 local TYPE_WAIT_MS = 300
+local POLL_MS = 20
 local LSP_WAIT_MS = 20000
 
 ---Runs fn with a setting changed, then restores it.
@@ -36,6 +37,23 @@ local function wait_prompt()
     return vim.bo.filetype == 'TelescopePrompt' and require('telescope.actions.state').get_selected_entry() ~= nil
   end)
   t.eq('TelescopePrompt', vim.bo.filetype, 'telescope prompt open')
+end
+
+---Types text into telescope's prompt and waits for the entry it leaves on top. The list comes from a
+---timer and a job, later than TYPE_WAIT_MS on a busy PC.
+---@param text string
+---@param top? string the entry's text or file name; nil: no entry matches
+local function type_for(text, top)
+  feed(text)
+  local entry
+  vim.wait(WAIT_MS, function()
+    entry = require('telescope.actions.state').get_selected_entry()
+    if top == nil or entry == nil then
+      return top == entry
+    end
+    return entry.ordinal == top or (type(entry.value) == 'table' and entry.value.text == top)
+  end, POLL_MS)
+  t.eq(top == nil, entry == nil, ('the entry after typing %s: %s'):format(text, vim.inspect(entry and entry.ordinal)))
 end
 
 ---Closes the telescope picker a test left open.
@@ -127,7 +145,7 @@ t.describe('telescope adapter', function()
       end,
     })
     wait_prompt()
-    feed('bet')
+    type_for('bet', 'beta')
     feed('<CR>')
     vim.wait(WAIT_MS, function()
       return got ~= nil
@@ -144,7 +162,7 @@ t.describe('telescope adapter', function()
       end,
     })
     wait_prompt()
-    feed('zzzz')
+    type_for('zzzz', nil)
     feed('<CR>')
     vim.wait(TYPE_WAIT_MS)
     t.eq(false, called)
@@ -184,7 +202,7 @@ t.describe('telescope adapter', function()
       end,
     })
     wait_prompt()
-    feed('two')
+    type_for('two', 'two')
     feed('<C-t>')
     vim.wait(WAIT_MS, function()
       return tab ~= nil
@@ -258,7 +276,7 @@ t.describe('files() with on_choice (<leader>di)', function()
       end,
     })
     wait_prompt()
-    feed('01')
+    type_for('01', '01.txt')
     feed('<CR>')
     vim.wait(WAIT_MS, function()
       return got ~= nil

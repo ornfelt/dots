@@ -102,6 +102,53 @@ t.describe('a server its plugin enables (N61)', function()
   end)
 end)
 
+t.describe('a clean stop', function()
+  t.it('is no warning, whatever the exit code (N75: tsc ends with 1)', function()
+    local name = 'spec_exit_1'
+    vim.lsp.config(name, {
+      cmd = function(dispatchers)
+        return {
+          request = function(method, _, callback)
+            callback(nil, method == 'initialize' and { capabilities = {} } or nil)
+            return true, 1
+          end,
+          notify = function(method)
+            if method == 'exit' then
+              dispatchers.on_exit(1, 0)
+            end
+            return true
+          end,
+          is_closing = function()
+            return false
+          end,
+          terminate = function() end,
+        }
+      end,
+    })
+    lsp.manage_stop(name)
+    local seen = t.notifications(function()
+      local id = assert(vim.lsp.start(vim.lsp.config[name], { attach = false }))
+      vim.wait(PROCESS_WAIT_MS, function()
+        return vim.lsp.get_client_by_id(id).initialized
+      end, 20)
+      vim.lsp.get_client_by_id(id):stop()
+      t.truthy(vim.wait(PROCESS_WAIT_MS, function()
+        return vim.lsp.get_client_by_id(id) == nil
+      end, 20), 'has ended')
+    end)
+    t.eq({}, seen)
+  end)
+  t.it('is taken over on every OS for the servers that end with an error', function()
+    local names = {}
+    for _, s in ipairs(servers.list) do
+      if s.exits_with_error then
+        table.insert(names, s.name)
+      end
+    end
+    t.eq({ 'jdtls', 'tsc' }, names)
+  end)
+end)
+
 t.describe('a forced stop (N66)', function()
   if not platform.is_windows then
     t.skip('the process tree', 'Windows only')
@@ -111,7 +158,7 @@ t.describe('a forced stop (N66)', function()
     local name = 'spec_launcher'
     -- cmd starts another cmd, which waits: neither answers nor ends by itself
     vim.lsp.config(name, { cmd = { 'cmd.exe', '/d', '/c', 'cmd.exe /d /c ping -n 60 127.0.0.1 >nul' } })
-    lsp.stop_whole_tree(name)
+    lsp.manage_stop(name)
     local before = platform.descendants(vim.uv.os_getpid())
     local id = assert(vim.lsp.start(vim.lsp.config[name], { attach = false }))
     local tree = {}
@@ -164,7 +211,7 @@ t.describe('a forced stop (N66)', function()
     ---The exit warnings of a server run as cmd, stopped by force or left to end.
     local function warnings(name, cmd, stop)
       vim.lsp.config(name, { cmd = cmd })
-      lsp.stop_whole_tree(name)
+      lsp.manage_stop(name)
       local msgs, notify = {}, vim.notify
       vim.notify = function(msg) ---@diagnostic disable-line: duplicate-set-field
         table.insert(msgs, msg:match('^Client .- quit with exit code %d+'))
@@ -182,41 +229,6 @@ t.describe('a forced stop (N66)', function()
     end
     t.eq({}, warnings('spec_stopped', { 'powershell.exe', '-NoProfile', '-Command', 'Start-Sleep 60' }, true))
     t.eq({ 'Client spec_crashed quit with exit code 3' }, warnings('spec_crashed', { 'cmd.exe', '/d', '/c', 'exit 3' }, false))
-  end)
-  t.it('nor is a clean stop, whatever the exit code (N75: tsc ends with 1)', function()
-    local name = 'spec_exit_1'
-    vim.lsp.config(name, {
-      cmd = function(dispatchers)
-        return {
-          request = function(method, _, callback)
-            callback(nil, method == 'initialize' and { capabilities = {} } or nil)
-            return true, 1
-          end,
-          notify = function(method)
-            if method == 'exit' then
-              dispatchers.on_exit(1, 0)
-            end
-            return true
-          end,
-          is_closing = function()
-            return false
-          end,
-          terminate = function() end,
-        }
-      end,
-    })
-    lsp.stop_whole_tree(name)
-    local seen = t.notifications(function()
-      local id = assert(vim.lsp.start(vim.lsp.config[name], { attach = false }))
-      vim.wait(PROCESS_WAIT_MS, function()
-        return vim.lsp.get_client_by_id(id).initialized
-      end, 20)
-      vim.lsp.get_client_by_id(id):stop()
-      t.truthy(vim.wait(PROCESS_WAIT_MS, function()
-        return vim.lsp.get_client_by_id(id) == nil
-      end, 20), 'has ended')
-    end)
-    t.eq({}, seen)
   end)
   t.it('is set up for every enabled server (N71)', function()
     for _, s in ipairs(lsp.servers()) do

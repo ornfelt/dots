@@ -32,6 +32,8 @@ local M = {}
 ---@field skip_paths? string[] buffers whose path holds one of these (any case) get no client
 ---@field enabled_by? string the plugin/ file that enables the server itself; nvim sources it after the
 ---config, so a row that is not READY is disabled again after it
+---@field exits_with_error? boolean ends with an error code even when asked to end: not reported (tsc
+---always does; jdtls when it takes longer than its exit_timeout and is stopped by force)
 ---@field check? nvconf.ServerCheck
 
 local DOTNET_TOOLS = '~/.dotnet/tools'
@@ -252,8 +254,8 @@ M.list = {
     check = { dir = 'cs', file = 'Program.cs', symbol = 'Greet', timeout_ms = SLOW_MS },
   },
   -- scoop's jdtls.exe runs python, which runs java
-  { name = 'jdtls', exe = 'jdtls', check = { dir = 'java', file = 'src/main/java/demo/Main.java', symbol = 'greet', timeout_ms = SLOW_MS } },
-  { name = 'tsc', exe = M.find_tsc, check = { dir = 'ts', file = 'main.ts', symbol = 'greet' } },
+  { name = 'jdtls', exe = 'jdtls', exits_with_error = true, check = { dir = 'java', file = 'src/main/java/demo/Main.java', symbol = 'greet', timeout_ms = SLOW_MS } },
+  { name = 'tsc', exe = M.find_tsc, exits_with_error = true, check = { dir = 'ts', file = 'main.ts', symbol = 'greet' } },
   {
     name = 'ts_ls',
     exe = 'typescript-language-server',

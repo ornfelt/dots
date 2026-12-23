@@ -53,7 +53,7 @@ end
 
 ---Types `typed` after `A` on a new line below WORDS, then each key of `keys` one step apart (a
 ---timer each, as insert mode waits for input), noting the line and the menu after each, then
----<Esc>. Returns the notes.
+---<Esc> once all are noted. Returns the notes.
 ---@param typed string
 ---@param keys string[]
 ---@param here? boolean in the current buffer (one with a server) instead of a new one
@@ -65,6 +65,13 @@ local function session(typed, keys, here)
   vim.api.nvim_buf_set_lines(0, 0, -1, false, { WORDS, '' })
   vim.api.nvim_win_set_cursor(0, { 2, 0 })
   local notes = {}
+  local left = false
+  local function leave()
+    if not left then
+      left = true
+      vim.api.nvim_feedkeys(vim.keycode('<Esc>'), 'n', false)
+    end
+  end
   for i, key in ipairs(keys) do
     vim.defer_fn(function()
       vim.api.nvim_feedkeys(vim.keycode(key), 'm', false)
@@ -73,12 +80,13 @@ local function session(typed, keys, here)
           return key ~= '<C-Space>' or menu_visible()
         end, 50)
         notes[i] = { line = vim.api.nvim_get_current_line(), menu = menu_visible(), items = items() }
+        if vim.tbl_count(notes) == #keys then
+          leave()
+        end
       end, STEP_MS / 2)
     end, i * STEP_MS)
   end
-  vim.defer_fn(function()
-    vim.api.nvim_feedkeys(vim.keycode('<Esc>'), 'n', false)
-  end, (#keys + 1) * STEP_MS + MENU_TIMEOUT_MS)
+  vim.defer_fn(leave, (#keys + 1) * STEP_MS + MENU_TIMEOUT_MS) -- should a key's note fail
   vim.api.nvim_feedkeys('A' .. typed, 'nx!', false)
   return notes
 end

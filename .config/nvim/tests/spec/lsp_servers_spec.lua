@@ -35,6 +35,7 @@ vim.fn.writefile({ ok and vim.json.encode(procs) or 'not attached' }, out)
 vim.cmd('qa!')
 ]]
 local ONLY = vim.env.NVCONF_LSP_SERVERS
+local EXIT_WARNING = 'quit with exit code' -- nvim's words for a server that ends with an error
 
 ---@param name string
 ---@return boolean
@@ -190,8 +191,19 @@ local function check(s)
   if client then
     -- asked first: a killed roslyn may leave its BuildHost process running
     -- (rpc.is_closing() turns true once the process has exited)
-    client:stop()
-    if not vim.wait(GONE_WAIT_MS, client.rpc.is_closing, POLL_MS) then
+    local stopped
+    local said = t.notifications(function()
+      client:stop()
+      stopped = vim.wait(GONE_WAIT_MS, client.rpc.is_closing, POLL_MS)
+      vim.wait(POLL_MS) -- its exit is reported on the main loop
+    end)
+    if stopped then
+      t.it('ends without a warning when asked to (N75)', function()
+        t.eq({}, vim.tbl_filter(function(n)
+          return tostring(n[1]):find(EXIT_WARNING, 1, true) ~= nil
+        end, said))
+      end)
+    else
       client:stop(true)
       vim.wait(GONE_WAIT_MS, client.rpc.is_closing, POLL_MS)
     end
