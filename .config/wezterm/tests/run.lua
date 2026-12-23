@@ -14,12 +14,22 @@ package.path = wezterm.config_dir .. '/?.lua;' .. package.path
 
 local SPECS = {
   'platform',
+  'text',
   'paths',
   'settings',
   'process',
   'events',
   'map',
+  'export',
   'message',
+  'adapters',
+  'agents',
+  'panes',
+  'tabs',
+  'search',
+  'scrollback',
+  'repo',
+  'tools',
   'config',
 }
 

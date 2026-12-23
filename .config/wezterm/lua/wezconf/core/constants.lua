@@ -13,12 +13,15 @@ M.colors = {
   blue = '#458588',
   blue_bright = '#83a598',
   orange_bright = '#fe8019',
+  purple_bright = '#d3869b',
   purple_deep = '#7e56c2', -- the wezterm website's
 }
 
 -- Environment variables read by more than one module or set by the tests
 M.env = {
   STATE_DIR = 'WEZCONF_STATE_DIR', -- replaces ~/.wezterm (the tests)
+  EXPORT = 'WEZCONF_EXPORT', -- a file to write the list of keys to (core/export.lua)
+  NOTES_DIR = 'my_notes_path', -- the my_notes repo
 }
 
 M.events = {

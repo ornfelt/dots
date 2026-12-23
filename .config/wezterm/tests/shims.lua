@@ -21,6 +21,7 @@ M.calls = {} -- every recorded call since the last take()
 M.handlers = {} -- event name -> list of functions, in wezterm.on order
 M.callbacks = {} -- 'callback-<n>' -> function given to wezterm.action_callback
 M.now = FAKE_NOW
+M.on_sleep = nil ---@type fun()? what happens elsewhere while a handler sleeps
 M.parents = {} -- pid -> process info, for wezterm.procinfo.get_info_for_pid
 M.PID = 4242 -- what wezterm.procinfo.pid() returns
 M.HOSTNAME = 'host' -- wezterm.hostname(), and this PC in the tests' file:// URIs
@@ -165,6 +166,9 @@ function M.install(opts)
   end
   wezterm.sleep_ms = function(ms)
     M.record('sleep_ms', ms)
+    if M.on_sleep then
+      M.on_sleep()
+    end
   end
   for _, level in ipairs({ 'info', 'warn', 'error' }) do
     wezterm['log_' .. level] = function(...)

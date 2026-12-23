@@ -3,6 +3,7 @@
 --   local map, mods = require('wezconf.core.map'), require('wezconf.core.map').mods
 --   map.key('q', mods.LEADER, act.CloseCurrentPane({ confirm = false }), { desc = 'Close the pane' })
 --   map.key('v', mods.LEADER_SHIFT, function(window, pane) ... end, { desc = 'Show the version' })
+--   map.key(' ', mods.ALT_SHIFT, act.QuickSelect, { desc = 'Quick select', when = { os = 'windows' } })
 --   map.mouse({ Up = { streak = 1, button = 'Left' } }, mods.CTRL, act.OpenLinkAtMouseCursor, { desc = '...' })
 --
 -- An action is wezterm's, or a function, which becomes a callback. A key bound twice is logged: of
@@ -66,6 +67,23 @@ local function normalize(key, mods)
   return key, mods
 end
 
+--- Sends a key to the program in the pane, as if it was pressed there.
+---@param window table
+---@param pane table
+---@param key string
+---@param mods integer
+function M.send(window, pane, key, mods)
+  window:perform_action(wezterm.action.SendKey({ key = key, mods = mods ~= 0 and M.mods_text(mods) or nil }), pane)
+end
+
+--- An action from a function, for wezterm's actions that take one: PromptInputLine, QuickSelectArgs.
+---@param name string # for the log, when it fails
+---@param fn function
+---@return any
+function M.callback(name, fn)
+  return wezterm.action_callback(events.guard(name, fn))
+end
+
 ---@class wezconf.MapOptions
 ---@field desc string # what it does, for the lists of keys
 ---@field when wezconf.Gate? # not bound where this doesn't hold
@@ -76,7 +94,7 @@ end
 ---@return any
 local function to_action(action, name)
   if type(action) == 'function' then
-    return wezterm.action_callback(events.guard(name, action))
+    return M.callback(name, action)
   end
   return action
 end
@@ -125,6 +143,7 @@ function M.mouse(event, mods, action, opts)
   ---@cast details -nil
   local name = ('%s+%s %s x%d'):format(M.mods_text(mods), edge, details.button, details.streak)
   local entry = { kind = 'mouse', name = name, mods = mods }
+  entry.click = { edge = edge, button = details.button, streak = details.streak }
   entry.desc, entry.when, entry.category = opts.desc, opts.when, opts.category
   check_conflict(registry.add(entry, 2))
   if gate.allows(opts.when) then

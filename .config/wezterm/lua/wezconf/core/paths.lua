@@ -80,6 +80,14 @@ function M.state(...)
   return M.join(state_dir, ...)
 end
 
+--- A file in the my_notes repo; nil on a PC without it.
+---@param ... string
+---@return string?
+function M.in_notes(...)
+  local notes_dir = M.env(constants.env.NOTES_DIR)
+  return notes_dir and M.join(notes_dir, ...)
+end
+
 --- The path of a pane's cwd: a file:// URI, as text or as wezterm's Url object, or nil when
 --- wezterm does not know the cwd.
 ---

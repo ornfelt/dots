@@ -9,6 +9,8 @@ local M = {}
 
 M.is_windows = wezterm.target_triple:find('windows', 1, true) ~= nil
 M.is_linux = not M.is_windows
+---@type wezconf.Os[]
+M.OS_NAMES = { 'linux', 'windows' }
 ---@type wezconf.Os
 M.os = M.is_windows and 'windows' or 'linux'
 
@@ -67,6 +69,13 @@ end
 local CAPABILITIES = {
   smear_cursor = function()
     return wezterm.has_smear_cursor == true
+  end,
+  whip_cursor = function()
+    return wezterm.has_whip_cursor == true
+  end,
+  -- Newer than the whip: a fork from in between has the one without the other
+  swap_whip_cursor = function()
+    return wezterm.has_action('SwapWhipCursorSide')
   end,
 }
 

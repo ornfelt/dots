@@ -1,9 +1,13 @@
 -- The only place programs are started from. Arguments are lists, no shell is involved.
 local wezterm = require('wezterm')
+local files = require('wezconf.core.files')
 local log = require('wezconf.core.log')
 local paths = require('wezconf.core.paths')
+local platform = require('wezconf.core.platform')
 
 local M = {}
+
+local PATH_DIR = platform.is_windows and '[^;]+' or '[^:]+' -- one entry of PATH
 
 --- Runs a program and waits for it. It blocks the window meanwhile, so nothing slow belongs here.
 --- Never raises: a program that isn't installed is ok = false with the reason in stderr. Works in
@@ -24,6 +28,18 @@ end
 function M.run_background(args)
   local started, err = pcall(wezterm.background_child_process, args)
   return started, not started and tostring(err) or nil
+end
+
+--- The full path of a program on PATH, nil when it isn't there. On Windows with its extension.
+---@param name string
+---@return string?
+function M.on_path(name)
+  for dir in (paths.env('PATH') or ''):gmatch(PATH_DIR) do
+    local candidate = paths.join(dir, name)
+    if files.exists(candidate) then
+      return candidate
+    end
+  end
 end
 
 --- What git prints in a dir, without the newline at the end; nil and git's error when it failed or

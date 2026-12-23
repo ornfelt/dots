@@ -78,7 +78,6 @@ cp -r "$fixtures/clean" "$fixtures/dirty" && echo change >> "$fixtures/dirty/two
 commit=$(git -C "$fixtures/clean" rev-parse --short=8 HEAD~1)
 mkdir -p "$fixtures/notes/scripts/bg" "$fixtures/home/.wezterm/claude-status"
 echo '# not run' > "$fixtures/notes/scripts/bg/wez_bg_tasks.py"
-echo '/srv/new dir' > "$fixtures/home/new_wez_dir.txt"
 mkdir "$fixtures/bin" && touch "$fixtures/bin/firefox-esr" # what os.getenv('PATH') finds
 printf 'remember\n  the milk\n' > "$fixtures/notes/status_msg.txt"
 session='{"name":"coding","saved_at":"2026-01-01 12:00","tabs":[
@@ -129,7 +128,7 @@ run_dump() { # <build> <variant> <mode> <result file>
     [ -s "$4" ] || { warn "$1 $2: no result"; grep -m1 -A12 ERROR "$home/../log"; return 1; } >&2
     [ "$3" = dump ] || return 0
     { echo; echo "== files written"
-      (cd "$home" && find . -type f ! -name bg-status.json ! -name pc-remote-status.json | LC_ALL=C sort | while read -r file; do
+      (cd "$home" && find . -type f ! -name bg-status.json ! -name pc-remote-status.json ! -name new_wez_dir.txt ! -name wezterm_keybinds.txt | LC_ALL=C sort | while read -r file; do
           cmp -s "$file" "$fixtures/home/$file" && continue
           echo "$file: $(tr '\n' '~' < "$file")"
       done); } >> "$4"

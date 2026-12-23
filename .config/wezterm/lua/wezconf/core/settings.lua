@@ -94,6 +94,11 @@ M.definitions = {
     default = true,
     desc = 'Show messages on the status line; off: always as desktop notifications',
   },
+  keymap_export = {
+    type = 'boolean',
+    default = true,
+    desc = 'Keep ~/.wezterm/wezterm_keybinds.txt, the list of keys, up to date',
+  },
   nvim_servers = {
     type = 'boolean',
     default = true,
@@ -193,6 +198,19 @@ end
 ---@return any
 function M.get(name)
   return entry(name).value
+end
+
+--- A setting's value on an OS, before any host rule or env switch.
+---@param name string
+---@param os_name wezconf.Os
+---@return any
+function M.on_os(name, os_name)
+  local definition = assert(M.definitions[name], 'unknown setting: ' .. tostring(name))
+  local value = (definition.os or {})[os_name]
+  if value == nil then
+    return definition.default
+  end
+  return value
 end
 
 --- Where the value comes from: 'default', 'os windows', 'host lenovo2', 'env WEZ_BG_TASKS'.

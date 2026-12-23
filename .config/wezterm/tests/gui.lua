@@ -1,5 +1,6 @@
--- The config in a real window, with probes that use it as its own handlers do; gui.sh runs it under
--- Xvfb. Each probe runs on its own status tick. Results go to WEZCONF_TEST_OUT, as run.lua's do.
+-- The config in a real window, with probes that use it as its own handlers do and probes that press
+-- keys (xdotool, on the screen gui.sh made for it). Each probe runs on its own status tick; one with
+-- keys presses them first and looks from the next tick on. Results go to WEZCONF_TEST_OUT, as run.lua's do.
 local wezterm = require('wezterm')
 
 -- As ../wezterm.lua does, which would look for lua/ in this dir
@@ -7,16 +8,50 @@ local lua_dir = wezterm.config_dir .. '/../lua/'
 package.path = lua_dir .. '?.lua;' .. lua_dir .. '?/init.lua;' .. package.path
 local config = require('wezconf').build()
 
+local clipboard = require('wezconf.adapters.clipboard')
 local events = require('wezconf.core.events')
+local files = require('wezconf.core.files')
 local message = require('wezconf.status.message')
+local paths = require('wezconf.core.paths')
 local process = require('wezconf.core.process')
 
 local SHELL = { '/bin/sh' }
 local MESSAGE = 'A message'
+local LEADER = 'ctrl+b'
+local TICK_MS = 200 -- wezterm's default is a second
+local TRIES = 15 -- ticks a probe has to come true: a split or a paste takes a moment
+local COPIED = 'echo pasted'
 
+config.status_update_interval = TICK_MS
 config.default_prog = SHELL -- not the user's shell: nothing of theirs is read or written
 
----@type { [1]: string, [2]: fun(window: table, pane: table): boolean? }[]
+local seen = {} ---@type table<string, any> # what a probe leaves for the next one
+
+---@param window table
+---@return table[]
+local function panes(window)
+  return window:active_tab():panes_with_info()
+end
+
+---@param window table
+---@return integer
+local function tab_id(window)
+  return window:active_tab():tab_id()
+end
+
+--- Runs a line of shell, without waiting for it.
+---@param script string
+local function shell(script)
+  process.run_background({ 'sh', '-c', script })
+end
+
+---@class wezconf.Probe
+---@field [1] string # what holds
+---@field [2] fun(window: table, pane: table): boolean?
+---@field keys string[]? # pressed a tick before, as xdotool names them
+---@field before fun(window: table, pane: table)? # runs before the keys
+
+---@type wezconf.Probe[]
 local PROBES = {
   {
     'a handler can wait for a program',
@@ -45,9 +80,154 @@ local PROBES = {
       return message.visible(window)
     end,
   },
+  {
+    'LEADER+Enter splits',
+    function(window)
+      return #panes(window) == 2
+    end,
+    keys = { LEADER, 'Return' },
+  },
+  {
+    'ALT+h goes to the pane on the left, and past the edge to the right one again',
+    function(window)
+      seen.left = panes(window)[1].is_active
+      return seen.left
+    end,
+    keys = { 'alt+h' },
+  },
+  {
+    'LEADER+z zooms',
+    function(window)
+      return panes(window)[1].is_zoomed
+    end,
+    keys = { LEADER, 'z' },
+  },
+  {
+    'LEADER+SHIFT+f does too, and back',
+    function(window)
+      return not panes(window)[1].is_zoomed
+    end,
+    keys = { LEADER, 'shift+f' },
+  },
+  {
+    'ALT+o moves the border',
+    function(window)
+      return panes(window)[1].width == seen.width + 1
+    end,
+    before = function(window)
+      seen.width = panes(window)[1].width
+    end,
+    keys = { 'alt+o' },
+  },
+  {
+    'ALT+SHIFT+v pastes without the newlines, so nothing runs',
+    function(_, pane)
+      local text = pane:get_lines_as_text()
+      return text:find(COPIED, 1, true) ~= nil and text:find('\npasted', 1, true) == nil
+    end,
+    before = function()
+      shell("printf '" .. COPIED .. "\\n\\n' | xclip -in -selection clipboard")
+      wezterm.sleep_ms(300)
+    end,
+    keys = { 'alt+shift+v' },
+  },
+  {
+    'ALT+CTRL+SHIFT+j copies the latest lines',
+    function()
+      local text = clipboard.read() or ''
+      return text ~= COPIED and text:find(COPIED, 1, true) ~= nil
+    end,
+    keys = { 'alt+ctrl+shift+j' },
+  },
+  {
+    'LEADER+f opens the search',
+    function(window)
+      return window:active_key_table() == 'search_mode'
+    end,
+    keys = { LEADER, 'f' },
+  },
+  {
+    'LEADER+v opens copy mode',
+    function(window)
+      return window:active_key_table() == 'copy_mode'
+    end,
+    keys = { 'Escape', LEADER, 'v' },
+  },
+  {
+    "LEADER+d splits in the dir that comes from nvim's side",
+    function(window)
+      return #panes(window) == 3
+    end,
+    before = function()
+      shell('sleep 0.6; echo / > ~/new_wez_dir.txt')
+    end,
+    keys = { 'q', LEADER, 'd' },
+  },
+  {
+    'LEADER+q closes a pane',
+    function(window)
+      return #panes(window) == 2
+    end,
+    keys = { LEADER, 'q' },
+  },
+  {
+    'CTRL+Tab goes to the other tab',
+    function(window)
+      return tab_id(window) ~= seen.tab
+    end,
+    before = function(window)
+      seen.tab = tab_id(window)
+    end,
+    keys = { 'ctrl+Tab' },
+  },
+  {
+    'LEADER+1 goes to the first tab',
+    function(window)
+      return tab_id(window) == window:mux_window():tabs()[1]:tab_id()
+    end,
+    keys = { LEADER, '1' },
+  },
+  {
+    'the list of keys is written',
+    function()
+      return (files.read(paths.state('wezterm_keybinds.txt')) or ''):find('\nleader-enter | ', 1, true) ~= nil
+    end,
+  },
 }
 
-local lines, next_probe = {}, 1
+local lines, next_probe, pressed, busy, tries = {}, 1, false, false, 0
+
+--- One step of the probes: presses the keys of the next one, or looks at what became of them.
+local function step(window, pane)
+  local probe = PROBES[next_probe]
+  if not probe then
+    return
+  end
+  if probe.keys and not pressed then
+    pressed = true
+    if probe.before then
+      probe.before(window, pane)
+    end
+    process.run({ 'xdotool', 'search', '--name', '.', 'windowfocus' }) -- no window manager gives it the focus
+    for _, key in ipairs(probe.keys) do
+      process.run({ 'xdotool', 'key', key })
+      wezterm.sleep_ms(50)
+    end
+    return
+  end
+  local ok, result = pcall(probe[2], window, pane)
+  tries = tries + 1
+  if not (ok and result) and tries < TRIES then
+    return
+  end
+  pressed, tries = false, 0
+  next_probe = next_probe + 1
+  lines[#lines + 1] = (ok and result and 'ok ' or 'FAIL ') .. probe[1] .. (ok and '' or ': ' .. tostring(result))
+  if next_probe > #PROBES then
+    lines[#lines + 1] = 'done'
+    files.write(assert(os.getenv('WEZCONF_TEST_OUT')), table.concat(lines, '\n') .. '\n')
+  end
+end
 
 wezterm.on('gui-startup', function()
   local _, _, window = wezterm.mux.spawn_window({ args = SHELL })
@@ -55,19 +235,13 @@ wezterm.on('gui-startup', function()
 end)
 
 events.on('update-right-status', function(window, pane)
-  local probe = PROBES[next_probe]
-  next_probe = next_probe + 1
-  if not probe then
+  if busy then -- a step waits for programs, and the ticks go on
     return
   end
-  local ok, result = pcall(probe[2], window, pane)
-  lines[#lines + 1] = (ok and result and 'ok ' or 'FAIL ') .. probe[1] .. (ok and '' or ': ' .. tostring(result))
-  if next_probe > #PROBES then
-    lines[#lines + 1] = 'done'
-    local file = assert(io.open(os.getenv('WEZCONF_TEST_OUT'), 'w'))
-    file:write(table.concat(lines, '\n'), '\n')
-    file:close()
-  end
+  busy = true
+  local ok, err = pcall(step, window, pane)
+  busy = false
+  assert(ok, err)
 end, 'Run the next probe')
 
 return config

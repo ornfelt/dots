@@ -12,6 +12,12 @@ local M = {}
 ---@field category string? # default: from the file, 'Panes'
 ---@field key string? # a key's, as bound
 ---@field mods integer? # a key's or mouse binding's modifier flags
+---@field click wezconf.Click? # a mouse binding's
+
+---@class wezconf.Click
+---@field edge 'Up'|'Down'|'Drag'
+---@field button string|table
+---@field streak integer # 2: a double click
 
 ---@class wezconf.Entry: wezconf.NewEntry
 ---@field file string # 'lua/wezconf/keys/panes.lua'

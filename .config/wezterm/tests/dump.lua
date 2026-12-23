@@ -309,6 +309,13 @@ local function function_of(action)
   end
 end
 
+-- nvim answers the split key's CTRL+w d while the handler sleeps
+shims.on_sleep = function()
+  local file = assert(io.open(real_getenv('HOME') .. '/new_wez_dir.txt', 'w'))
+  file:write('/srv/new dir\n')
+  file:close()
+end
+
 section('key callbacks')
 for _, name in ipairs(key_names) do
   local action = keys[name].entry.action

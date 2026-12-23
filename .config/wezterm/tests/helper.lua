@@ -26,6 +26,8 @@ os.getenv = function(name)
   return env[name]
 end
 
+local built = nil ---@type table? the config press() uses
+
 --- Makes the next load() see this OS and only these environment variables.
 ---@param os_name 'linux'|'windows'
 ---@param variables table<string, string>?
@@ -43,6 +45,8 @@ function M.on(os_name, variables)
     end
   end
   shims.handlers = {}
+  shims.on_sleep = nil
+  built = nil
   shims.take()
 end
 
@@ -57,6 +61,28 @@ end
 ---@return any
 function M.load(name)
   return require(NAMESPACE .. (name ~= '' and '.' or '') .. name)
+end
+
+--- Presses a key in the current scene, 'LEADER|SHIFT+v', and returns the calls it makes. For a key
+--- that asks for something first (a name, a selection), typed is the answer.
+---@param name string
+---@param typed string?
+---@return string[]
+function M.press(name, typed)
+  built = built or M.load('').build()
+  local action
+  for _, entry in ipairs(built.keys) do
+    if entry.mods .. '+' .. entry.key == name then
+      action = entry.action
+    end
+  end
+  assert(action, name .. ' is not bound')
+  if type(action) == 'table' and not action.EmitEvent then
+    action = select(2, next(action)).action
+  end
+  shims.take()
+  shims.callbacks[action.EmitEvent](shims.scene.window, shims.scene.pane, typed)
+  return shims.take()
 end
 
 local CALLER = 2 -- an error level: the line of the spec that compares

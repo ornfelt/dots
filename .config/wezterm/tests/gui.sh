@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Runs this config in a real window of its own, on a screen nobody sees (Xvfb), with the probes of
-# gui.lua, then takes a screenshot. Scratch HOME, empty environment; only the wezterm it started is
+# gui.lua, which also press keys, then takes a screenshot. Scratch HOME, empty environment; only the wezterm it started is
 # stopped. The builds run at the same time, each on a screen of its own.
 #
 # Usage examples:
@@ -17,7 +17,7 @@ die()  { bad "$*" >&2; exit 1; }
 usage() { sed -n '2,/^set -u/p' "$0" | sed '$d; s/^# \{0,1\}//'; }
 
 HERE=$(dirname "$(readlink -f "$0")")
-WAIT_SECONDS=20
+WAIT_SECONDS=60
 SCREEN=1200x800x24
 NO_WINDOW_MANAGER='window::os::x11::connection'
 BUILD_NAMES=(installed fork wecterm)
@@ -38,7 +38,7 @@ while [ $# -gt 0 ]; do
     esac
     shift
 done
-for tool in Xvfb import; do command -v "$tool" > /dev/null || die "$tool is not installed"; done
+for tool in Xvfb import xdotool xclip; do command -v "$tool" > /dev/null || die "$tool is not installed"; done
 work=$(mktemp -d "${TMPDIR:-/tmp}/wezconf_gui.XXXXXX")
 trap 'wait; rm -rf "$work"' EXIT
 [ -z "$out" ] || mkdir -p "$out"
@@ -55,7 +55,7 @@ run_build() ( # <build>, in a subshell: its own traps and exit code
     failed=0 gui_pid= screen_pid=
     home=$work/$1 results=$work/$1.results
     trap 'kill $gui_pid $screen_pid 2>/dev/null; wait' EXIT
-    mkdir -p "$home/run" && chmod 700 "$home/run"
+    mkdir -p "$home/run" "$home/.wezterm" && chmod 700 "$home/run"
     cmd=(env -i "PATH=$PATH" "HOME=$home" "XDG_RUNTIME_DIR=$home/run" LANG=C.UTF-8 LIBGL_ALWAYS_SOFTWARE=1
         WEZ_NVIM_SERVERS=0 WEZ_BG_TASKS=0 "WEZCONF_TEST_OUT=$results")
     gui=("${BUILDS[$1]}" --config-file "$HERE/gui.lua" start --always-new-process)

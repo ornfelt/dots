@@ -1,5 +1,6 @@
 -- wezterm's log (the debug overlay, CTRL+SHIFT+L, shows it) and ~/wez_log.txt for debug messages.
 local wezterm = require('wezterm')
+local files = require('wezconf.core.files')
 local paths = require('wezconf.core.paths')
 local settings = require('wezconf.core.settings')
 
@@ -37,13 +38,10 @@ end
 --- Appends a line to ~/wez_log.txt.
 ---@param text string
 function M.to_file(text)
-  local file, err = io.open(LOG_FILE, 'a')
-  if not file then
+  local ok, err = files.append(LOG_FILE, text .. '\n')
+  if not ok then
     M.error_once('cannot write the log file: ' .. tostring(err))
-    return
   end
-  file:write(text, '\n')
-  file:close()
 end
 
 --- Only while the debug_messages setting is on: to wezterm's log and to the file.
