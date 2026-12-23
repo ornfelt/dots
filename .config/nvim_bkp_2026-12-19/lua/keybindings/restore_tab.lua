@@ -131,3 +131,41 @@ vim.api.nvim_create_user_command("NvimServerInfo", function()
   print("Remote UI:       " .. tostring(is_remote_ui()))
   print("Headless server: " .. tostring(is_headless_server()))
 end, {})
+
+-- Which nvim an exe is. My fork, rim (its Rust port) and an installed nvim are
+-- all called nvim, so the dir the exe is in tells them apart
+local FORK_NAME = "my fork (ornfelt/neovim)"
+
+local function nvim_variant(exe)
+  local function fold(path)
+    path = vim.fs.normalize(path)
+    return vim.fn.has("win32") == 1 and path:lower() or path
+  end
+
+  local code_root = vim.env.code_root_dir or vim.fn.expand("~")
+  local builds = {
+    { FORK_NAME, code_root .. "/dev/c/neovim" },
+    { "rim (the Rust port of my fork)", code_root .. "/dev/rs/rim" },
+  }
+  -- where run-custom-nvim.ps1 installs the fork
+  if vim.env.LOCALAPPDATA then
+    table.insert(builds, { FORK_NAME, vim.env.LOCALAPPDATA .. "/nvim-fork" })
+  end
+
+  for _, build in ipairs(builds) do
+    if vim.startswith(fold(exe), fold(build[2]) .. "/") then
+      return build[1]
+    end
+  end
+
+  return "installed nvim"
+end
+
+vim.api.nvim_create_user_command("NvimInfo", function()
+  -- the first line of :version, vim.version() leaves out a dev build's commit count
+  local version = vim.api.nvim_exec2("version", { output = true }).output:match("NVIM [^\n]+")
+  print("Running: " .. nvim_variant(vim.v.progpath))
+  print("Version: " .. version)
+  print("Exe:     " .. vim.v.progpath)
+  print("Runtime: " .. vim.env.VIMRUNTIME)
+end, {})

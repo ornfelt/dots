@@ -294,6 +294,7 @@ return {
   { 'Trouble telescope_files', cmd = 'Trouble telescope_files' },
   -- general
   { 'NvimServerInfo', cmd = 'NvimServerInfo', show = true },
+  { 'NvimInfo', cmd = 'NvimInfo', show = true },
   { 'SmearCursorInfo', cmd = 'SmearCursorInfo', show = true },
   { 'messages', cmd = 'messages', show = true },
   { 'List Buffers', show = true, fn = vim.api.nvim_list_bufs },
