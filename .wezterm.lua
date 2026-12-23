@@ -46,8 +46,9 @@ config.font = wezterm.font_with_fallback {
   { family = 'Symbols Nerd Font Mono', scale = NERD_FONT_SCALE },
 }
 
--- The vim and keyboard icons (bg_status.lua) are drawn a little bigger than
--- NERD_FONT_SCALE. wezterm can only scale a whole font, so bg_status
+-- The vim and keyboard icons (bg_status.lua) have a size of their own, small
+-- enough that the space after them looks about as wide as the one in front.
+-- wezterm can only scale a whole font, so bg_status
 -- draws those two icons italic and this rule gives italic text its own nerd
 -- font scale. The nerd font is pinned to its normal style, so the icons are
 -- not slanted, and italic text itself still uses JetBrains Mono Italic.
@@ -56,8 +57,8 @@ config.font = wezterm.font_with_fallback {
 -- That rule keeps JetBrains Mono Light Italic for dim italic text, as wezterm's
 -- default would, and pins the nerd font to Regular so the icon isn't faded.
 -- wezterm keeps its default rules for bold and dim text after these.
-local STATUS_ICON_SCALE = 0.9
-local STATUS_VIM_ICON_SCALE = 0.85
+local STATUS_ICON_SCALE = 0.75
+local STATUS_VIM_ICON_SCALE = 0.75
 config.font_rules = {
   {
     intensity = 'Normal',

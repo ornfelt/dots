@@ -26,8 +26,9 @@ M.toast_timeout_ms = 4000
 -- wezterm.lua; when the bar is hidden we fall back to a toast instead.
 M.tab_bar_hidden_with_single_tab = true
 
--- Drawn between the message and the regular right status content
-M.separator = ' '
+-- Drawn between the message and the regular right status content; as wide as the
+-- separators in there
+M.separator = '  '
 
 M.colors = {
   progress = '#83a598',
