@@ -42,7 +42,6 @@ CURRENT_DIR="$PWD"
 
 # Setup required dirs
 mkdir -p "$HOME/.config/" || die "Failed to create ~/.config"
-mkdir -p $HOME/.config/wezterm
 mkdir -p $HOME/.config/gtk-3.0
 mkdir -p $HOME/.config/xfce4/xfconf/xfce-perchannel-xml
 mkdir -p $HOME/.local/bin/
@@ -75,9 +74,11 @@ cp -r .config/polybar/ $HOME/.config/
 cp -r .config/ranger/ $HOME/.config/
 cp -r .config/rofi/ $HOME/.config/
 cp -r .config/st/ $HOME/.config/
-cp -r .config/wezterm/ $HOME/.config/
 cp -r .config/zathura/ $HOME/.config/
 cp -r .config/zsh/ $HOME/.config/
+# The wezterm config: its own files only, and ~/.wezterm.lua (which wezterm would read first) moved away
+bash .config/wezterm/tools/copy_config.sh .config/wezterm "$HOME/.config/wezterm" &&
+    bash "$HOME/.config/wezterm/tools/migrate_old_layout.sh"
 # compinit only rebuilds its dump when the number of completion files changes,
 # so a changed #compdef line (or a renamed command) needs the old dump gone
 rm -f "${ZDOTDIR:-$HOME}"/.zcompdump*
@@ -113,7 +114,6 @@ cp Screenshots/space.jpg $HOME/Pictures/Wallpapers/
 
 cp .bashrc $HOME/.bashrc
 cp .tmux.conf $HOME/.tmux.conf
-cp .wezterm.lua $HOME/.wezterm.lua
 if [[ -f "$HOME/.xinitrc" ]]; then
   sudo chown "$USER:$USER" "$HOME/.xinitrc"
   log_ok "chown ~/.xinitrc"
@@ -337,15 +337,6 @@ fi
 #    echo "Packer installed! Now open vim and do :PackerInstall and then move temp.lua to init.lua in $HOME/.config/nvim"
 #else
 #    echo "[ok] packer already installed."
-#fi
-
-# wezterm session manager
-#if [ ! -d "$HOME/.config/wezterm/wezterm-session-manager" ]; then
-#    log_step "Installing wezterm-session-manager"
-#    git clone https://github.com/danielcopper/wezterm-session-manager.git $HOME/.config/wezterm/wezterm-session-manager
-#    log_ok "wezterm-session-manager installed!"
-#else
-#    log_ok "wezterm-session-manager already installed."
 #fi
 
 # tmux-resurrect plugin

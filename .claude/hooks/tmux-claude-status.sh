@@ -5,7 +5,7 @@
 # error instead, until that window is looked at; and shows
 #   ✨ Finished in gfx (window 3)
 # in front of the right status for a few seconds. The tmux version of the tab
-# icon and status message ~/.config/wezterm/claude.lua draws in wezterm.
+# icon and status message ~/.config/wezterm/lua/wezconf/agents draws in wezterm.
 #
 # Called by wezterm-claude-status.sh, which reads the Claude Code hook payload:
 #   tmux-claude-status.sh done   <label>                Stop
@@ -37,7 +37,7 @@ action="${1:-done}"
 # Message colors: status.lua's success / warning colors in wezterm (gruvbox)
 DONE_COLOR='#98971a'
 FAILED_COLOR='#fe8019'
-# How long the message stays, claude.lua's notification_timeout_ms
+# How long the message stays, TIMEOUT_MS in wezterm's agents/messages.lua
 MESSAGE_SECONDS=4
 # Drawn between the message and the rest of the right status
 MESSAGE_SEPARATOR=' '
@@ -48,10 +48,10 @@ LOCATION_SEPARATOR=', '
 # Used while ~/.tmux.conf leaves @claude-icon / @claude-failed-icon unset
 DEFAULT_ICON='✨ '
 DEFAULT_FAILED_ICON='💥 '
-# Shown for a session whose dir name is unknown, as in claude.lua
+# Shown for a session whose dir name is unknown, as in wezterm's agents/claude.lua
 DEFAULT_LABEL='claude code'
 
-# Hard-coded switch, claude.lua's short_notification: "✨ gfx (w3 p2)" instead
+# Hard-coded switch, wezterm's setting agent_short_messages: "✨ gfx (w3 p2)" instead
 # of "✨ Finished in gfx (window 3, pane 2)" - one letter per location part, no
 # "Finished in" and the label cut to SHORT_LABEL_MAX_LENGTH. "Error in" stays,
 # so a failure still reads as one next to a finished response.
@@ -137,7 +137,7 @@ short_label() {
 
 #--- "gfx (rate_limit, session work, window 3, pane 2)". The session only while
 # the server has more than one, the pane only in a window of several, just as
-# claude.lua leaves out the wezterm window while there is only one.
+# wezterm leaves out the wezterm window while there is only one.
 describe() {
   local label="$1" error="$2" session="$3" window="$4" pane_index="$5" panes="$6"
   local separator="$LOCATION_SEPARATOR"
@@ -199,7 +199,7 @@ window_visible() {
 
 #--- Shows the message of a finished / failed response in front of the right
 # status, plus this server's other responses that finished earlier and still
-# haven't been looked at (claude.lua's "waiting:" part). Uses the globals
+# haven't been looked at (wezterm's "waiting:" part). Uses the globals
 # read_pane() set, and kind / label / error.
 announce() {
   local text color
@@ -287,7 +287,7 @@ mark() {
     error=""
   fi
 
-  # The user is looking at the window: no icon (claude.lua likewise drops the
+  # The user is looking at the window: no icon (wezterm likewise drops the
   # marker of the active tab right after announcing it). One state per pane, a
   # failure replaces a finished one and vice versa.
   if window_visible "$window_id"; then

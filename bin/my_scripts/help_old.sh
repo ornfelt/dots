@@ -593,15 +593,15 @@ show_paths_help() {
     "$keyword"
 
   show_path_entry 'wezterm config path' \
-    '~/.wezterm.lua' \
+    '~/.config/wezterm/wezterm.lua' \
     "$keyword"
 
   show_path_entry 'wezterm session manager path' \
-    '~/.config/wezterm/wezterm-session-manager/session-manager.lua' \
+    '~/.config/wezterm/lua/wezconf/sessions/' \
     "$keyword"
 
   show_path_entry 'wezterm session file' \
-    '~/.config/wezterm/wezterm-session-manager/wezterm_state_coding.json' \
+    '~/.wezterm/sessions/wezterm_state_coding.json' \
     "$keyword"
 
   show_path_entry 'wezterm lua log file' \

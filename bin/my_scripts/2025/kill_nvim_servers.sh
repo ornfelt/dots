@@ -9,7 +9,7 @@
 # DESCRIPTION
 #   Servers are found by looking for running nvim processes whose command line
 #   contains "--listen <address>" where the address's basename starts with
-#   --pattern (default "nvim-wez-", the prefix used by ~/.wezterm/nvim_server.lua).
+#   --pattern (default "nvim-wez-", the prefix used by ~/.config/wezterm/lua/wezconf/nvim).
 #
 #   Plain interactive nvim sessions are never touched: they either have no
 #   --listen at all, or listen on nvim's own "nvim.<pid>.0" address, neither of

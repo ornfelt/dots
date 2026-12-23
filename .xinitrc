@@ -68,7 +68,7 @@ export code_root_dir="$HOME"
 #export LAUNCHER=rofi
 export LAUNCHER=dmenu
 
-# Opt the wezterm integrations (nvim_server.lua, bg_status.lua) into linux; must be session-level, not .zshrc
+# Opt the wezterm integrations (nvim servers, background worker) into linux; must be session-level, not .zshrc
 export WEZ_ENABLE_ON_LINUX=0
 #export WEZ_ENABLE_ON_LINUX=1
 

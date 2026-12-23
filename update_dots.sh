@@ -92,32 +92,16 @@ sync_file() {
     fi
 }
 
-# Prints the first part of the new wezterm config that the repo has and this PC doesn't
-missing_wezterm_part() {
-    local part
-    for part in wezterm.lua lua tests tools; do
-        if [ -e ".config/wezterm/$part" ] && [ ! -e "$HOME/.config/wezterm/$part" ]; then
-            echo "$part"
-            return 0
-        fi
-    done
-    return 1
-}
-
 config_dirs=(
     alacritty awesome somewm cava conky dmenu dunst dwm dwmblocks dwmr dwmblocksr
     dwmc dwmblocksc eww hypr i3 kitty lf neofetch nvim picom pip polybar ranger
-    wezterm zsh rofi st zathura
+    zsh rofi st zathura
 )
 for dir in "${config_dirs[@]}"; do
-    # Part of the new wezterm config isn't on this PC yet: replacing the repo's dir with the
-    # old modules would delete it
-    if [ "$dir" = "wezterm" ] && wezterm_part=$(missing_wezterm_part); then
-        log_warn "$HOME/.config/wezterm lacks the new config's $wezterm_part. Keeping repo copy of .config/wezterm."
-        continue
-    fi
     sync_dir "$HOME/.config/$dir" ".config/$dir"
 done
+# Its own files only; it keeps the repo's when this PC doesn't have the whole config
+bash .config/wezterm/tools/copy_config.sh "$HOME/.config/wezterm" .config/wezterm
 
 if [[ -d "$HOME/.config/yazi/plugins" ]]; then
     sync_dir "$HOME/.config/yazi" ".config/yazi"
@@ -139,7 +123,7 @@ for file in lfub lf-select greenclip; do
     sync_file "$HOME/.local/bin/$file" "bin/$file"
 done
 
-for file in .bashrc .tmux.conf .wezterm.lua .xinitrc .Xresources .Xresources_cat .zshrc .zshenv; do
+for file in .bashrc .tmux.conf .xinitrc .Xresources .Xresources_cat .zshrc .zshenv; do
     sync_file "$HOME/$file" "$file"
 done
 

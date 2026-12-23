@@ -6,7 +6,7 @@
 #   StopFailure      -> wezterm-claude-status.sh failed
 #   UserPromptSubmit -> wezterm-claude-status.sh clear
 #
-# ~/.wezterm/claude.lua polls the state directory and shows a robot icon on the
+# ~/.config/wezterm/lua/wezconf/agents/markers.lua polls the state directory and shows a robot icon on the
 # tab containing this pane until that tab is visited (a dead robot when the
 # turn ended on an API error instead). Windows equivalent:
 # wezterm-claude-status.ps1 (same state directory and file layout).
@@ -128,7 +128,7 @@ for path in "$state_dir"/*.done "$state_dir"/*.failed; do
   esac
 done
 
-# "key=value" lines; claude.lua and send_hotkey.py read label, error, instance,
+# "key=value" lines; markers.lua and send_hotkey.py read label, error, instance,
 # window, tab and pane from it
 content="label=${label}
 instance=${instance}
@@ -157,9 +157,9 @@ fi
 # (older lines stop after <label>, <error type> or <instance>). <tmux pane> is
 # $TMUX_PANE ("%7"), empty outside tmux: every tmux window inside one wezterm
 # pane shares that pane's id, so only this one tells them apart.
-# The marker above is short lived -- claude.lua removes it again as soon as the
+# The marker above is short lived -- markers.lua removes it again as soon as the
 # tab it belongs to is the active one -- so anything that wants to *wait* for a
-# response to finish (send_hotkey.py) reads this instead. claude.lua only globs
+# response to finish (send_hotkey.py) reads this instead. markers.lua only globs
 # *.done / *.failed, so the log is invisible to it. A single short line with >>
 # is written atomically, so parallel sessions can't interleave.
 trail="${state_dir}/history.log"

@@ -500,7 +500,7 @@ esac
 # ---------------------------------------------------------------------------
 # Headless nvim servers (wezterm)
 #
-# ~/.wezterm/nvim_server.lua keeps `nvim --headless --listen ...` servers warm
+# ~/.config/wezterm/lua/wezconf/nvim keeps `nvim --headless --listen ...` servers warm
 # and tells every pane about them through WEZ_NVIM_*, so nothing has to be
 # configured twice here. Attaching a UI to a warm server costs ~60ms instead of
 # the ~2.4s a cold nvim costs with this config.
@@ -518,11 +518,11 @@ VIM_USE_NVIM_SERVER=false
 #VIM_USE_NVIM_SERVER=true
 
 # One switch for all three sides: WEZ_NVIM_SERVERS overrides the switch above,
-# and ~/.wezterm/nvim_server.lua and the PowerShell profile read the same
+# and ~/.config/wezterm/lua/wezconf/nvim and the PowerShell profile read the same
 # variable. Unset means "use the switch above"; 0/off/false/no (any case) means
 # off, anything else means on. Export it from ~/.zshenv or ~/.profile rather
 # than here: wezterm is started by the desktop and never sources ~/.zshrc, so a
-# value set here reaches this function but not nvim_server.lua.
+# value set here reaches this function but not the wezterm config.
 if [[ -n $WEZ_NVIM_SERVERS ]]; then
     case ${WEZ_NVIM_SERVERS:l} in
         0|off|false|no) VIM_USE_NVIM_SERVER=false ;;
@@ -581,7 +581,7 @@ nvim_server_start() {
     local dir=$WEZ_NVIM_DIR
     local addr=$(nvim_server_address "$name")
     local pid_file="$dir/$name.pid"
-    # Same bootstrap as in ~/.wezterm/nvim_server.lua: the server records its
+    # Same bootstrap as in ~/.config/wezterm/lua/wezconf/nvim/servers.lua: the server records its
     # own pid so wezterm can find and kill it later, and removes it on exit
     local boot="lua local d=[[$dir]] local p=[[$pid_file]] vim.fn.mkdir(d,[[p]]) vim.fn.writefile({tostring(vim.fn.getpid())},p) vim.api.nvim_create_autocmd('VimLeavePre',{callback=function() vim.fn.delete(p) end})"
     command nvim --headless --listen "$addr" --cmd "$boot" >/dev/null 2>&1 &!

@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Marks / unmarks the wezterm pane this GitHub Copilot CLI session is running
 # in. The Copilot twin of ~/.claude/hooks/wezterm-claude-status.sh: same state
-# directory, same marker and trail format, so ~/.wezterm/claude.lua (tab icon +
+# directory, same marker and trail format, so ~/.config/wezterm/lua/wezconf/agents (tab icon +
 # status line message), send_hotkey.py and wez_bg_tasks.py (phone push) pick
 # up Copilot exactly like Claude Code. Markers and trail lines carry
 # "agent=copilot" / a trailing "copilot" column so they can be told apart.
@@ -55,7 +55,7 @@ instance="${WEZTERM_UNIX_SOCKET:-}"
 instance="${instance##*gui-sock-}"
 case "$instance" in ''|*[!0-9]*) instance="$UNKNOWN_INSTANCE";; esac
 
-# Shared with the Claude Code hook; claude.lua only knows this one directory
+# Shared with the Claude Code hook; markers.lua only knows this one directory
 state_dir="${HOME}/.wezterm/claude-status"
 marker_name="${instance}-${WEZTERM_PANE:-}"
 marker="${state_dir}/${marker_name}.done"
@@ -173,7 +173,7 @@ for path in "$state_dir"/*.done "$state_dir"/*.failed; do
   esac
 done
 
-# "key=value" lines; claude.lua and send_hotkey.py read label, error, instance,
+# "key=value" lines; markers.lua and send_hotkey.py read label, error, instance,
 # window, tab, pane and agent from it
 content="label=${label}
 instance=${instance}
@@ -203,9 +203,9 @@ fi
 #   "<unix ms>\t<pane>\t<label>\tStopFailure\t<error type>\t<instance>\t<tmux pane>\tcopilot"
 # <tmux pane> is $TMUX_PANE ("%7"), empty outside tmux: every tmux window inside
 # one wezterm pane shares that pane's id, so only this one tells them apart.
-# The marker above is short lived -- claude.lua removes it again as soon as the
+# The marker above is short lived -- markers.lua removes it again as soon as the
 # tab it belongs to is the active one -- so anything that wants to *wait* for a
-# response to finish (send_hotkey.py) reads this instead. claude.lua only globs
+# response to finish (send_hotkey.py) reads this instead. markers.lua only globs
 # *.done / *.failed, so the log is invisible to it. A single short line with >>
 # is written atomically, so parallel sessions can't interleave.
 trail="${state_dir}/history.log"

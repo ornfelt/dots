@@ -22,7 +22,7 @@
 #   cci.sh --max-age 0
 # cache files only, never call the API:
 #   cci.sh --no-network
-# print it like the wezterm status line does (~/.wezterm/claude_usage.lua): 5h left
+# print it like the wezterm status line does (~/.config/wezterm/lua/wezconf/status/usage.lua): 5h left
 # out while there is no such window, Fable left out at 0 %, wezterm's orange:
 #   cci.sh --wezterm
 # this help (also help, -h; case insensitive):
@@ -86,7 +86,7 @@ COLOR_WARN="#D97757"  # same as normal in the theme
 COLOR_CRIT="#C8442E"
 COLOR_ERROR="#9C9A93"
 
-# --wezterm: same as M.hide_zero_fable and CLAUDE_ORANGE in ~/.wezterm/claude_usage.lua
+# --wezterm: same as HIDDEN_AT_ZERO and ORANGE in ~/.config/wezterm/lua/wezconf/status/usage.lua
 HIDE_ZERO_FABLE=true
 FABLE_NAME="Fable"
 if [[ "$wezterm" == true ]]; then
