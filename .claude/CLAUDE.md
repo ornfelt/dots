@@ -81,6 +81,22 @@ purpose), and upstream repos (only my own local edits there, never commit). Comm
 pulling first. A CMake build dir whose cache the move cleared needs a configure before its next build
 (`reconfigure_builds.py -n --show-cmd` prints the command).
 
+# My neovim fork and upstream PRs
+
+My neovim fork (`{code_root_dir}/dev/c/neovim`, `ornfelt/neovim`) is upstream's master plus some small custom
+changes: a faster start for Windows, the `run-custom-nvim` build scripts and a few bug fixes. Use the
+`neovim-fork` skill before you fix a neovim or vim bug, work on an upstream PR, or build the fork. These points
+also hold when you merge upstream into the fork or sync a port of it:
+
+- A fix goes into a new branch and an upstream PR, and is merged into my fork's master directly.
+- If the maintainers change or discard the PR, trust their reasoning and do the same on my master, unless I
+  explicitly say that I want it as a custom fix in my fork. A closed vim PR is often merged, as a patch.
+- A Vim issue goes to Vim instead, through my vim fork (`ornfelt/vim`).
+- Follow upstream's rules on formatting, linting, titles and AI disclosure (they differ between the two), and
+  always suggest that I do a self-review of the PR.
+- Don't report libvterm issues to neovim: its master has libghostty instead, which needs zig 0.17 to build.
+- rim (`{code_root_dir}/dev/rs/rim`), my Rust port of neovim, follows my fork's master through its own sync skill.
+
 # Secrets in env.ps1 (Windows) and ~/.bash_profile (Linux)
 
 Each PC keeps its secret env vars - GitHub tokens (`GITHUB_TOKEN`, `ALT_GITHUB_TOKEN`), API keys, passwords and the
