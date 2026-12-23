@@ -62,6 +62,13 @@ and like it this doesn't apply to ports (see above).
   when it forgets to pass one.
 - Only change the lines the task touches. Mention other repeated literals instead of refactoring them unasked.
 
+# Comments on settings don't say how they are set
+
+A comment on a setting (a switch, option or constant) says what it does and what its values mean, never what it is set
+to or what the default is ("off by default", "(default)", "off for now"): the value is right there in the code, and the
+comment is wrong as soon as I change it. The same goes for comments elsewhere, e.g. in a file header: name the setting
+(`M.show_spend`) instead of its current state.
+
 # Code dirs renamed (2026-12-12/13)
 
 The code dirs under `{code_root_dir}` were renamed on every PC:
