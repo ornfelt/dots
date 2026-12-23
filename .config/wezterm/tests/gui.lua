@@ -324,7 +324,8 @@ PARTS.sessions = {
         if tab:tab_id() ~= spare:tab_id() then
           for _, pane in ipairs(tab:panes()) do
             process.run({ 'kill', '-9', tostring(pane:get_foreground_process_info().pid) })
-            pane:send_text('exit\n')
+            -- Gone already when the shell itself was in front
+            pcall(pane.send_text, pane, 'exit\n')
           end
         end
       end

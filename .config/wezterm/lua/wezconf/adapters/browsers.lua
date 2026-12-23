@@ -2,6 +2,7 @@
 local wezterm = require('wezterm')
 local platform = require('wezconf.core.platform')
 local process = require('wezconf.core.process')
+local text = require('wezconf.core.text')
 
 local M = {}
 
@@ -57,7 +58,7 @@ local function running_processes()
   local running = {}
   for line in stdout:gmatch('[^\r\n]+') do
     -- tasklist: "firefox.exe","1234",...
-    local name = platform.is_windows and line:match('^"([^"]+)"') or line:match('^%s*(.-)%s*$')
+    local name = platform.is_windows and line:match('^"([^"]+)"') or text.trim(line)
     running[name:lower()] = true
   end
   return running
