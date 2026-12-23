@@ -471,13 +471,13 @@ alias .xxx="xset q && xset s off && xset -dpms"
 # ---------------------------------------------------------------------------
 # Fast start: my nvim fork instead of a server (off on Linux)
 #
-# The fork ($code_root_dir/dev/c/neovim, branch fast-start) is made for Windows,
+# The fork ($code_root_dir/dev/c/neovim, its master) is made for Windows,
 # where starting nvim with this config is slow. Linux is fast without it, so
 # unset means off here; in the PowerShell profile unset means on.
 #
 # NVIM_FAST_START=1 makes `vim` / `vi` start the fork's build, and turns on the
 # faster start in the nvim config and in the fork, which read the same variable.
-# Build it first: git switch fast-start, then make CMAKE_BUILD_TYPE=Release.
+# Build it first: ./run-custom-nvim.sh --build --no-run there (needs zig 0.17).
 # Leave WEZ_NVIM_SERVERS off then: wezterm only looks for the fork on Windows.
 #
 # ~/.xinitrc exports it for the X session; this covers shells from a tty or ssh.
