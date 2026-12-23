@@ -11,7 +11,17 @@
 -- its source does not change: nvim checks only the source's size and date, so the module failed to
 -- load on every start (N60). A module that does not load from the cache is therefore compiled from
 -- its source, and its cache file deleted, so the next start writes a new one.
+--
+-- Fast start: my nvim fork ({code_root_dir}/dev/c/neovim, branch fast-start) can also keep all the
+-- compiled modules in one file (vim.loader.bundle(): luac/start.bundle), so a start opens one file
+-- instead of ~300 (opening files is slow on Windows). It writes its cache files in one step, so it
+-- needs no lock. NVIM_FAST_START=0 (off, false, no) turns it off; any other nvim has no
+-- vim.loader.bundle and works as described above.
 local M = {}
+
+-- read by the PowerShell profile and wezterm's nvim_server.lua too
+local FAST_START_ENV = 'NVIM_FAST_START'
+local OFF = { ['0'] = true, off = true, ['false'] = true, no = true }
 
 local LOCK_FILE = 'luac.lock'
 local LOCK_MODE = 420 -- 0644
@@ -70,9 +80,20 @@ function M.enable_loader()
   end
 end
 
+---Whether this nvim can keep the modules in one file and may.
+---@return boolean
+function M.fast_start()
+  return vim.loader.bundle ~= nil and not OFF[vim.trim(vim.env[FAST_START_ENV] or ''):lower()]
+end
+
 ---Turns the cache on for this nvim when no other one is starting with it. Returns whether it did.
 ---@return boolean
 function M.enable()
+  if M.fast_start() then
+    vim.loader.bundle()
+    M.enable_loader()
+    return true
+  end
   local lock = M.lock_path()
   -- another nvim may be creating the same dir (E739): acquire() says whether it is there (N64)
   pcall(vim.fn.mkdir, vim.fs.dirname(lock), 'p')

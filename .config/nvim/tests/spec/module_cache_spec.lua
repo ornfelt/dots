@@ -47,6 +47,14 @@ t.describe('module cache file that does not load (N60)', function()
 
   t.it('the module comes from its source, the file is deleted and written again', function()
     local file = cache.cache_file(source)
+    if cache.fast_start() then
+      -- the module is in the one file as well, so its own cache file is not read
+      t.eq('from the source', require('spec_broken'))
+      break_it(file)
+      package.loaded.spec_broken = nil
+      t.eq('from the source', require('spec_broken'))
+      return
+    end
     t.eq('from the source', require('spec_broken'))
     t.truthy(vim.uv.fs_stat(file), 'cached as ' .. file)
     break_it(file)
@@ -61,6 +69,24 @@ t.describe('module cache file that does not load (N60)', function()
     local ok, err = pcall(require, 'spec_syntax')
     t.eq(false, ok)
     t.truthy(tostring(err):find('spec_syntax.lua:1:', 1, true), err)
+  end)
+end)
+
+t.describe('fast start (one file for all modules, my nvim fork)', function()
+  local bundle = vim.loader.bundle
+  local env = vim.env.NVIM_FAST_START
+  t.it('is on only when nvim has it and NVIM_FAST_START does not turn it off', function()
+    vim.loader.bundle = nil
+    vim.env.NVIM_FAST_START = nil
+    t.eq(false, cache.fast_start())
+    vim.loader.bundle = function() end
+    t.eq(true, cache.fast_start())
+    for value, on in pairs({ ['1'] = true, [''] = true, ['0'] = false, OFF = false, [' no '] = false, ['false'] = false }) do
+      vim.env.NVIM_FAST_START = value
+      t.eq(on, cache.fast_start(), ('NVIM_FAST_START=%q'):format(value))
+    end
+    vim.loader.bundle = bundle
+    vim.env.NVIM_FAST_START = env
   end)
 end)
 
