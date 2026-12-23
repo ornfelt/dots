@@ -75,8 +75,13 @@ M.hide_zero_fable = true
 local FABLE_NAME = 'Fable'
 M.window_separator = ' · '
 
--- Awesome draws a starburst; ✻ (U+273B) is the one Claude Code spins itself
-M.icon = '✻'
+-- A regular asterisk from the main font: level with the text, and with little
+-- blank margin on its left, so the space in front of it looks about as wide as
+-- the one after the text. Alternatives: '●' (U+25CF), level as well and with no
+-- margin at all; '✻' (U+273B), the one Claude Code spins itself, but its margin
+-- makes that space look about 2 px wider; utf8.char(0xf06c4) (nf-md-asterisk),
+-- but nerd font icons sit low
+M.icon = '*'
 M.icon_gap = ' '
 -- Drawn between this module's output and the rest of the right status
 M.separator = '  '
@@ -88,10 +93,9 @@ M.thresholds = { warn = 75, crit = 90 }
 local CLAUDE_ORANGE = '#C86D50'
 -- local CLAUDE_ORANGE = '#D97757' -- the awesome config's (linux dotfiles)
 
--- Same as the awesome config: warn is the normal orange there as well, so the
--- text always matches the icon until it goes red
+-- Used for the icon and the text alike. Same as the awesome config: warn is the
+-- normal orange there as well, so nothing changes color until it goes red
 M.colors = {
-  icon   = CLAUDE_ORANGE,
   normal = CLAUDE_ORANGE,
   warn   = CLAUDE_ORANGE,
   crit   = '#C8442E',
@@ -410,9 +414,8 @@ function M.segments()
   end
 
   return {
-    { Foreground = { Color = M.colors.icon } },
-    { Text = M.icon .. M.icon_gap },
     { Foreground = { Color = color } },
+    { Text = M.icon .. M.icon_gap },
     { Text = text },
     'ResetAttributes',
     { Text = M.separator },
