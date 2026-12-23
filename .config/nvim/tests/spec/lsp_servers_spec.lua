@@ -1,10 +1,10 @@
 -- Every language server of nvconf.lsp.servers that is enabled on this PC, on its project under
--- tests/fixtures/lsp/: the client attaches, hover at the symbol's last use shows something, and
--- go to definition lands on the symbol's first line; then a child nvim (this run's config and
--- scratch dirs) opens the same file, waits for the client and quits, and every process it had
--- started must end soon after (N22: some servers ignored the shutdown and outlived nvim). A
--- server that is not enabled here (not installed, off by a setting or the OS) is reported as
--- skipped.
+-- tests/fixtures/lsp/: the client attaches, hover at the symbol's last use shows something, go to
+-- definition lands on the symbol's first line, and the server ends when asked to (:lsp stop, :lsp
+-- restart), without a warning; then a child nvim (this run's config and scratch dirs) opens the
+-- same file, waits for the client and quits, and every process it had started must end soon after
+-- (N22: some servers ignored the shutdown and outlived nvim). A server that is not enabled here
+-- (not installed, off by a setting or the OS) is reported as skipped.
 --
 --   tests/run.sh lsp_servers                          -- all of them
 --   NVCONF_LSP_SERVERS=gopls,clangd tests/run.sh lsp_servers
@@ -17,7 +17,7 @@ local FIXTURES = vim.env.NVCONF_TEST_ROOT .. '/fixtures/lsp'
 local DEFAULT_TIMEOUT_MS = 30000
 local POLL_MS = 200
 local REQUEST_MS = 5000
--- how long the processes a quit nvim started may take to end
+-- how long a server asked to stop, and the processes a quit nvim started, may take to end
 local GONE_WAIT_MS = 5000
 -- the child nvim of the exit check: its start and quit, on top of the server's attach timeout
 local CHILD_EXTRA_MS = 60000
@@ -197,13 +197,13 @@ local function check(s)
       stopped = vim.wait(GONE_WAIT_MS, client.rpc.is_closing, POLL_MS)
       vim.wait(POLL_MS) -- its exit is reported on the main loop
     end)
-    if stopped then
-      t.it('ends without a warning when asked to (N75)', function()
-        t.eq({}, vim.tbl_filter(function(n)
-          return tostring(n[1]):find(EXIT_WARNING, 1, true) ~= nil
-        end, said))
-      end)
-    else
+    t.it('ends when asked to (N83), without a warning (N75)', function()
+      t.truthy(stopped, ('still running after %d ms (exit_timeout in its after/lsp file)'):format(GONE_WAIT_MS))
+      t.eq({}, vim.tbl_filter(function(n)
+        return tostring(n[1]):find(EXIT_WARNING, 1, true) ~= nil
+      end, said))
+    end)
+    if not stopped then
       client:stop(true)
       vim.wait(GONE_WAIT_MS, client.rpc.is_closing, POLL_MS)
     end

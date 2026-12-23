@@ -33,7 +33,8 @@ local M = {}
 ---@field enabled_by? string the plugin/ file that enables the server itself; nvim sources it after the
 ---config, so a row that is not READY is disabled again after it
 ---@field exits_with_error? boolean ends with an error code even when asked to end: not reported (tsc
----always does; jdtls when it takes longer than its exit_timeout and is stopped by force)
+---always does; luals and roslyn, which their exit_timeout stops by force, and jdtls when it takes
+---longer than its own)
 ---@field check? nvconf.ServerCheck
 
 local DOTNET_TOOLS = '~/.dotnet/tools'
@@ -231,7 +232,7 @@ end
 
 ---@type nvconf.ServerDef[]
 M.list = {
-  { name = 'luals', exe = 'lua-language-server', check = { dir = 'lua', file = 'main.lua', symbol = 'greet' } },
+  { name = 'luals', exe = 'lua-language-server', exits_with_error = true, check = { dir = 'lua', file = 'main.lua', symbol = 'greet' } },
   { name = 'ty', exe = TY, when = WITH_TY, check = { dir = 'python', file = 'main.py', symbol = 'greet' } },
   { name = 'ruff', exe = 'ruff', when = WITH_TY, check = { dir = 'python', file = 'main.py' } },
   {
@@ -249,6 +250,7 @@ M.list = {
   {
     name = 'roslyn',
     exe = find_roslyn,
+    exits_with_error = true,
     skip_paths = { SKELETON_STUBS },
     enabled_by = 'roslyn.nvim/plugin/roslyn.lua',
     check = { dir = 'cs', file = 'Program.cs', symbol = 'Greet', timeout_ms = SLOW_MS },

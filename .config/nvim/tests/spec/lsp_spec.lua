@@ -145,7 +145,7 @@ t.describe('a clean stop', function()
         table.insert(names, s.name)
       end
     end
-    t.eq({ 'jdtls', 'tsc' }, names)
+    t.eq({ 'luals', 'roslyn', 'jdtls', 'tsc' }, names)
   end)
 end)
 

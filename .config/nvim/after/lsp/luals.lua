@@ -70,6 +70,9 @@ end
 ---@type vim.lsp.Config
 return {
   cmd = { 'lua-language-server' },
+  -- asked to end, the server keeps running, so :lsp stop and :lsp restart never got done (N83):
+  -- stop it at once instead (it keeps no state to save)
+  exit_timeout = true,
   filetypes = { 'lua' },
   root_markers = ROOT_MARKERS,
   root_dir = function(bufnr, on_dir)
