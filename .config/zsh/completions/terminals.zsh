@@ -11,11 +11,10 @@
 #                                   get-deps script
 
 _run_custom_terminal() {
-    local -a own=()
-    [[ ${words[1]:t} == run-custom-wecterm.sh ]] && own=('--no-run[build only]')
     _arguments \
         '(1)--path[the checkout, as the positional]:checkout:_files -/' \
-        '--build[build release first]' $own \
+        '--build[build release first]' \
+        '--no-run[build only]' \
         '--config[another config file]:config:_files -g "*.lua"' \
         '--cwd[the dir of the new window]:dir:_files -/' \
         '--show-cmd[print the commands only]' \
