@@ -27,6 +27,21 @@ t.describe('compile.expand', function()
     t.eq(t.shell_path([[my prog \#2.exe]]), compile.expand('{%:r}.exe'))
     vim.cmd('cd -')
   end)
+  t.it('names the file from the cwd when its buffer has the full path (N82)', function()
+    local dir = t.tmpdir('expfull')
+    local file = 'full.c'
+    local autochdir = vim.o.autochdir
+    vim.cmd('cd ' .. vim.fn.fnameescape(dir))
+    -- with it nvim 0.12 makes the name relative on every :edit, 0.14 only when the cwd changes
+    vim.o.autochdir = false
+    vim.cmd('edit! ' .. vim.fn.fnameescape(dir .. '/' .. file))
+    local name = vim.fn.expand('%')
+    local got = { compile.expand('gcc {%} -o {%<}'), compile.expand('{%:r}.exe') }
+    vim.cmd('cd -')
+    vim.o.autochdir = autochdir
+    t.truthy(name ~= file, 'the full path as the name')
+    t.eq({ 'gcc full.c -o full', 'full.exe' }, got)
+  end)
 end)
 
 t.describe('a cwd on a network share (N67)', function()

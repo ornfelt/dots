@@ -4,9 +4,10 @@
 -- filetypes of a project. <M-X>, not on Windows: chmod +x on the file.
 --
 -- The commands are data (RUNNERS): {%...} is the file through expand() ({%}, {%<}, {%:p:r}, ...),
--- quoted for the shell only when it needs it (B68: a space or # in a name), and text right after a
--- placeholder ({%:r}.exe) belongs to the same word. A multi-step command stops at a failed step,
--- so a failed build never runs the previous binary (B66).
+-- relative to the cwd unless it asks for the full path (:p), quoted for the shell only when it needs
+-- it (B68: a space or # in a name), and text right after a placeholder ({%:r}.exe) belongs to the
+-- same word. A multi-step command stops at a failed step, so a failed build never runs the previous
+-- binary (B66).
 local command = require('nvconf.core.command').command
 local F = require('nvconf.core.flags')
 local keymap = require('nvconf.core.keymap')
@@ -84,12 +85,24 @@ local SAME_AS = {
   mk = 'markdown',
 }
 
+---The file a placeholder stands for, relative to the cwd (:.) unless it asks for the full path (:p).
+---A buffer opened by the full path may keep that as its name, so % alone is not always relative (N82).
+---@param mods string %, %<, %:p:r, ...
+---@return string
+local function placeholder_file(mods)
+  mods = mods:gsub('^%%<$', '%%:r') -- the same, and it takes more modifiers
+  if not mods:find('^%%:p') then
+    mods = mods:gsub('^%%', '%%:.')
+  end
+  return vim.fn.expand(mods)
+end
+
 ---A command template with its placeholders filled in.
 ---@param template string
 ---@return string
 function M.expand(template)
   return (template:gsub(PLACEHOLDER, function(mods, rest)
-    return paths.shell(vim.fn.expand(mods) .. rest, true)
+    return paths.shell(placeholder_file(mods) .. rest, true)
   end))
 end
 
