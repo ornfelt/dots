@@ -5,6 +5,7 @@ local PC_REMOTE = '/home/tester/.wezterm/pc-remote-status.json'
 local NOTES = '/notes'
 local SCRIPT = NOTES .. '/scripts/bg/wez_bg_tasks.py'
 local ON = { WEZ_BG_TASKS = '1', my_notes_path = NOTES }
+local ICONS, ALL_ICONS = { worker_icons = true }, { worker_icons = true, worker_ok_icons = true }
 local VIM, KEYBOARD = utf8.char(0xe62b) .. ' ', utf8.char(0xf11c) .. ' '
 
 --- A disk with the worker's answer of right now, plus the script.
@@ -29,16 +30,17 @@ end
 
 return {
   {
-    'the icons and their colors',
+    'the icons and their colors; the green ones are a setting of their own',
     function(t)
       local nvim = { enabled = true, servers = 5, stale_servers = 0 }
-      t.eq(look(t, { nvim = nvim }), vim('#98971a') .. ' ')
+      t.eq(look(t, { nvim = nvim }, ALL_ICONS), vim('#98971a') .. ' ')
+      t.eq(look(t, { nvim = nvim }, ICONS), '')
       nvim.out_of_date, nvim.stale_servers = true, 2
-      t.eq(look(t, { nvim = nvim }), vim('#fe8019') .. ' ')
+      t.eq(look(t, { nvim = nvim }, ICONS), vim('#fe8019') .. ' ')
       nvim.reference_newer = true
-      t.eq(look(t, { nvim = nvim }), vim('#83a598') .. ' ')
-      t.eq(look(t, { nvim = { enabled = true, servers = 0 } }), '')
-      t.eq(look(t, { nvim = { enabled = false, servers = 5 } }), '')
+      t.eq(look(t, { nvim = nvim }, ICONS), vim('#83a598') .. ' ')
+      t.eq(look(t, { nvim = { enabled = true, servers = 0 } }, ALL_ICONS), '')
+      t.eq(look(t, { nvim = { enabled = false, servers = 5 } }, ALL_ICONS), '')
 
       for color, keyboard in pairs({
         ['#83a598'] = { keychron = true, ahk = 0 },
@@ -46,29 +48,31 @@ return {
         ['#fe8019'] = { keychron = true, ahk = 1 },
       }) do
         keyboard.enabled = true
-        t.eq(look(t, { keyboard = keyboard }), '<' .. color .. '><italic>' .. KEYBOARD .. '<reset> ')
+        local shown = '<' .. color .. '><italic>' .. KEYBOARD .. '<reset> '
+        t.eq(look(t, { keyboard = keyboard }, ALL_ICONS), shown)
+        t.eq(look(t, { keyboard = keyboard }, ICONS), color == '#98971a' and '' or shown)
       end
-      t.eq(look(t, { keyboard = { enabled = true } }), '')
+      t.eq(look(t, { keyboard = { enabled = true } }, ALL_ICONS), '')
       t.eq(
-        look(t, { nvim = nvim, keyboard = { enabled = true, keychron = true } }),
+        look(t, { nvim = nvim, keyboard = { enabled = true, keychron = true } }, ICONS),
         vim('#83a598') .. ' <#83a598><italic>' .. KEYBOARD .. '<reset> '
       )
     end,
   },
   {
-    'the settings: counts, texts in place of icons, a question mark',
+    'the settings: a text in place of the icons, counts, a question mark',
     function(t)
       local stale = { nvim = { enabled = true, servers = 5, stale_servers = 2, out_of_date = true } }
-      t.eq(look(t, stale, { worker_counts = true }), vim('#fe8019') .. '<#fe8019> 2<reset>  ')
-      t.eq(look(t, stale, { worker_icons = false }), '<#fe8019>nvim servers out of date<reset>  ')
-      t.eq(
-        look(t, stale, { worker_icons = false, worker_counts = true }),
-        '<#fe8019>nvim servers out of date (2/5)<reset>  '
-      )
-      t.eq(look(t, { nvim = { enabled = true, servers = 5 } }, { worker_icons = false }), '')
+      t.eq(look(t, stale, { worker_icons = true, worker_counts = true }), vim('#fe8019') .. '<#fe8019> 2<reset>  ')
+      t.eq(look(t, stale), '<#fe8019>nvim servers out of date<reset>  ')
+      t.eq(look(t, stale, { worker_counts = true }), '<#fe8019>nvim servers out of date (2/5)<reset>  ')
+      t.eq(look(t, { nvim = { enabled = true, servers = 5 }, keyboard = { enabled = true, keychron = true } }), '')
       local old = { updated = t.shims.now - 60 }
-      t.eq(look(t, old), '')
-      t.eq(look(t, old, { worker_unknown_icon = true }), '<#665c54>' .. utf8.char(0xf128) .. '<reset>  ')
+      t.eq(look(t, old, ICONS), '')
+      t.eq(
+        look(t, old, { worker_icons = true, worker_unknown_icon = true }),
+        '<#665c54>' .. utf8.char(0xf128) .. '<reset>  '
+      )
     end,
   },
   {
@@ -162,7 +166,7 @@ return {
       local text = 'pc_remote: tailscale is not connected, its listener starts once it is'
       t.eq(
         poll(down),
-        'log_warn("wezconf: ' .. text .. ' (x)"); window:set_right_status("<#fe8019>⚠ ' .. text .. '<reset> ")'
+        'log_warn("wezconf: ' .. text .. ' (x)"); window:set_right_status("<#fe8019>⚠ ' .. text .. '<reset>  ")'
       )
       t.eq(poll(down), '')
       t.contains(poll({ updated = now, running = false, error = 'port in use' }), '⚠ pc_remote stopped: port in use<')

@@ -3,7 +3,6 @@ local wezterm = require('wezterm')
 local map = require('wezconf.core.map')
 local markers = require('wezconf.agents.markers')
 local note = require('wezconf.status.note')
-local nvim = require('wezconf.nvim')
 local nvim_report = require('wezconf.nvim.report')
 local platform = require('wezconf.core.platform')
 local sessions = require('wezconf.sessions')
@@ -41,14 +40,11 @@ function M.setup()
   map.key('C', mods.LEADER, markers.demo, { desc = 'Show what the messages about finished agents look like' })
 
   map.key('m', mods.LEADER, sessions.save, { desc = "Save the window's tabs, panes and programs" })
-  map.key('.', mods.LEADER, nvim.opens_pane(sessions.restore), {
+  map.key('.', mods.LEADER, sessions.restore, {
     desc = 'Restore the saved tabs, in a window with one tab and pane',
   })
   map.key('S', mods.LEADER, show_session, { desc = "Show the saved session (tmux's when tmux runs in the pane)" })
 
-  map.key('n', mods.LEADER, nvim_report.sync, {
-    desc = 'Match the nvim servers with the panes now (pane mode), details in ~/wez_nvim_log.txt',
-  })
   map.key('r', mods.LEADER, nvim_report.show, {
     desc = 'Write down which nvim servers there are in ~/wez_nvim_log.txt',
   })

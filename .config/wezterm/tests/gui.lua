@@ -341,7 +341,7 @@ PARTS.sessions = {
   {
     'the pool of nvim servers is there, and a client gets an answer',
     function()
-      local pool = nvim_servers.list(true)
+      local pool = nvim_servers.list()
       if #pool ~= 2 or not (pool[1].alive and pool[2].alive) then
         return false
       end
@@ -361,10 +361,12 @@ PARTS.sessions = {
   {
     'ended servers take their files with them',
     function()
-      return #nvim_servers.list(false) == 0
+      return #nvim_servers.running() == 0
     end,
     before = function()
-      nvim_servers.kill(nvim_servers.list(true), true)
+      for _, server in ipairs(nvim_servers.list()) do
+        process.run({ 'kill', '-9', tostring(server.pid) })
+      end
     end,
     keys = {},
   },

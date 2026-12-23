@@ -27,9 +27,9 @@ return {
     function(t)
       local message, window = setup(t, 2)
       local looks = {
-        success = '<#98971a>✓ Saved<reset> main',
-        failure = '<#cc241d>✗ Saved<reset> main',
-        warning = '<#fe8019>⚠ Saved<reset> main',
+        success = '<#98971a>✓ Saved<reset>  main',
+        failure = '<#cc241d>✗ Saved<reset>  main',
+        warning = '<#fe8019>⚠ Saved<reset>  main',
       }
       for kind, look in pairs(looks) do
         message.notify(window, TITLE, 'Saved', kind)
@@ -43,7 +43,7 @@ return {
     function(t)
       local message, window = setup(t, 2)
       message.notify(window, TITLE, 'Hi', message.kinds.SUCCESS, { timeout_ms = 7500, prefix = false })
-      t.eq(t.shims.take(), { 'window:set_right_status("<#98971a>Hi<reset> main")' })
+      t.eq(t.shims.take(), { 'window:set_right_status("<#98971a>Hi<reset>  main")' })
       t.eq(seconds_shown(t, message, window), 8)
     end,
   },
@@ -52,7 +52,7 @@ return {
     function(t)
       local message, window = setup(t, 2)
       message.progress(window, 'Saving')
-      t.eq(t.shims.take(), { 'window:set_right_status("<#83a598>Saving<reset> main")' })
+      t.eq(t.shims.take(), { 'window:set_right_status("<#83a598>Saving<reset>  main")' })
       t.eq(seconds_shown(t, message, window), nil)
       message.notify(window, TITLE, 'Saved', message.kinds.SUCCESS)
       t.eq(seconds_shown(t, message, window), 3)

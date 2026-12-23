@@ -3,6 +3,7 @@ local wezterm = require('wezterm')
 local DIR = '/home/tester/.wezterm/nvim-servers/'
 local LOG = '/home/tester/wez_nvim_log.txt'
 local ON = { WEZ_NVIM_SERVERS = '1' }
+local LOCALAPPDATA = 'C:/Users/tester/AppData/Local'
 local NVIM_PID, OTHER_NVIM_PID, WECTERM_PID, REUSED_PID = 501, 502, 601, 602
 
 --- The config with the servers on, these other settings, and these files in the servers' dir.
@@ -30,6 +31,15 @@ local function started(t)
     table.insert(name and names or others, name or call)
   end
   return names, others
+end
+
+--- The contents of every file.
+local function disk_texts(disk)
+  local texts = {}
+  for _, contents in pairs(disk) do
+    texts[#texts + 1] = contents
+  end
+  return texts
 end
 
 --- The files in the servers' dir, sorted.
@@ -77,8 +87,6 @@ return {
     function(t)
       on(t, 'linux')
       t.eq(t.load('').build().set_environment_variables, {
-        WEZ_NVIM_MODE = 'pool',
-        WEZ_NVIM_INSTANCE = '4242',
         WEZ_NVIM_DIR = DIR:sub(1, -2),
         WEZ_NVIM_POOL_SIZE = '5',
         WEZ_NVIM_POOL_MIN_FREE = '2',
@@ -161,108 +169,40 @@ return {
     end,
   },
   {
-    'pool mode and servers off: the keys are plain actions',
+    'Windows: none while the nvim fork is installed, whatever the switch says; NVIM_FAST_START=0 has them back',
     function(t)
-      on(t, 'linux')
-      local function plain()
-        local actions = {}
-        for _, entry in ipairs(t.load('').build().keys) do
-          actions[entry.mods .. '+' .. entry.key] = t.shims.dump(entry.action)
-        end
-        return { actions['LEADER+q'], actions['LEADER+t'], actions['LEADER|SHIFT+q'] }
-      end
-      local expected = { '{CloseCurrentPane={confirm=false}}', '{SpawnTab="DefaultDomain"}', '"QuitApplication"' }
-      t.eq(plain(), expected)
-      t.on('linux')
-      t.eq(plain(), expected)
-    end,
-  },
-  {
-    'pane mode: a key that opens a pane starts its server; one that closes it ends it, quitting all',
-    function(t)
-      local disk = on(t, 'linux', { nvim_server_mode = 'pane' }, { ['nvim-wez-4242-12.pid'] = OTHER_NVIM_PID })
-      t.shims.new_scene({ panes = 2 }) -- the panes 11 and 12
-      local calls = t.press('LEADER+Enter')
-      t.contains(calls[1], 'window:perform_action({SplitPane=')
-      t.eq(calls[2], 'call_after(0.15)')
-      t.contains(calls[3], 'nvim-wez-4242-11.sock"')
-      t.eq(#calls, 3)
-
-      disk[DIR .. 'nvim-wez-4242-11.pid'] = tostring(NVIM_PID)
-      disk[DIR .. 'nvim-wez-601-11.pid'] = tostring(OTHER_NVIM_PID) -- the same pane id in another wezterm
-      calls = t.press('LEADER+q')
-      t.eq(calls[1], 'background(["kill", "-9", "501"])')
-      t.contains(calls[2], 'CloseCurrentPane')
-      t.eq(files_of(disk), { 'nvim-wez-4242-12.pid', 'nvim-wez-601-11.pid' })
-
-      disk[DIR .. 'nvim-wez-4242-11.pid'] = tostring(NVIM_PID)
-      calls = t.press('LEADER|SHIFT+q')
-      -- run, not background: nothing runs after wezterm has quit
-      t.eq(calls, { 'run(["kill", "-9", "501", "502"])', 'window:perform_action("QuitApplication")' })
-      t.eq(files_of(disk), { 'nvim-wez-601-11.pid' })
-    end,
-  },
-  {
-    'pane mode: orphans end at the third look, those of a wezterm that is gone too; WecTerm is none',
-    function(t)
-      local disk = on(t, 'windows', { nvim_server_mode = 'pane', nvim_sync_seconds = 2 })
-      disk['C:/Users/tester/.wezterm/nvim-servers/nvim-wez-4242-11.pid'] = tostring(NVIM_PID)
-      for name, pid in pairs({ ['4242-99'] = 71, ['601-1'] = 72, ['602-1'] = 73, ['x99-1'] = 74 }) do
-        disk['C:/Users/tester/.wezterm/nvim-servers/nvim-wez-' .. name .. '.pid'] = tostring(pid)
-      end
-      t.shims.new_scene({})
-      local poll = t.load('nvim').poll
-      for look = 1, 3 do
-        t.eq(t.shims.take(), {}, 'look ' .. look)
-        t.shims.now = t.shims.now + 1
-        poll()
-        t.shims.now = t.shims.now + 1
-        poll() -- not every tick
-      end
-      t.eq(t.shims.take(), { 'background(["taskkill", "/F", "/PID", "71", "/PID", "73"])' })
-      t.eq(files_of(disk), { 'nvim-wez-4242-11.pid', 'nvim-wez-601-1.pid', 'nvim-wez-x99-1.pid' })
-    end,
-  },
-  {
-    'pane mode: nothing is ended while wezterm cannot say which panes there are',
-    function(t)
-      on(t, 'linux', { nvim_server_mode = 'pane', nvim_sync_seconds = 1 }, { ['nvim-wez-4242-99.pid'] = NVIM_PID })
-      local scene = t.shims.new_scene({ tabs = 2 })
-      scene.mux_window.tabs = function()
-        error('window id 0 not found in mux')
-      end
-      for _ = 1, 5 do
-        t.shims.now = t.shims.now + 1
+      local fork = LOCALAPPDATA .. '/nvim-fork/bin/nvim.exe'
+      for _, case in ipairs({
+        -- the switch, the fork's file, LOCALAPPDATA, how many servers are started
+        { nil, true, true, 0 },
+        { '1', true, true, 0 },
+        { ' ', true, true, 0 },
+        { '0', true, true, 5 },
+        { 'Off', true, true, 5 },
+        { nil, false, true, 5 },
+        { nil, true, false, 5 },
+      }) do
+        local switch, installed, has_dir, count = case[1], case[2], case[3], case[4]
+        t.on('windows', {
+          WEZ_NVIM_SERVERS = '1',
+          NVIM_FAST_START = switch,
+          LOCALAPPDATA = has_dir and LOCALAPPDATA or nil,
+        })
+        t.disk(installed and { [fork] = '' } or {})
+        wezterm.GLOBAL.nvim_pool_filled_at = nil -- a new wezterm each time, not a reload
+        local what = ('%s, installed: %s, dir: %s'):format(switch, installed, has_dir)
+        t.eq(next(t.load('nvim').env()) ~= nil, count > 0, what)
         t.load('nvim').poll()
+        t.eq(#started(t), count, what)
       end
-      t.eq(t.shims.take(), {})
     end,
   },
   {
-    'LEADER+n: pane mode compares at once and says what it did; the pool has nothing to compare',
+    'Linux: NVIM_FAST_START is not for wezterm there',
     function(t)
-      local disk = on(t, 'linux', { nvim_server_mode = 'pane' }, {
-        ['nvim-wez-4242-11.pid'] = NVIM_PID,
-        ['nvim-wez-4242-21.pid'] = REUSED_PID,
-      })
-      t.shims.new_scene({ tabs = 2 })
-      local calls = t.press('LEADER+n')
-      t.contains(calls[1], 'nvim-wez-4242-21.sock"')
-      t.contains(calls[2], '✗ 2 pane(s), 1 server(s): spawned 1, killed 0<')
-      t.contains(disk[LOG], '  manual sync  instance=4242  mode=pane ===\n')
-      t.contains(
-        disk[LOG],
-        '\nfiles removed of one that has ended: nvim-wez-4242-21\nstarted: nvim-wez-4242-21\nresult: '
-      )
-      disk[DIR .. 'nvim-wez-4242-21.pid'] = tostring(OTHER_NVIM_PID)
-      t.contains(t.press('LEADER+n')[1], '✓ in sync: 2 pane(s), 2 server(s)<')
-
-      on(t, 'linux')
-      t.shims.new_scene({ tabs = 2 })
-      t.contains(t.press('LEADER+n')[1], '✓ pool mode: nothing to reconcile<')
-      t.on('linux')
-      t.disk({})
-      t.contains(t.press('LEADER+n')[1], '✗ nvim servers are disabled<')
+      t.on('linux', { WEZ_NVIM_SERVERS = '1', NVIM_FAST_START = '1', LOCALAPPDATA = LOCALAPPDATA })
+      t.disk({ [LOCALAPPDATA .. '/nvim-fork/bin/nvim.exe'] = '' })
+      t.eq(t.load('nvim').enabled(), true)
     end,
   },
   {
@@ -272,8 +212,6 @@ return {
         ['nvim-wez-pool-a1.pid'] = NVIM_PID,
         ['nvim-wez-pool-a1.lease'] = 'pid=9 pane=3\n',
         ['nvim-wez-pool-b2.pid'] = REUSED_PID,
-        ['nvim-wez-4242-99.pid'] = OTHER_NVIM_PID,
-        ['nvim-wez-601-1.pid'] = NVIM_PID,
       }
       local disk = on(t, 'linux', {}, there)
       local before = files_of(disk)
@@ -282,23 +220,40 @@ return {
       local text = disk[LOG]
       for _, line in ipairs({
         '  nvim_servers       = true  (env WEZ_NVIM_SERVERS)\n',
-        '  window 0: 2 tab(s)\n    tab 1 (id 1): 1 pane(s) [11]\n',
-        'pool servers, shared by every wezterm: 2 = 1 free + 1 in use\n',
+        '  nvim_fast_start    = false (os linux)\n',
+        '  window 0: 2 tab(s)\n    tab 1 (id 1): pane(s) 11\n',
+        'servers, shared by every wezterm: 2 = 1 free + 1 in use\n',
         '  nvim-wez-pool-a1                 pid=501     alive           in use by pid=9 pane=3\n',
         '  nvim-wez-pool-b2                 pid=602     PID NOT RUNNING free\n',
-        'REDUNDANT, seen so 0 of 3 times\n',
+        '  few are free: the next `vim` starts another one\n',
         '1 server(s) have ended without removing their files',
-        'servers of the panes of other wezterms',
+        '\nresult: pool: 1 free',
       }) do
         t.contains(text, line)
       end
       t.eq(files_of(disk), before)
 
-      on(t, 'linux', { nvim_server_mode = 'pane' }, there)
-      t.contains(t.press('LEADER+r')[1], '✗ 2 pane(s), 1 server(s): 2 missing, 1 redundant<')
       t.on('linux')
       t.disk({})
       t.contains(t.press('LEADER+r')[1], '✓ switched off; 2 pane(s)<')
+
+      t.on('windows', { LOCALAPPDATA = LOCALAPPDATA })
+      disk = t.disk({ [LOCALAPPDATA .. '/nvim-fork/bin/nvim.exe'] = '' })
+      t.contains(t.press('LEADER+r')[1], '✓ switched off, vim is the nvim fork; 2 pane(s)<')
+      t.contains(table.concat(disk_texts(disk)), 'the nvim fork is installed')
+    end,
+  },
+  {
+    'LEADER+r: the servers are there too when wezterm cannot say which panes there are',
+    function(t)
+      local disk = on(t, 'linux', {}, { ['nvim-wez-pool-a1.pid'] = NVIM_PID })
+      local scene = t.shims.new_scene({ tabs = 2 })
+      scene.mux_window.tabs = function()
+        error('window id 0 not found in mux')
+      end
+      t.press('LEADER+r')
+      t.contains(disk[LOG], 'cannot list the panes: ')
+      t.contains(disk[LOG], '\nresult: pool: 1 free (min 2), 1 total, 0 pane(s)\n')
     end,
   },
   {
@@ -309,7 +264,8 @@ return {
       t.load('nvim.servers').list = function()
         error('boom')
       end
-      t.contains(t.press('LEADER+r')[1], '✗ report (read-only) failed, see ~/wez_nvim_log.txt<')
+      t.contains(t.press('LEADER+r')[1], '✗ the report failed, see ~/wez_nvim_log.txt<')
+      t.contains(disk[LOG], '\nERROR: ')
       t.contains(disk[LOG], 'boom\n')
       t.eq(wezterm.GLOBAL.nvim_pool_filled_at, nil)
     end,

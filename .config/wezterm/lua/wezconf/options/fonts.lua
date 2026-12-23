@@ -5,9 +5,9 @@
 -- whole font. So the nerd font is named as the fallback, once for normal text and once for each
 -- text style that marks an icon:
 --
---   normal       every icon                                     ICON_SCALE
---   italic       the keyboard icon, a little bigger             KEYBOARD_ICON_SCALE
---   italic, dim  the vim icon, in between                       VIM_ICON_SCALE
+--   normal       every other icon    ICON_SCALE
+--   italic       the keyboard icon   KEYBOARD_ICON_SCALE
+--   italic, dim  the vim icon        VIM_ICON_SCALE
 --
 -- The nerd font keeps its normal style in the italic rules, so no icon is slanted, and Regular
 -- weight in the dim one, so it isn't faded. Text itself looks as with wezterm's default rules.
@@ -20,8 +20,9 @@ local M = {}
 local TEXT_FONT = 'JetBrains Mono' -- wezterm's default, named so the fallback can follow it
 local ICON_FONT = 'Symbols Nerd Font Mono'
 local ICON_SCALE = 0.8 -- 1.0 is the font's own size
-local KEYBOARD_ICON_SCALE = 0.9
-local VIM_ICON_SCALE = 0.85
+-- Small enough that the space after them looks about as wide as the one in front
+local KEYBOARD_ICON_SCALE = 0.75
+local VIM_ICON_SCALE = 0.75
 
 ---@param config table
 function M.apply(config)

@@ -1,7 +1,6 @@
 -- Tabs, workspaces, quitting.
 local wezterm = require('wezterm')
 local map = require('wezconf.core.map')
-local nvim = require('wezconf.nvim')
 local tmux = require('wezconf.adapters.tmux')
 
 local M = {}
@@ -37,7 +36,7 @@ local function ask_name(description, rename)
 end
 
 function M.setup()
-  map.key('t', mods.LEADER, nvim.opens_pane(act.SpawnTab('DefaultDomain')), { desc = 'New tab' })
+  map.key('t', mods.LEADER, act.SpawnTab('DefaultDomain'), { desc = 'New tab' })
   map.key('w', mods.LEADER, act.ShowTabNavigator, { desc = 'List the tabs' })
   for number = 1, NUMBERED_TABS do
     map.key(tostring(number % 10), mods.LEADER, act.ActivateTab(number - 1), { desc = 'Go to tab ' .. number })
@@ -65,7 +64,7 @@ function M.setup()
     { desc = 'Rename the workspace' }
   )
 
-  map.key('Q', mods.LEADER, nvim.quits(act.QuitApplication), { desc = 'Quit wezterm' })
+  map.key('Q', mods.LEADER, act.QuitApplication, { desc = 'Quit wezterm' })
 end
 
 return M

@@ -50,8 +50,8 @@ return {
       BUSY.process = { name = 'nvim', argv = { 'nvim', "it's" } }
       t.shims.new_scene(BUSY)
       t.eq(t.press('LEADER+m'), {
-        'window:set_right_status("' .. PROGRESS .. 'Saving session: coding...<reset> ")',
-        'window:set_right_status("' .. OK .. 'Workspace state saved successfully<reset> ")',
+        'window:set_right_status("' .. PROGRESS .. 'Saving session: coding...<reset>  ")',
+        'window:set_right_status("' .. OK .. 'Workspace state saved successfully<reset>  ")',
       })
       local saved = wezterm.json_parse(disk[FILE])
       t.eq({ saved.name, #saved.tabs, #saved.tabs[1].panes }, { 'coding', 4, 2 })

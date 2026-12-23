@@ -1,7 +1,7 @@
 -- The Claude Code subscription's usage on the status line, as the awesome bar shows it
 -- (~/.config/awesome/claude_usage, the "bare" style):
 --
---   ✻ 5h 6% · 7d 92% · F 99% ⚑
+--   * 5h 6% · 7d 92% · F 99% ⚑
 --
 -- the 5 hour window, the 7 day window, each model's weekly limit by its first letter, and a flag while
 -- a session waits for an answer. Red from 90 % on; '!429', '!auth', '!net' in grey without any numbers.
@@ -35,7 +35,9 @@ local BLOCKED_COMPUTERS = { 'devpc' }
 local WINDOWS = { 'five_hour', 'seven_day', 'scoped' }
 local HIDDEN_AT_ZERO = { fable = true } -- models left out while they are at 0 %, lower case
 
-local ICON = '✻ ' -- the one Claude Code spins; awesome draws a starburst
+-- Level with the text, and with so little margin of its own that the space before it looks as wide as the
+-- one after the text. So would '●'. With '✻', which Claude Code spins, that space looks wider
+local ICON = '* '
 local WINDOW_SEPARATOR = ' · '
 local ATTENTION_FLAG = ' ⚑'
 local SPEND_TEXT = ' +%s' -- ' €' would be a mark without the amount
@@ -275,10 +277,8 @@ function M.segments()
     text, color = describe(usage)
   end
   return {
-    { Foreground = { Color = ORANGE } },
-    { Text = ICON },
     { Foreground = { Color = color } },
-    { Text = text },
+    { Text = ICON .. text },
     'ResetAttributes',
     { Text = SEPARATOR },
   }

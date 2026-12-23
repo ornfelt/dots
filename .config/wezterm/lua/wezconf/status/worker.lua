@@ -42,7 +42,7 @@ local function add(items, text, color, attributes)
   items[#items + 1] = 'ResetAttributes'
 end
 
---- The nvim icon's color, nil for no icon: without a server nothing can be out of date.
+--- The nvim icon's color, nil for no icon: nothing to see, or no server that could be out of date.
 ---@param nvim table
 ---@return string? color, integer? stale how many servers are
 local function nvim_color(nvim)
@@ -53,7 +53,7 @@ local function nvim_color(nvim)
   elseif nvim.out_of_date then
     return colors.orange_bright, nvim.stale_servers -- the config is newer than the servers
   end
-  return colors.green
+  return settings.get('worker_ok_icons') and colors.green or nil
 end
 
 --- The keyboard icon's color, nil for no icon.
@@ -67,7 +67,10 @@ local function keyboard_color(keyboard)
   if keyboard.keychron == ahk_runs then
     return colors.orange_bright -- caps lock is mapped twice or not at all, normally for one tick
   end
-  return keyboard.keychron and colors.blue_bright or colors.green -- it remaps itself, or AutoHotkey does
+  if keyboard.keychron then
+    return colors.blue_bright -- it remaps itself
+  end
+  return settings.get('worker_ok_icons') and colors.green or nil -- AutoHotkey does
 end
 
 ---@param state table

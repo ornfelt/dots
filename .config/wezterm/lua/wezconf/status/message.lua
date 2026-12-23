@@ -34,7 +34,7 @@ local LOOKS = {
 
 M.TIMEOUT_MS = 3000
 local TOAST_TIMEOUT_MS = platform.is_linux and 3000 or 2000
-local SEPARATOR = ' ' -- between the message and the rest of the line
+local SEPARATOR = '  ' -- between the message and the rest of the line, as between its parts
 
 ---@class wezconf.Message
 ---@field text string

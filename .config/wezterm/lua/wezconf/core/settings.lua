@@ -37,8 +37,6 @@ M.gpu_presets = {
   SOFTWARE = 'software', -- CPU rendering: the last resort, remote sessions
 }
 
-M.nvim_server_modes = { POOL = 'pool', PANE = 'pane' }
-
 ---@param set table<string, string>
 ---@return string[] # its values, sorted
 local function values_of(set)
@@ -114,11 +112,13 @@ M.definitions = {
     env = { 'WEZ_NVIM_SERVERS', { name = 'WEZ_ENABLE_ON_LINUX', os = 'linux' } },
     desc = 'Keep headless nvim servers ready for the panes',
   },
-  nvim_server_mode = {
-    type = 'choice',
-    default = M.nvim_server_modes.POOL,
-    values = values_of(M.nvim_server_modes),
-    desc = 'pool: servers any pane can use, which outlive wezterm; pane: one per pane, ended with it',
+  nvim_fast_start = {
+    type = 'boolean',
+    default = true,
+    os = { linux = false },
+    -- The PowerShell profile and the nvim config read it too. On Linux it is for .zshrc and nvim only
+    env = { { name = 'NVIM_FAST_START', os = 'windows' } },
+    desc = "Keep no nvim servers while the nvim fork is installed, which the shells' vim starts then",
   },
   nvim_pool_size = {
     type = 'number',
@@ -135,11 +135,6 @@ M.definitions = {
     default = false, -- or killing the servers by hand brings them back within a second
     desc = 'Fill the pool again whenever it has shrunk; off: once per wezterm',
   },
-  nvim_sync_seconds = {
-    type = 'number',
-    default = 0,
-    desc = 'Pane mode: how often to compare servers and panes; 0: only after the keys that open or close a pane',
-  },
   background_worker = {
     type = 'boolean',
     default = true,
@@ -148,8 +143,13 @@ M.definitions = {
   },
   worker_icons = {
     type = 'boolean',
-    default = true,
+    default = false,
     desc = 'Show icons for the nvim servers and the keyboard; off: only a text when nvim servers are out of date',
+  },
+  worker_ok_icons = {
+    type = 'boolean',
+    default = false,
+    desc = 'With the icons: show the green ones too; off: an icon only when there is something to see',
   },
   worker_counts = {
     type = 'boolean',

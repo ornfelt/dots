@@ -30,7 +30,7 @@ return {
       t.shims.new_scene({ cwd = 'file://host/x', tabs = 2 })
       t.eq(t.press('LEADER+g'), {
         ('open_with("%s/tree/fix/%%2312/c%%23/a%%20b")'):format(GITHUB),
-        'window:set_right_status("<#98971a>✓ Opening repo/c#/a b @ fix/#12<reset> ")',
+        'window:set_right_status("<#98971a>✓ Opening repo/c#/a b @ fix/#12<reset>  ")',
       })
     end,
   },

@@ -5,20 +5,20 @@ local STATE, TOGGLE, REQUEST = DIR .. 'bg-status.json', DIR .. 'claude-usage.tog
 local ON = { WEZ_BG_TASKS = '1' }
 local KEY = 'LEADER+c'
 
---- The usage as text, after the icon, for what the worker knows.
+--- The usage as text, without the icon, for what the worker knows.
 local function look(t, usage, definitions)
   t.on('linux', ON)
   t.disk({ [TOGGLE] = 'on', [STATE] = wezterm.json_encode({ updated = t.shims.now, claude_usage = usage }) })
   for name, value in pairs(definitions or {}) do
     t.load('core.settings').definitions[name].default = value
   end
-  return t.look(t.load('status.usage').segments()):match('^<#C86D50>✻ (.*)<reset>  $')
+  return t.look(t.load('status.usage').segments()):match('^(.*)<reset>  $')
 end
 
 --- The message LEADER+c shows.
 local function toggle(t)
   t.shims.new_scene({ tabs = 2 })
-  return t.press(KEY)[1]:match('"(.*)<reset> "')
+  return t.press(KEY)[1]:match('"(.*)<reset>  "')
 end
 
 return {
@@ -31,26 +31,26 @@ return {
       local cases = {
         {
           { five_hour = window(6), seven_day = window(89.6), scoped = { window(12, 'Fable') } },
-          '<#C86D50>5h 6% · 7d 90% · F 12%',
+          '<#C86D50>* 5h 6% · 7d 90% · F 12%',
         },
-        { { seven_day = window(90) }, '<#C8442E>7d 90%' },
-        { { five_hour = window(1) }, '<#C86D50>5h 1% · 7d --' },
+        { { seven_day = window(90) }, '<#C8442E>* 7d 90%' },
+        { { five_hour = window(1) }, '<#C86D50>* 5h 1% · 7d --' },
         {
           { seven_day = window(1), scoped = { window(0.4, 'Fable'), window(0, 'Opus'), window(95, 'Ö') } },
-          '<#C8442E>7d 1% · O 0% · Ö 95%',
+          '<#C8442E>* 7d 1% · O 0% · Ö 95%',
         },
-        { { seven_day = window(1), attention = 2 }, '<#C86D50>7d 1% ⚑' },
-        { { error = { code = 'rate_limited' } }, '<#9C9A93>!429' },
-        { { error = { code = 'new' } }, '<#9C9A93>!err' },
-        { { seven_day = window(5), error = { code = 'network' } }, '<#C86D50>7d 5%' },
-        { {}, '<#C86D50>…' },
-        { { fetched_at = 1 }, '<#C86D50>--' },
+        { { seven_day = window(1), attention = 2 }, '<#C86D50>* 7d 1% ⚑' },
+        { { error = { code = 'rate_limited' } }, '<#9C9A93>* !429' },
+        { { error = { code = 'new' } }, '<#9C9A93>* !err' },
+        { { seven_day = window(5), error = { code = 'network' } }, '<#C86D50>* 7d 5%' },
+        { {}, '<#C86D50>* …' },
+        { { fetched_at = 1 }, '<#C86D50>* --' },
       }
       for _, case in ipairs(cases) do
         case[1].enabled = true
         t.eq(look(t, case[1]), case[2])
       end
-      t.eq(look(t, { enabled = false, seven_day = window(5) }), '<#C86D50>…')
+      t.eq(look(t, { enabled = false, seven_day = window(5) }), '<#C86D50>* …')
     end,
   },
   {
@@ -66,7 +66,10 @@ return {
         { { enabled = false, used = 3 }, '' },
       }) do
         usage.spend = case[1]
-        t.eq(look(t, usage, { claude_usage_spend = true, claude_usage_attention = false }), '<#C86D50>7d 5%' .. case[2])
+        t.eq(
+          look(t, usage, { claude_usage_spend = true, claude_usage_attention = false }),
+          '<#C86D50>* 7d 5%' .. case[2]
+        )
       end
     end,
   },

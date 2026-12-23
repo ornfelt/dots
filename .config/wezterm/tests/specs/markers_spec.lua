@@ -18,7 +18,7 @@ local function tick(t, markers, scene)
   markers.poll(scene.window)
   local calls = t.shims.take()
   assert(#calls < 2, table.concat(calls, '; '))
-  return calls[1] and (calls[1]:match('^window:set_right_status%("(.*)<reset> "%)$') or calls[1])
+  return calls[1] and (calls[1]:match('^window:set_right_status%("(.*)<reset>  "%)$') or calls[1])
 end
 
 --- The icon tab 2 gets.
@@ -157,9 +157,9 @@ return {
     function(t)
       t.shims.new_scene({ tabs = 2 })
       t.eq(t.press('LEADER|SHIFT+c'), {
-        'window:set_right_status("<#fe8019>💥 Error in demo (rate_limit, tab 1, pane 11)<reset> ")',
+        'window:set_right_status("<#fe8019>💥 Error in demo (rate_limit, tab 1, pane 11)<reset>  ")',
         'call_after(4)',
-        'window:set_right_status("<#98971a>✨ Finished in demo (tab 1, pane 11)<reset> ")',
+        'window:set_right_status("<#98971a>✨ Finished in demo (tab 1, pane 11)<reset>  ")',
       })
     end,
   },
