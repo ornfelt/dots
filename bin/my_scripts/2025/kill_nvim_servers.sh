@@ -23,15 +23,8 @@
 #                               files. Defaults to $WEZ_NVIM_DIR, else
 #                               ~/.wezterm/nvim-servers. Can also be given
 #                               positionally.
-#   -s, --scope SCOPE           all      every managed server (default)
-#                               pane     only per-pane servers,
-#                                        nvim-wez-<wezterm pid>-<pane id>
-#                               pool     only pooled servers, nvim-wez-pool-*
-#                               orphans  only per-pane servers whose owning
-#                                        wezterm is no longer running, which is
-#                                        the safe option while you are still
-#                                        using wezterm
-#   -i, --instance PID          Only servers belonging to this wezterm instance.
+#   -i, --instance PID          Only servers started by this wezterm instance.
+#                               They are shared: other panes may use them too.
 #   -p, --pattern PREFIX        Server name prefix to match. Widen at your own risk.
 #   -k, --keep-state-dir        Leave the .pid/.lease files alone.
 #   -f, --force                 Do not ask for confirmation.
@@ -41,8 +34,8 @@
 #
 # EXAMPLES
 #   kill_nvim_servers.sh --dry-run
-#   kill_nvim_servers.sh --scope orphans --force
-#   kill_nvim_servers.sh --scope pool
+#   kill_nvim_servers.sh --force
+#   kill_nvim_servers.sh --instance 5052
 
 set -o pipefail
 
@@ -61,12 +54,11 @@ write_info()     { echo -e "${CYAN}${1}${RESET}"; }
 write_info_alt() { echo -e "${MAGENTA}${1}${RESET}"; }
 write_dim()      { echo -e "${DARKGRAY}${1}${RESET}"; }
 
-usage() { sed -n '3,45p' "$0" | sed 's/^# \{0,1\}//'; }
+usage() { sed -n '3,38p' "$0" | sed 's/^# \{0,1\}//'; }
 
 # --- options --------------------------------------------------------------
 
 STATE_DIR=""
-SCOPE="all"
 INSTANCE=""
 PATTERN="nvim-wez-"
 KEEP_STATE_DIR=0
@@ -76,7 +68,6 @@ DRY_RUN=0
 while [[ $# -gt 0 ]]; do
     case "$1" in
         -d|--dir|--state-dir) STATE_DIR=$2; shift 2 ;;
-        -s|--scope)           SCOPE=$(echo "$2" | tr '[:upper:]' '[:lower:]'); shift 2 ;;
         -i|--instance)        INSTANCE=$2; shift 2 ;;
         -p|--pattern)         PATTERN=$2; shift 2 ;;
         -k|--keep-state-dir)  KEEP_STATE_DIR=1; shift ;;
@@ -91,18 +82,13 @@ while [[ $# -gt 0 ]]; do
     esac
 done
 
-case "$SCOPE" in
-    all|pane|pool|orphans) ;;
-    *) write_err "Invalid --scope: $SCOPE (all|pane|pool|orphans)"; exit 2 ;;
-esac
-
 if [[ -z $STATE_DIR ]]; then
     STATE_DIR="${WEZ_NVIM_DIR:-$HOME/.wezterm/nvim-servers}"
 fi
 
 write_info_alt "== kill nvim servers =="
 write_dim      "   state dir : $STATE_DIR"
-write_dim      "   scope     : $SCOPE$([[ -n $INSTANCE ]] && echo "  instance=$INSTANCE")"
+[[ -n $INSTANCE ]] && write_dim "   instance  : $INSTANCE"
 write_dim      "   pattern   : $PATTERN*"
 echo ''
 
@@ -110,16 +96,13 @@ echo ''
 
 contains() { local n=$1; shift; local x; for x in "$@"; do [[ $x == "$n" ]] && return 0; done; return 1; }
 
-wez_pids=()
-while IFS= read -r p; do [[ -n $p ]] && wez_pids+=("$p"); done < <(pgrep -x wezterm-gui 2>/dev/null)
-
-# Derived from --pattern rather than hardcoded, so overriding the prefix still
-# classifies pool vs per-pane servers and still finds the owning instance
+# The servers wezterm itself started have its pid in their name (those of the
+# shells' vim have not). Derived from --pattern rather than hardcoded, so
+# overriding the prefix still finds the instance
 escaped=$(printf '%s' "$PATTERN" | sed 's/[][\\.^$*+?(){}|]/\\&/g')
-pane_re="^${escaped}([0-9]+)-[0-9]+$"
-pool_re="^${escaped}pool-([0-9]+)-[0-9]+$"
+instance_re="^${escaped}pool-([0-9]+)-[0-9]+$"
 
-declare -A SRV_KIND SRV_INST SRV_ALIVE SRV_PIDS SRV_BYTES
+declare -A SRV_INST SRV_PIDS SRV_BYTES
 names=()
 pagesize=$(getconf PAGESIZE 2>/dev/null || echo 4096)
 
@@ -145,22 +128,9 @@ for proc in /proc/[0-9]*; do
     name=${name%.sock}
     [[ $name == "$PATTERN"* ]] || continue
 
-    if [[ -z ${SRV_KIND[$name]+x} ]]; then
-        kind=pane
-        inst=""
-        owned=1
-        if [[ $name == "${PATTERN}pool-"* ]]; then
-            kind=pool
-            # Pool servers spawned from lua carry the instance that started
-            # them, so --instance can select them too; they are still shared
-            [[ $name =~ $pool_re ]] && inst=${BASH_REMATCH[1]}
-        elif [[ $name =~ $pane_re ]]; then
-            inst=${BASH_REMATCH[1]}
-            contains "$inst" "${wez_pids[@]}" || owned=0
-        fi
-        SRV_KIND[$name]=$kind
-        SRV_INST[$name]=$inst
-        SRV_ALIVE[$name]=$owned
+    if [[ -z ${SRV_PIDS[$name]+x} ]]; then
+        SRV_INST[$name]=""
+        [[ $name =~ $instance_re ]] && SRV_INST[$name]=${BASH_REMATCH[1]}
         SRV_PIDS[$name]=""
         SRV_BYTES[$name]=0
         names+=("$name")
@@ -179,11 +149,6 @@ fi
 
 targets=()
 for name in "${names[@]}"; do
-    case "$SCOPE" in
-        pane)    [[ ${SRV_KIND[$name]} == pane ]] || continue ;;
-        pool)    [[ ${SRV_KIND[$name]} == pool ]] || continue ;;
-        orphans) [[ ${SRV_KIND[$name]} == pane && ${SRV_ALIVE[$name]} -eq 0 ]] || continue ;;
-    esac
     if [[ -n $INSTANCE && ${SRV_INST[$name]} != "$INSTANCE" ]]; then continue; fi
     targets+=("$name")
 done
@@ -202,22 +167,16 @@ else
     write_info "Found ${#names[@]} managed server(s) across $matched process(es):"
     for name in "${names[@]}"; do
         if contains "$name" "${targets[@]}"; then mark='  KILL '; else mark='  keep '; fi
-        if [[ ${SRV_KIND[$name]} == pool ]]; then
-            owner='pool (shared)'
-        elif [[ ${SRV_ALIVE[$name]} -eq 1 ]]; then
-            owner="instance ${SRV_INST[$name]} (alive)"
+        if [[ -n ${SRV_INST[$name]} ]]; then
+            starter="by wezterm ${SRV_INST[$name]}"
         else
-            owner="instance ${SRV_INST[$name]} (DEAD)"
+            starter='by a shell'
         fi
         pids_csv=$(echo "${SRV_PIDS[$name]}" | tr ' ' ',')
         line=$(printf '%s%-34s %-26s pids=%-14s %6d MB' \
-            "$mark" "$name" "$owner" "$pids_csv" "$(( SRV_BYTES[$name] / 1048576 ))")
+            "$mark" "$name" "$starter" "$pids_csv" "$(( SRV_BYTES[$name] / 1048576 ))")
         if contains "$name" "${targets[@]}"; then
-            if [[ ${SRV_KIND[$name]} == pane && ${SRV_ALIVE[$name]} -eq 0 ]]; then
-                write_warn "$line"
-            else
-                echo "$line"
-            fi
+            echo "$line"
         else
             write_dim "$line"
         fi
@@ -305,7 +264,7 @@ if [[ $KEEP_STATE_DIR -eq 0 && -d $STATE_DIR ]]; then
     for file in "${stale_files[@]}"; do
         base=${file##*/}
         name=${base%.*}
-        if [[ -n ${SRV_KIND[$name]+x} ]] && ! contains "$name" "${targets[@]}"; then
+        if [[ -n ${SRV_PIDS[$name]+x} ]] && ! contains "$name" "${targets[@]}"; then
             continue
         fi
         rm -f "$file" 2>/dev/null && removed=$(( removed + 1 ))

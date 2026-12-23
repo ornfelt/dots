@@ -86,8 +86,7 @@ _audio_helper() {
 _kill_nvim_servers() {
     _arguments \
         '(-d --dir --state-dir 1)'{-d,--dir,--state-dir}'[the state dir, as the positional]:dir:_files -/' \
-        '(-s --scope)'{-s,--scope}'[which servers]:scope:((all\:"every server (the default)" pane\:"the ones of a pane" pool\:"the pooled ones" orphans\:"whose wezterm is gone"))' \
-        '(-i --instance)'{-i,--instance}'[only of this wezterm]:pid:_pids' \
+        '(-i --instance)'{-i,--instance}'[only those this wezterm started]:pid:_pids' \
         '(-p --pattern)'{-p,--pattern}'[the prefix of the server names]:prefix:(nvim-wez-)' \
         '(-k --keep-state-dir)'{-k,--keep-state-dir}'[keep the .pid and .lease files]' \
         '(-f --force)'{-f,--force}'[no confirmation]' \

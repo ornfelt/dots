@@ -505,7 +505,7 @@ esac
 # configured twice here. Attaching a UI to a warm server costs ~60ms instead of
 # the ~2.4s a cold nvim costs with this config.
 #
-#   vim                 attach to this pane's server (or lease a pooled one)
+#   vim                 attach to a free server, started first when there is none
 #   vim file1 file2     the same, opening those files first
 #   nvim                always a plain nvim, never a server
 #
@@ -683,27 +683,18 @@ nvim_server_claim_from_pool() {
 invoke_nvim_server() {
     local -a files
     files=("$@")
-    local mode=$WEZ_NVIM_MODE
 
-    if [[ -z $mode || $mode == off || -z $WEZ_NVIM_DIR ]]; then
+    # wezterm keeps no servers
+    if [[ -z $WEZ_NVIM_DIR ]]; then
         command nvim "${files[@]}"
         return
     fi
 
     local name="" lease=""
 
-    if [[ $mode == pool ]]; then
-        if nvim_server_claim_from_pool; then
-            name=$NVIM_CLAIM_NAME
-            lease=$NVIM_CLAIM_LEASE
-        fi
-    elif [[ -n $WEZTERM_PANE ]]; then
-        name="nvim-wez-${WEZ_NVIM_INSTANCE}-${WEZTERM_PANE}"
-        if ! nvim_server_ready "$name"; then
-            # The reconciler may not have caught up with a brand new pane yet
-            nvim_server_start "$name"
-        fi
-        nvim_server_wait "$name" "$NVIM_SERVER_WAIT_MS" || name=""
+    if nvim_server_claim_from_pool; then
+        name=$NVIM_CLAIM_NAME
+        lease=$NVIM_CLAIM_LEASE
     fi
 
     if [[ -z $name ]]; then
