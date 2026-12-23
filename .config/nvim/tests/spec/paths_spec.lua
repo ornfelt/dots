@@ -8,6 +8,16 @@ local PROFILE = [[Microsoft.PowerShell.Core\FileSystem::\\]] .. SERVER .. [[\hom
 
 local with_env = t.with_env
 
+-- another nvim that has a file open: arg 1 the file, 2 a file it makes once it has, 3 for how long
+local READER = [[
+local f = assert(io.open(arg[1], 'r'))
+io.open(arg[2], 'w'):close()
+vim.uv.sleep(tonumber(arg[3]))
+f:close()
+]]
+local READ_MS = 100
+local READER_WAIT_MS = 5000
+
 t.describe('paths.normalize', function()
   t.it('turns backslashes into slashes and collapses doubles', function()
     t.eq('C:/code/a b/c.txt', paths.normalize([[C:\code\\a b\c.txt]]))
@@ -195,5 +205,38 @@ t.describe('paths files and repos', function()
     local f = t.tmpdir('rw') .. '/sub/x.txt'
     t.truthy(paths.write_lines(f, { 'a', 'b' }))
     t.eq({ 'a', 'b' }, paths.read_lines(f))
+  end)
+end)
+
+t.describe('a file another program has open (N79)', function()
+  if not platform.is_windows then
+    t.skip('replacing it', 'Windows only')
+    return
+  end
+  t.it('is replaced once it is closed', function()
+    local dir = t.tmpdir('busy')
+    local f, script, opened = dir .. '/x.txt', dir .. '/reader.lua', dir .. '/opened'
+    t.truthy(paths.write_lines(f, { 'old' }))
+    t.write(script, vim.split(READER, '\n'))
+    local reader = vim.system({ vim.v.progpath, '--clean', '-l', script, f, opened, tostring(READ_MS) })
+    t.truthy(vim.wait(READER_WAIT_MS, function()
+      return vim.uv.fs_stat(opened) ~= nil
+    end, 5), 'the reader has it open')
+    local ok, err = paths.write_lines(f, { 'new' })
+    t.eq(0, reader:wait().code)
+    t.truthy(ok, err)
+    t.eq({ 'new' }, paths.read_lines(f))
+  end)
+  t.it('is left as it was when it stays open, with the error', function()
+    local dir = t.tmpdir('held')
+    local f = dir .. '/x.txt'
+    t.truthy(paths.write_lines(f, { 'old' }))
+    local handle = assert(io.open(f, 'r'))
+    local ok, err = paths.write_lines(f, { 'new' })
+    handle:close()
+    t.eq(false, ok)
+    t.truthy(tostring(err):find('EPERM', 1, true), err)
+    t.eq({ 'old' }, paths.read_lines(f))
+    t.eq(1, #vim.fn.readdir(dir), 'no temp file left')
   end)
 end)

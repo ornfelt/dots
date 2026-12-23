@@ -253,7 +253,8 @@ function M.lines()
 end
 
 ---Swaps the clipboard provider for one in memory (the + and * registers work headless); returns
----its store: store['+'] = { lines, regtype }.
+---its store: store['+'] = { lines, regtype }. run() does it for every spec: 'clipboard' is
+---unnamedplus, so any yank or delete would replace what the user has copied (N80).
 ---@return table<string, table>
 function M.fake_clipboard()
   local store = { ['+'] = { { '' }, 'v' }, ['*'] = { { '' }, 'v' } }
@@ -390,6 +391,7 @@ function M.run(file)
     callback = function()
       vim.defer_fn(function()
         out('== ' .. vim.fs.basename(file))
+        M.fake_clipboard()
         local ok, err = xpcall(dofile, debug.traceback, file)
         if not ok then
           results.failed = results.failed + 1

@@ -4,8 +4,11 @@ local keymap = require('nvconf.core.keymap')
 local registry = require('nvconf.core.registry')
 local command = require('nvconf.core.command')
 local au = require('nvconf.core.autocmd')
+local paths = require('nvconf.core.paths')
 
-local THIS = 'tests/spec/keymap_spec.lua'
+-- this file as the export writes it: relative in the config dir, whole when the suite is run from a repo
+local FILE = debug.getinfo(1, 'S').source:gsub('^@', '')
+local THIS = paths.under(FILE, paths.config_dir()) or paths.normalize(FILE)
 
 local function entry(key, kind)
   for _, e in ipairs(registry.list({ kind = kind or 'map' })) do
@@ -212,7 +215,7 @@ t.describe('registry export', function()
     local text = table.concat(lines, '\n')
     t.truthy(text:find('\n## Settings\n', 1, true))
     t.truthy(text:find('cmd ToggleDebugPrint | Toggle the DebugPrint setting', 1, true))
-    t.truthy(text:find(registry.export_key('<Plug>nvconf_zz3') .. ' | nv (n,v) | tests/spec/keymap_spec.lua:', 1, true), text)
+    t.truthy(text:find(registry.export_key('<Plug>nvconf_zz3') .. ' | nv (n,v) | ' .. THIS .. ':', 1, true), text)
     local path, written = registry.export()
     t.truthy(written)
     local _, again = registry.export()

@@ -50,6 +50,11 @@ local VAR_START = '[%${%%]'
 local BRACE_START = '{'
 local BRACE_FORM = '^{([%w_]+)}'
 local GIT_MARKER = '.git'
+-- Windows: a file cannot be replaced while another program has it open (another nvim reading or
+-- replacing it, a virus scanner), so the rename is tried again for a moment (N79)
+local BUSY_ERRORS = { EPERM = true, EACCES = true, EBUSY = true }
+local REPLACE_TRIES = 25
+local REPLACE_WAIT_MS = 10
 -- placeholder names with a per-OS default for when their env var is unset (the files.json rules,
 -- shared with up.ps1, up.sh and my_notes' scripts/files/files_json_common.py): home relative
 -- dirs, or absolute ones
@@ -481,6 +486,24 @@ function M.make_dir(dir)
   vim.fn.mkdir(dir, 'p')
 end
 
+---Renames a file over another one. Returns true, or false and the error.
+---@param from string
+---@param to string
+---@return boolean, string?
+local function replace_file(from, to)
+  local ok, err, code
+  for try = 1, REPLACE_TRIES do
+    ok, err, code = vim.uv.fs_rename(from, to)
+    if ok or not platform.is_windows or not BUSY_ERRORS[code] then
+      break
+    end
+    if try < REPLACE_TRIES then
+      vim.uv.sleep(REPLACE_WAIT_MS)
+    end
+  end
+  return ok == true, err
+end
+
 ---Writes lines to a file through a temp file renamed over it: a reader never sees half a file.
 ---Creates the dir. Returns true, or false and the error.
 ---@param path string
@@ -495,7 +518,7 @@ function M.write_lines(path, lines)
   end
   f:write(table.concat(lines, '\n') .. '\n')
   f:close()
-  local ok, rerr = vim.uv.fs_rename(tmp, path)
+  local ok, rerr = replace_file(tmp, path)
   if not ok then
     os.remove(tmp)
     return false, rerr
