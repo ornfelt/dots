@@ -413,9 +413,11 @@ local function load_from_json_file(file_path)
   local file_content = file:read("*a")
   file:close()
 
-  local data = wezterm.json_parse(file_content)
-  if not data then
+  -- json_parse raises an error on a broken file
+  local ok, data = pcall(wezterm.json_parse, file_content)
+  if not ok or not data then
     wezterm.log_info("Failed to parse JSON data from file: " .. file_path)
+    return nil
   end
   return data
 end
@@ -430,7 +432,7 @@ function session_manager.restore_state(window)
   local workspace_data = load_from_json_file(file_path)
   if not workspace_data then
     status.notify(window, NOTIFY_TITLE,
-      'Workspace state file not found for workspace: ' .. workspace_name, false)
+      'Workspace state file missing or broken for workspace: ' .. workspace_name, false)
     return
   end
 

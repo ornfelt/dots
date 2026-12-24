@@ -221,7 +221,7 @@ function M.toggle(window)
 
   if not bg_status.enabled then
     status.notify(window, M.notification_title,
-      'Claude usage on, but the worker is off (' .. bg_status.linux_env_switch .. ')',
+      'Claude usage on, but the worker is off (' .. bg_status.env_switch .. ')',
       'warning')
     return
   end

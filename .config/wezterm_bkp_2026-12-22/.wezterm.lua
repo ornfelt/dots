@@ -15,13 +15,10 @@ local claude_usage    = require 'claude_usage'
 -- status line as well (or toasts, when the status line is disabled/hidden).
 local DEBUG_MESSAGES = false
 
+-- A plain table, not config_builder: that one converts the whole config again
+-- for every option that is set (about 80 ms per load), and an option the build
+-- doesn't know stops the whole config
 local config = {}
-
--- In newer versions of wezterm, use the config_builder which will
--- help provide clearer error messages
-if wezterm.config_builder then
-  config = wezterm.config_builder()
-end
 
 config.adjust_window_size_when_changing_font_size = false
 config.automatically_reload_config = true
@@ -266,8 +263,6 @@ config.warn_about_missing_glyphs = false
 config.window_decorations = 'RESIZE'
 
 if wezterm.target_triple == 'x86_64-pc-windows-msvc' or wezterm.target_triple == 'x86_64-pc-windows-gnu' then
-  config.show_close_tab_button_in_tabs = false
-
   -- The leader is similar to how tmux defines a set of keys to hit in order to
   -- invoke tmux bindings. Binding to ctrl-a here to mimic tmux
   config.leader = { key = 'a', mods = 'CTRL', timeout_milliseconds = 1000 }
@@ -887,11 +882,11 @@ config.keys = {
   -- bind leader-v: act.ActivateCopyMode
   { key = 'v', mods = 'LEADER', action = act.ActivateCopyMode, },
   -- bind leader-f: wezterm.action.Search
-  { key = 'f', mods = 'LEADER', action = wezterm.action.Search {CaseInSensitiveString = 'test' } },
+  { key = 'f', mods = 'LEADER', action = wezterm.action.Search {CaseInSensitiveString = '' } },
   -- bind leader-ctrl-f: wezterm.action.Search
-  { key = 'f', mods = 'LEADER|CTRL', action = wezterm.action.Search {CaseSensitiveString = 'test' } },
-  -- bind leader-g: wezterm.action.Search
-  { key = 'g', mods = 'LEADER', action = wezterm.action.Search {Regex = 'test'} },
+  { key = 'f', mods = 'LEADER|CTRL', action = wezterm.action.Search {CaseSensitiveString = '' } },
+  -- bind leader-alt-f: wezterm.action.Search
+  { key = 'f', mods = 'LEADER|ALT', action = wezterm.action.Search {Regex = ''} },
 
   -- Show tab navigator; similar to listing panes in tmux
   -- bind leader-w: act.ShowTabNavigator
@@ -1408,6 +1403,11 @@ config.keys = {
 
 -- Read dir path and start a split pane
 local function split_to_directory_with_delay(win, pane)
+  local userprofile = os.getenv("HOME") or os.getenv("USERPROFILE")
+  local file_path = userprofile .. "/new_wez_dir.txt"
+  -- Otherwise the dir of last time is opened when vim finds no path or is slow
+  os.remove(file_path)
+
   -- Save dir under cursor into file in vim...
   win:perform_action({
     SendKey = { key = "w", mods = "CTRL" },
@@ -1419,9 +1419,6 @@ local function split_to_directory_with_delay(win, pane)
   wezterm.sleep_ms(500)
 
   -- Open the saved dir in wezterm pane
-  local userprofile = os.getenv("HOME") or os.getenv("USERPROFILE")
-  local file_path = userprofile .. "/new_wez_dir.txt"
-
   if DEBUG_MESSAGES then
     print("file_path:" .. file_path)
     status.notify(win, "WezTerm Notification", "file_path: " .. file_path, true)
@@ -1674,6 +1671,7 @@ local function open_github_repo(win, pane)
   local remote_url = remote
     :gsub("^ssh://git@", "https://")
     :gsub("^git@([^:]+):", "https://%1/")
+    :gsub("^(https?://)[^/]*@", "%1") -- no user or token in the browser's history
     :gsub("%.git$", "")
   -- Where the pane sits inside the repo, so a subdirectory opens at that
   -- subdirectory instead of at the repo root. It is empty at the repo root,
@@ -1682,7 +1680,7 @@ local function open_github_repo(win, pane)
   local subdir = git_in(cwd, "rev-parse", "--show-prefix")
   subdir = subdir and (subdir:gsub("/$", ""))
 
-  local github_url = remote_url .. "/tree/" .. branch
+  local github_url = remote_url .. "/tree/" .. url_encode_path(branch)
   if subdir then
     github_url = github_url .. "/" .. url_encode_path(subdir)
   end
@@ -1899,10 +1897,8 @@ if wezterm.target_triple == 'x86_64-pc-windows-msvc' or wezterm.target_triple ==
 
     -- allow `wezterm start -- something` to affect what we spawn
     -- in our initial window
-    local args = {}
-    if cmd then
-      args = cmd.args
-    end
+    local spawn = cmd or {}
+    spawn.workspace = 'coding'
 
     ---- Set a workspace for coding on a current project
     ---- Top pane is for the editor, bottom pane is for the build tool
@@ -1953,7 +1949,7 @@ if wezterm.target_triple == 'x86_64-pc-windows-msvc' or wezterm.target_triple ==
     --local code_root_dir = os.getenv("code_root_dir")
     --local full_path = code_root_dir .. "/dev/cpp"
     ----local tab1, pane, window = mux.spawn_window(cmd or {})
-    local tab1, pane, window = mux.spawn_window{cwd = full_path, workspace = 'coding' }
+    local tab1, pane, window = mux.spawn_window(spawn)
     window:gui_window():maximize()
     --tab1:set_title("one - pwsh")
 
@@ -2002,6 +1998,11 @@ wezterm.on("format-tab-title", function(tab)
     new_title = new_title:match("([^/]+)/?$") or new_title
   end
 
+  -- The name given with leader-alt-, comes first
+  if tab.tab_title and tab.tab_title ~= "" then
+    new_title = tab.tab_title
+  end
+
   new_title = " " .. new_title .. " "
 
   -- Claude Code / GitHub Copilot: robot icon while a finished response hasn't been visited
@@ -2012,10 +2013,10 @@ wezterm.on("format-tab-title", function(tab)
   local max_title_len = TAB_MAX_WIDTH - (claude_icon and claude.icon_width or 0)
   local min_title_len = 12
 
-  if #new_title > max_title_len then
+  if wezterm.column_width(new_title) > max_title_len then
     --new_title = ".." .. new_title:sub(-(max_title_len-3)) -- If use_fancy_tab_bar
-    -- "…" is one column but 3 bytes, so keep max_title_len-3 bytes of the path after " …"
-    new_title = " …" .. new_title:sub(-(max_title_len-3))
+    -- Cut by columns, not bytes: half an "å" is an error, and wezterm then draws its own title
+    new_title = " …" .. wezterm.truncate_left(new_title, max_title_len-3)
   end
 
   -- Pad and center if too short. The width is in columns (#new_title counted
@@ -2178,6 +2179,7 @@ wezterm.on("update-right-status", function(window, pane)
         rest = rest or ""
 
         local branch = first_line:gsub("^## ", "")
+        branch = branch:gsub("^No commits yet on ", "")
         branch = branch:gsub("%.%.%..*$", "") -- strip remote "...origin/main"
         branch = branch:gsub(" .*$", "") -- strip " [ahead 1]" etc
         git_branch = branch ~= "" and branch or nil
