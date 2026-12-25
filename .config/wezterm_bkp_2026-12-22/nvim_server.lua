@@ -476,6 +476,31 @@ local function collect_panes()
   return snapshot
 end
 
+--- A number and what it counts: "1 pane", "2 panes"
+local function counted(number, noun)
+  return ('%d %s%s'):format(number, noun, number == 1 and '' or 's')
+end
+
+--- How many panes the window the key was pressed in has, and all of them when
+--- this wezterm has more windows: one opened later is often of the same process
+local function describe_panes(snapshot, window)
+  if not snapshot then
+    return 'panes unknown'
+  end
+  local here = 0
+  for _, entry in ipairs(snapshot.windows) do
+    if entry.id == window:window_id() then
+      for _, tab in ipairs(entry.tabs) do
+        here = here + #tab.pane_ids
+      end
+    end
+  end
+  if #snapshot.windows == 1 then
+    return counted(here, 'pane')
+  end
+  return ('%s (%d in %s)'):format(counted(here, 'pane'), snapshot.total_panes, counted(#snapshot.windows, 'window'))
+end
+
 --- Orphan strike counts, keyed by pane id or by "instance:<pid>".
 --
 -- Deliberately NOT kept in wezterm.GLOBAL. A table stored there reads back as
@@ -524,7 +549,7 @@ local function reap_orphaned_instances(servers, strikes, killed, log)
         end
         kill_servers(dead, false)
         if log then
-          table.insert(log, ('  reaped %d server(s) of dead instance %s'):format(#dead, instance))
+          table.insert(log, ('  reaped %s of dead instance %s'):format(counted(#dead, 'server'), instance))
         end
       else
         strikes[key] = strike
@@ -603,13 +628,13 @@ local function reconcile(opts)
 
   if log then
     for _, window in ipairs(snapshot.windows) do
-      table.insert(log, ('window %d: %d tab(s)'):format(window.id, #window.tabs))
+      table.insert(log, ('window %d: %s'):format(window.id, counted(#window.tabs, 'tab')))
       for index, tab in ipairs(window.tabs) do
-        table.insert(log, ('  tab %d (id %d): %d pane(s) [%s]')
-          :format(index, tab.id, #tab.pane_ids, table.concat(tab.pane_ids, ', ')))
+        table.insert(log, ('  tab %d (id %d): %s [%s]')
+          :format(index, tab.id, counted(#tab.pane_ids, 'pane'), table.concat(tab.pane_ids, ', ')))
       end
     end
-    table.insert(log, ('total: %d tab(s), %d pane(s)'):format(snapshot.total_tabs, snapshot.total_panes))
+    table.insert(log, ('total: %s, %s'):format(counted(snapshot.total_tabs, 'tab'), counted(snapshot.total_panes, 'pane')))
     table.insert(log, ('servers for this instance (%s): %d'):format(self_id, server_count))
     for pane_id, server in pairs(mine) do
       table.insert(log, ('  pane %-4d %s  pid=%s'):format(pane_id, server.name, tostring(server.pid)))
@@ -628,6 +653,7 @@ local function reconcile(opts)
   return {
     spawned = #spawned,
     killed = #killed,
+    snapshot = snapshot,
     panes = snapshot.total_panes,
     tabs = snapshot.total_tabs,
     servers = server_count,
@@ -706,8 +732,8 @@ local function run_tick()
   local result = reconcile({ verify = verify, log = log })
 
   if log then
-    table.insert(log, ('result: %d pane(s), %d server(s), spawned %d, killed %d')
-      :format(result.panes, result.servers, result.spawned, result.killed))
+    table.insert(log, ('result: %s, %s, spawned %d, killed %d')
+      :format(counted(result.panes, 'pane'), counted(result.servers, 'server'), result.spawned, result.killed))
     log_lines(log)
   end
 end
@@ -910,15 +936,16 @@ local function report_impl(window)
   if not snapshot then
     add('windows: mux unavailable')
   else
-    add(('windows / tabs / panes (this instance, %d window(s)):'):format(#snapshot.windows))
+    add(('windows / tabs / panes (this instance, %s):'):format(counted(#snapshot.windows, 'window')))
     for _, mux_window in ipairs(snapshot.windows) do
-      add(('  window %d: %d tab(s)'):format(mux_window.id, #mux_window.tabs))
+      add(('  window %d%s: %s'):format(mux_window.id,
+        mux_window.id == window:window_id() and ' (this one)' or '', counted(#mux_window.tabs, 'tab')))
       for index, tab in ipairs(mux_window.tabs) do
-        add(('    tab %d (id %d): %d pane(s) [%s]'):format(
-          index, tab.id, #tab.pane_ids, table.concat(tab.pane_ids, ', ')))
+        add(('    tab %d (id %d): %s [%s]'):format(
+          index, tab.id, counted(#tab.pane_ids, 'pane'), table.concat(tab.pane_ids, ', ')))
       end
     end
-    add(('  total: %d tab(s), %d pane(s)'):format(snapshot.total_tabs, snapshot.total_panes))
+    add(('  total: %s, %s'):format(counted(snapshot.total_tabs, 'tab'), counted(snapshot.total_panes, 'pane')))
   end
 
   local servers = scan_servers(true, true)
@@ -984,8 +1011,8 @@ local function report_impl(window)
   for _ in pairs(mine) do
     server_count = server_count + 1
   end
-  add(('  summary: %d pane(s), %d server(s), %d missing, %d redundant'):format(
-    #pane_ids, server_count, missing, redundant))
+  add(('  summary: %s, %s, %d missing, %d redundant'):format(
+    counted(#pane_ids, 'pane'), counted(server_count, 'server'), missing, redundant))
 
   -- Pool
   add('')
@@ -1034,8 +1061,8 @@ local function report_impl(window)
       for _ in pairs(servers.pane[instance]) do
         count = count + 1
       end
-      add(('  instance %-8s %-6s %d server(s)  %s'):format(
-        instance, live and 'alive' or 'DEAD', count,
+      add(('  instance %-8s %-6s %s  %s'):format(
+        instance, live and 'alive' or 'DEAD', counted(count, 'server'),
         live and 'left alone' or 'leaked, reaped by sync after the grace period'))
       for pane_id, server in pairs(servers.pane[instance]) do
         add(('    pane %-4d %-28s pid=%-7s %s'):format(
@@ -1058,16 +1085,17 @@ local function report_impl(window)
   end
 
   local summary
+  local panes = describe_panes(snapshot, window)
   if not M.enabled then
-    summary = 'switched off; ' .. #pane_ids .. ' pane(s)'
+    summary = 'switched off; ' .. panes
   elseif M.use_pool then
-    summary = ('pool: %d free (min %d), %d total, %d pane(s)'):format(
-      free_pool, M.pool_min_free, #servers.pool, #pane_ids)
+    summary = ('pool: %d free (min %d), %d total, %s'):format(
+      free_pool, M.pool_min_free, #servers.pool, panes)
   elseif missing == 0 and redundant == 0 then
-    summary = ('in sync: %d pane(s), %d server(s)'):format(#pane_ids, server_count)
+    summary = ('in sync: %s, %s'):format(panes, counted(server_count, 'server'))
   else
-    summary = ('%d pane(s), %d server(s): %d missing, %d redundant'):format(
-      #pane_ids, server_count, missing, redundant)
+    summary = ('%s, %s: %d missing, %d redundant'):format(
+      panes, counted(server_count, 'server'), missing, redundant)
   end
 
   add('')
@@ -1141,10 +1169,10 @@ function M.sync_now(window)
   if result.skipped then
     summary = 'mux unavailable'
   elseif result.in_sync then
-    summary = ('in sync: %d pane(s), %d server(s)'):format(result.panes, result.servers)
+    summary = ('in sync: %s, %s'):format(describe_panes(result.snapshot, window), counted(result.servers, 'server'))
   else
-    summary = ('%d pane(s), %d server(s): spawned %d, killed %d')
-      :format(result.panes, result.servers, result.spawned, result.killed)
+    summary = ('%s, %s: spawned %d, killed %d')
+      :format(describe_panes(result.snapshot, window), counted(result.servers, 'server'), result.spawned, result.killed)
   end
 
   table.insert(log, 'result: ' .. summary)

@@ -200,7 +200,7 @@ function M.install(opts)
     return M.scene.mux_window:active_tab(), M.scene.pane, M.scene.mux_window
   end
   wezterm.mux.all_windows = function()
-    return M.scene and { M.scene.mux_window } or {}
+    return M.scene and M.scene.mux_windows or {}
   end
   wezterm.mux.get_pane = function(id)
     for _, pane in ipairs(M.scene and M.scene.all_panes or {}) do
@@ -345,6 +345,7 @@ function M.new_scene(spec)
       return scene.window
     end,
   }, {})
+  scene.mux_windows = { scene.mux_window } -- a test can add another scene's
   scene.mux_window.spawn_tab = function(_, args)
     M.record('mux_window:spawn_tab', args)
     return new_tab(#tabs + 10, 1)

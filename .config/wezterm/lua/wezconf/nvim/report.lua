@@ -8,6 +8,7 @@ local nvim = require('wezconf.nvim')
 local paths = require('wezconf.core.paths')
 local servers = require('wezconf.nvim.servers')
 local settings = require('wezconf.core.settings')
+local text = require('wezconf.core.text')
 local variant = require('wezconf.nvim.variant')
 
 local M = {}
@@ -42,24 +43,33 @@ local function add_settings(add)
 end
 
 --- The windows, tabs and panes of this wezterm: a server in use says which pane has it.
+--- A window opened later is often one of the same wezterm, maybe on another workspace of the desktop.
 ---@param add wezconf.AddLine
----@return integer # how many panes
-local function add_panes(add)
-  local pane_count = 0
+---@param window table # the one the key was pressed in
+---@return string # how many panes that window has, and all of them when there are more windows
+local function add_panes(add, window)
+  local here, total = 0, 0
+  local windows = wezterm.mux.all_windows()
   add('windows, tabs and panes of this wezterm:')
-  for _, window in ipairs(wezterm.mux.all_windows()) do
-    local tabs = window:tabs()
-    add('  window %d: %d tab(s)', window:window_id(), #tabs)
+  for _, mux_window in ipairs(windows) do
+    local is_here = mux_window:window_id() == window:window_id()
+    local tabs = mux_window:tabs()
+    add('  window %d%s: %s', mux_window:window_id(), is_here and ' (this one)' or '', text.count(#tabs, 'tab'))
     for number, tab in ipairs(tabs) do
       local pane_ids = {}
       for i, pane in ipairs(tab:panes()) do
         pane_ids[i] = pane:pane_id()
       end
-      pane_count = pane_count + #pane_ids
-      add('    tab %d (id %d): pane(s) %s', number, tab:tab_id(), table.concat(pane_ids, ', '))
+      total = total + #pane_ids
+      here = here + (is_here and #pane_ids or 0)
+      local listed = table.concat(pane_ids, ', ')
+      add('    tab %d (id %d): %s: %s', number, tab:tab_id(), text.count(#pane_ids, 'pane'), listed)
     end
   end
-  return pane_count
+  if #windows == 1 then
+    return text.count(here, 'pane')
+  end
+  return ('%s (%d in %s)'):format(text.count(here, 'pane'), total, text.count(#windows, 'window'))
 end
 
 ---@param add wezconf.AddLine
@@ -93,29 +103,30 @@ local function add_servers(add)
     add('  few are free: the next `vim` starts another one')
   end
   if dead > 0 then
-    add('%d server(s) have ended without removing their files, which the next wezterm does', dead)
+    add('%s ended without removing the files, which the next wezterm does', text.count(dead, 'server'))
   end
   return free, #lines
 end
 
 ---@param add wezconf.AddLine
+---@param window table
 ---@return string # the line for the status line
-local function describe(add)
+local function describe(add, window)
   add_settings(add)
   add('')
-  local listed, pane_count = pcall(add_panes, add)
+  local listed, panes = pcall(add_panes, add, window)
   if not listed then
-    add('cannot list the panes: %s', tostring(pane_count))
-    pane_count = 0
+    add('cannot list the panes: %s', tostring(panes))
+    panes = 'panes unknown'
   end
   add('')
   local free, total = add_servers(add)
   add('')
   if nvim.enabled() then
     local min_free = settings.get('nvim_pool_min_free')
-    return ('pool: %d free (min %d), %d total, %d pane(s)'):format(free, min_free, total, pane_count)
+    return ('pool: %d free (min %d), %d total, %s'):format(free, min_free, total, panes)
   end
-  return ('switched off%s; %d pane(s)'):format(variant.uses_fork() and ', vim is the nvim fork' or '', pane_count)
+  return ('switched off%s; %s'):format(variant.uses_fork() and ', vim is the nvim fork' or '', panes)
 end
 
 --- Writes it all down. An error is shown and written down too; without that, a key that fails looks like
@@ -123,18 +134,18 @@ end
 ---@param window table
 function M.show(window)
   local lines = { ('=== %s  report  instance=%s ==='):format(wezterm.strftime(TIME_FORMAT), servers.INSTANCE) }
-  local ok, text = pcall(describe, function(format, ...)
+  local ok, result = pcall(describe, function(format, ...)
     lines[#lines + 1] = format:format(...)
-  end)
-  lines[#lines + 1] = (ok and 'result: ' or 'ERROR: ') .. tostring(text)
+  end, window)
+  lines[#lines + 1] = (ok and 'result: ' or 'ERROR: ') .. tostring(result)
   local written, err = files.append(LOG_FILE, table.concat(lines, '\n') .. '\n\n')
   if not written then
     log.error_once('cannot write the nvim log: ' .. tostring(err))
   end
   if not ok then
-    text = 'the report failed, see ' .. paths.tilde(LOG_FILE)
+    result = 'the report failed, see ' .. paths.tilde(LOG_FILE)
   end
-  message.notify(window, TITLE, text, ok and message.kinds.SUCCESS or message.kinds.FAILURE)
+  message.notify(window, TITLE, result, ok and message.kinds.SUCCESS or message.kinds.FAILURE)
 end
 
 return M

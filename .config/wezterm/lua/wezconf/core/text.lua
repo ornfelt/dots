@@ -41,6 +41,14 @@ function M.first_line(text)
   return M.trim(text:match('^[^\r\n]*'))
 end
 
+--- A number and what it counts: '1 pane', '2 panes'.
+---@param number integer
+---@param noun string
+---@return string
+function M.count(number, noun)
+  return ('%d %s%s'):format(number, noun, number == 1 and '' or 's')
+end
+
 --- Cut to this many columns, '…' in place of what is left out.
 ---@param text string
 ---@param columns integer

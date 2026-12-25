@@ -269,7 +269,7 @@ return {
         'nvim-wez-pool-fork-4242-4',
       })
       t.shims.new_scene({ tabs = 2 })
-      t.contains(t.press('LEADER+r')[1], '✓ pool: 1 free (min 2), 2 total, 2 pane(s)<')
+      t.contains(t.press('LEADER+r')[1], '✓ pool: 1 free (min 2), 2 total, 2 panes<')
       for _, line in ipairs({
         '  nvim_use_fork      = true  (env NVIM_USE_FORK)\n',
         'nvim:    the fork\n',
@@ -293,17 +293,17 @@ return {
       local disk = on(t, 'linux', {}, there)
       local before = files_of(disk)
       t.shims.new_scene({ tabs = 2 })
-      t.contains(t.press('LEADER+r')[1], '✓ pool: 1 free (min 2), 2 total, 2 pane(s)<')
+      t.contains(t.press('LEADER+r')[1], '✓ pool: 1 free (min 2), 2 total, 2 panes<')
       local text = disk[LOG]
       for _, line in ipairs({
         '  nvim_servers       = true  (env WEZ_NVIM_SERVERS)\n',
         '  nvim_fast_start    = false (os linux)\n',
-        '  window 0: 2 tab(s)\n    tab 1 (id 1): pane(s) 11\n',
+        '  window 0 (this one): 2 tabs\n    tab 1 (id 1): 1 pane: 11\n',
         'servers, shared by every wezterm: 2 = 1 free + 1 in use\n',
         '  nvim-wez-pool-a1                 pid=501     alive           in use by pid=9 pane=3\n',
         '  nvim-wez-pool-b2                 pid=602     PID NOT RUNNING free\n',
         '  few are free: the next `vim` starts another one\n',
-        '1 server(s) have ended without removing their files',
+        '1 server ended without removing the files',
         '\nresult: pool: 1 free',
       }) do
         t.contains(text, line)
@@ -312,12 +312,32 @@ return {
 
       t.on('linux')
       t.disk({})
-      t.contains(t.press('LEADER+r')[1], '✓ switched off; 2 pane(s)<')
+      t.contains(t.press('LEADER+r')[1], '✓ switched off; 2 panes<')
 
       t.on('windows', { LOCALAPPDATA = LOCALAPPDATA })
       disk = t.disk({ [WINDOWS_FORK] = '' })
-      t.contains(t.press('LEADER+r')[1], '✓ switched off, vim is the nvim fork; 2 pane(s)<')
+      t.contains(t.press('LEADER+r')[1], '✓ switched off, vim is the nvim fork; 2 panes<')
       t.contains(table.concat(disk_texts(disk)), 'starts the nvim fork itself')
+    end,
+  },
+  {
+    'LEADER+r counts the panes of its own window, and says how many the others make it',
+    function(t)
+      t.on('linux')
+      local disk = t.disk({})
+      t.shims.new_scene({})
+      t.contains(t.press('LEADER+r')[1], '"switched off; 1 pane"') -- one tab: no status line, so a notification
+
+      local other = t.shims.new_scene({}).mux_window
+      other.window_id = function()
+        return 7
+      end
+      local scene = t.shims.new_scene({ tabs = 2 })
+      table.insert(scene.mux_windows, other)
+      t.contains(t.press('LEADER+r')[1], '✓ switched off; 2 panes (3 in 2 windows)<')
+      t.contains(disk[LOG], '  window 0 (this one): 2 tabs\n')
+      t.contains(disk[LOG], '  window 7: 1 tab\n')
+      t.contains(disk[LOG], '\nresult: switched off; 2 panes (3 in 2 windows)\n')
     end,
   },
   {
@@ -330,7 +350,7 @@ return {
       end
       t.press('LEADER+r')
       t.contains(disk[LOG], 'cannot list the panes: ')
-      t.contains(disk[LOG], '\nresult: pool: 1 free (min 2), 1 total, 0 pane(s)\n')
+      t.contains(disk[LOG], '\nresult: pool: 1 free (min 2), 1 total, panes unknown\n')
     end,
   },
   {
