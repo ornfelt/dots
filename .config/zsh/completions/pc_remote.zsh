@@ -74,6 +74,7 @@ _pc_remote() {
         '--monitor=[--screenshot\: what is on it]:monitor:(all window 1 2 3)' \
         '--format=[--screenshot\: the image format]:format:(png webp jpeg jpg)' \
         '--quality=[--screenshot\: for webp and jpeg]:quality:(60 75 85 100)' \
+        '--pointer[--screenshot\: the mouse pointer drawn in, and where it is]' \
         '--peers[the tailnet machines, and which run pc_remote]' \
         '(-v --verbose)'{-v,--verbose}'[print every keystroke and wait]' \
         '--no-ntfy[do not subscribe to ntfy]' \
@@ -125,6 +126,7 @@ _pc_remote_send() {
         '--monitor=[screenshot\: what is on it]:monitor:(all window 1 2 3)' \
         '--format=[screenshot\: the image format]:format:(png webp jpeg)' \
         '--quality=[screenshot\: for webp and jpeg]:quality:(60 75 85 100)' \
+        '--pointer[screenshot\: the mouse pointer drawn in, and where it is]' \
         '(-o --output)'{-o+,--output=}'[screenshot\: the file to write]:file:_files' \
         '--via=[the transport]:transport:((both\:"every configured one (the default)" tailscale\:tailscale ntfy\:ntfy))' \
         '(-w --wait)'{-w,--wait}'[wait until the action finished]' \
