@@ -139,6 +139,23 @@ return {
     end,
   },
   {
+    'two windows that are there when wezterm starts fill the pool once',
+    function(t)
+      for _, refill in ipairs({ false, true }) do
+        on(t, 'linux', { nvim_pool_refill = refill, nvim_pool_size = 2 })
+        wezterm.GLOBAL.nvim_pool_filled_at = nil -- a new wezterm each time, not a reload
+        local poll, glob = t.load('nvim').poll, wezterm.glob
+        wezterm.glob = function(pattern)
+          wezterm.glob = glob
+          poll() -- the other window's tick, which goes on while this one waits for the list
+          return glob(pattern)
+        end
+        poll()
+        t.eq(#started(t), 2)
+      end
+    end,
+  },
+  {
     'files of a server that has died go, those of a pid with a new owner too',
     function(t)
       local disk = on(t, 'linux', { nvim_pool_size = 0 }, {

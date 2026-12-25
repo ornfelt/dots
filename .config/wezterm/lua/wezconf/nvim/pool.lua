@@ -18,6 +18,8 @@ function M.fill()
   if filled_at and (not refill or math.abs(os.time() - filled_at) < START_SECONDS) then
     return
   end
+  -- Before the list of servers: wezterm waits for that, and another window's tick goes on meanwhile
+  wezterm.GLOBAL[FILLED_AT] = os.time()
   local missing = settings.get('nvim_pool_size')
   for _, server in ipairs(servers.running()) do
     missing = missing - (server.usable and 1 or 0)
@@ -25,8 +27,8 @@ function M.fill()
   for _ = 1, missing do
     servers.start(servers.new_name())
   end
-  if missing > 0 or not refill then
-    wezterm.GLOBAL[FILLED_AT] = os.time()
+  if missing <= 0 and refill then
+    wezterm.GLOBAL[FILLED_AT] = filled_at -- none was started, so there is none to wait for
   end
 end
 
