@@ -5,6 +5,7 @@
 #   ./target/release/authserver -c <Tab>
 #   ./target/release/mapextractor -e <Tab>
 #   ./target/release/vmap4assembler <Tab>
+#   ./target/release/mmaps_generator --skipLiquid <Tab>      true, false
 #   cargo run --release -p <Tab>              the workspace's packages
 #   cargo build -p authserver --features <Tab>   the features of the package on the line (else worldserver's)
 #   cargo run -p authserver -- --<Tab>
@@ -18,7 +19,7 @@
 # server args, and its tools are here too:
 #
 #   build/bin/worldserver --<Tab>
-#   mmaps_generator --skipLiquid <Tab>      true, false
+#   vmap4extractor -<Tab>
 #   mapextractor -e <Tab>
 
 typeset -gA _trinitycore_projects=(
@@ -62,7 +63,7 @@ _trinitycore_mmaps_generator() {
         '--file[build the tiles of this file]:file:_files' \
         '--tile[build only this tile of the map given, x,y from 0,0 to 63,63]:x,y:' \
         "--skipLiquid[leave the liquids out]:skip:$bool" \
-        "--skipContinents[skip the maps 0 and 1]:skip:$bool" \
+        "--skipContinents[skip the maps 0, 1, 530 and 571]:skip:$bool" \
         "--skipJunkMaps[skip the unused and test maps (default true)]:skip:$bool" \
         "--skipBattlegrounds[skip the battlegrounds]:skip:$bool" \
         "--debugOutput[write debug files for RecastDemo into meshes]:debug:$bool" \
@@ -74,7 +75,8 @@ _trinitycore_mmaps_generator() {
 }
 
 custom_completion_project_exes _trinitycore_projects authserver=_trinitycore_server \
-    mapextractor=_trinitycore_map_extractor vmap4assembler=_trinitycore_vmap4_assembler
+    mapextractor=_trinitycore_map_extractor vmap4extractor=_trinitycore_vmap4_extractor \
+    vmap4assembler=_trinitycore_vmap4_assembler mmaps_generator=_trinitycore_mmaps_generator
 
 custom_completion_project_exes _trinitycore_cpp_projects \
     worldserver=_trinitycore_server authserver=_trinitycore_server \
@@ -87,7 +89,9 @@ _trinitycore_rs_launch() {
     custom_completion_project _trinitycore_projects || return 1
     _runner_cargo_workspace $REPLY worldserver {worldserver,authserver}=_trinitycore_server \
         map_extractor:mapextractor=_trinitycore_map_extractor \
-        vmap4_assembler:vmap4assembler=_trinitycore_vmap4_assembler
+        vmap4_extractor:vmap4extractor=_trinitycore_vmap4_extractor \
+        vmap4_assembler:vmap4assembler=_trinitycore_vmap4_assembler \
+        mmaps_generator=_trinitycore_mmaps_generator
 }
 
 custom_completion_launcher _trinitycore_rs_launch cargo
