@@ -113,7 +113,7 @@ t.describe('paths.resolve', function()
       local home = paths.roots().home
       t.eq(home .. '/x', paths.resolve('{home_dir}/x'))
       t.eq(home .. '/Downloads/x', paths.resolve('{downloads_dir}/x'))
-      t.eq(platform.is_windows and (home .. '/.wezterm') or (home .. '/.config/wezterm'), paths.resolve('{wezterm_dir}'))
+      t.eq(home .. '/.config/wezterm', paths.resolve('{wezterm_dir}'))
       t.eq(platform.is_windows and 'C:/local/x' or (home .. '/Documents/local/x'), paths.resolve('{local_dir}/x'))
     end)
     with_env({ local_dir = '/l/' }, function()

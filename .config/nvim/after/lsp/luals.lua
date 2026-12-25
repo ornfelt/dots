@@ -2,19 +2,17 @@
 -- of it). It knows nvim's runtime ($VIMRUNTIME as a library, the vim global) and never indexes
 -- the home dir.
 --
--- $HOME is never a workspace root: a dotfile directly in the home dir (~/.wezterm.lua) has no
+-- $HOME is never a workspace root: a dotfile directly in the home dir (a ~/.wezterm.lua) has no
 -- root marker above it, so the marker walk would end at the home dir, and the server would
 -- index the whole profile (AppData, Downloads, scoop, ...), hit Lua.workspace.maxPreload and
--- never reach the few files the dotfile requires (`require 'claude'` finds nothing). Such files
--- are rooted at the small sidecar dir they require from instead: wezterm puts ~/.wezterm and
--- ~/.config/wezterm on package.path, so `require 'claude'` finds ~/.wezterm/claude.lua. Modules
+-- never reach the few files the dotfile requires. Such files are rooted at the small sidecar dir
+-- they require from instead: wezterm puts ~/.config/wezterm on package.path. Modules
 -- with no file behind them (`require 'wezterm'`, served by the wezterm binary) resolve through
 -- LuaCATS stubs when one of the stub dirs exists; nothing is created here.
 local paths = require('nvconf.core.paths')
-local platform = require('nvconf.core.platform')
 
 local ROOT_MARKERS = { '.luarc.json', '.luarc.jsonc', '.stylua.toml', 'stylua.toml', '.git' }
-local HOME_SIDECARS = platform.is_windows and { '.wezterm' } or { '.config/wezterm' }
+local HOME_SIDECARS = { '.config/wezterm' }
 local STUB_LIBRARIES = { '.wezterm/types', '.config/wezterm/types', '.local/share/wezterm-types' }
 local IGNORE_DIRS = {
   'build', 'node_modules', 'third_party', '.git', 'AppData', 'Application Data', 'scoop', '.vim',

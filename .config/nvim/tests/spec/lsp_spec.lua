@@ -538,7 +538,7 @@ t.describe('luals root', function()
     end)
     vim.env.HOME, vim.env.USERPROFILE = old_home, old_profile
     paths.reset()
-    t.eq(platform.is_windows and (home .. '/.wezterm') or (home .. '/.config/wezterm'), got)
+    t.eq(home .. '/.config/wezterm', got)
   end)
 end)
 

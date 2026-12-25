@@ -61,7 +61,7 @@ local REPLACE_WAIT_MS = 10
 local DEFAULT_DIRS = {
   home_dir = { linux = '', windows = '' },
   downloads_dir = { linux = 'Downloads', windows = 'Downloads' },
-  wezterm_dir = { linux = '.config/wezterm', windows = '.wezterm' },
+  wezterm_dir = { linux = '.config/wezterm', windows = '.config/wezterm' },
   local_dir = { linux = 'Documents/local', windows = 'C:/local' },
 }
 
