@@ -112,7 +112,9 @@ end
 ---@param path string
 ---@param text string
 local function write(path, text)
-  if files.read(path) == text then
+  -- Windows writes \r\n for each \n, and read gives the bytes
+  local written = (files.read(path) or ''):gsub('\r\n', '\n')
+  if written == text then
     return
   end
   local ok, err = files.write(path, text)

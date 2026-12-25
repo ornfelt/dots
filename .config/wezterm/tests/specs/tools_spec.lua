@@ -58,8 +58,8 @@ return {
   {
     'the note: one line, shown and hidden at once',
     function(t)
-      local path = os.tmpname()
-      local dir, name = path:match('^(.*)/([^/]+)$')
+      local dir, name = t.temp_file()
+      local path = dir .. '/' .. name
       t.on('linux', { my_notes_path = dir })
       t.load('core.files').write(path, '\xef\xbb\xbf remember\r\n  the milk\n')
       local paths = t.load('core.paths')

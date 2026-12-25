@@ -9,6 +9,7 @@
 --   WEZCONF_DUMP_MODE     dump (default) or times (config load, a cold and a warm status tick)
 --   WEZCONF_DUMP_TRIPLE   wezterm.target_triple to pretend, e.g. x86_64-pc-windows-msvc
 --   WEZCONF_DUMP_ENV      NAME=value lines os.getenv answers with instead (NAME= : unset)
+--                         On Windows wezterm puts the user's variables of the registry over its environment
 --   WEZCONF_DUMP_FIXTURES the dir with dump.sh's repos (clean, dirty) and files
 --   WEZCONF_DUMP_COMMIT   the commit wezterm.version pretends to be built from (in clean)
 local wezterm = require('wezterm')
@@ -21,6 +22,13 @@ local target = assert(real_getenv('WEZCONF_DUMP_TARGET'), 'WEZCONF_DUMP_TARGET i
 local out_path = assert(real_getenv('WEZCONF_DUMP_OUT'), 'WEZCONF_DUMP_OUT is not set')
 local fixtures = assert(real_getenv('WEZCONF_DUMP_FIXTURES'), 'WEZCONF_DUMP_FIXTURES is not set')
 local mode = real_getenv('WEZCONF_DUMP_MODE') or 'dump'
+
+--- A path as a pane reports its cwd: file://host/srv, file://host/C:/srv.
+---@param path string
+---@return string
+local function file_uri(path)
+  return 'file://host' .. (path:match('^/') and '' or '/') .. path
+end
 
 local STATUS_EVENTS = { 'update-right-status', 'update-status' }
 local TICKS_WARM = 20 -- a warm tick is too short to time alone
@@ -53,6 +61,8 @@ wezterm.target_triple = real_getenv('WEZCONF_DUMP_TRIPLE') or wezterm.target_tri
 
 wezterm.version = '20260101-120000-' .. (real_getenv('WEZCONF_DUMP_COMMIT') or '00000000')
 wezterm.executable_dir = fixtures .. '/clean'
+-- On Windows home_dir is the user's profile whatever HOME says, and the old session manager saved there
+wezterm.home_dir = assert(real_getenv('HOME'), 'HOME is not set')
 wezterm.config_file = target
 wezterm.config_dir = target:match('^(.*)[/\\]') or '.'
 local builder = wezterm.config_builder()
@@ -115,7 +125,7 @@ if not loaded then
 end
 
 if mode == 'times' then
-  local scene = shims.new_scene({ cwd = 'file://host' .. fixtures .. '/clean', tabs = 3 })
+  local scene = shims.new_scene({ cwd = file_uri(fixtures) .. '/clean', tabs = 3 })
   started = now_ms()
   tick(scene)
   local cold_ms = now_ms() - started
@@ -237,7 +247,7 @@ end
 -- ---------------------------------------------------------------------------
 
 local is_windows = wezterm.target_triple:find('windows', 1, true) ~= nil
-local clean_repo = 'file://host' .. fixtures .. '/clean/sub%20dir'
+local clean_repo = file_uri(fixtures) .. '/clean/sub%20dir'
 local prompt = is_windows and 'tester: C:/x> ' or 'tester:x/ (main) $ '
 local scrollback = table.concat({
   prompt .. 'first',
@@ -259,7 +269,7 @@ local SCENES = {
     panes = 2,
     cwds = { clean_repo, 'file://host/var/log/', 'file://host/srv/b%23c', 'file://host/srv/b%23c' },
   },
-  { name = 'zoomed', cwd = 'file://host' .. fixtures, tabs = 2, panes = 2, zoomed = true },
+  { name = 'zoomed', cwd = file_uri(fixtures), tabs = 2, panes = 2, zoomed = true },
   { name = 'tmux', cwd = clean_repo, process = { name = 'tmux: client' } },
   { name = 'claude', cwd = clean_repo, process = { name = is_windows and 'node.exe' or 'node', ppid = 40 } },
   {
@@ -271,7 +281,7 @@ local SCENES = {
       children = { { name = is_windows and 'copilot.exe' or 'copilot' } },
     },
   },
-  { name = 'no-tools', cwd = 'file://host' .. fixtures .. '/dirty', tabs = 2, tools = false },
+  { name = 'no-tools', cwd = file_uri(fixtures) .. '/dirty', tabs = 2, tools = false },
 }
 shims.parents[40] = { name = is_windows and 'claude.exe' or 'claude', ppid = 1 }
 
@@ -364,7 +374,7 @@ local function write_file(path, contents)
   file:write(contents)
   file:close()
 end
-local real_home = real_getenv('HOME')
+local real_home = (real_getenv('HOME')):gsub('\\', '/')
 local state_dir = real_home .. '/.wezterm/'
 local function write_worker_state(state)
   state.updated = shims.now + 60
@@ -372,9 +382,9 @@ local function write_worker_state(state)
 end
 
 add_tick('no cwd', {})
-add_tick('no repo', { cwd = 'file://host' .. fixtures, tabs = 2 })
-add_tick('clean repo', { cwd = 'file://host' .. fixtures .. '/clean', tabs = 2 })
-add_tick('dirty repo', { cwd = 'file://host' .. fixtures .. '/dirty', tabs = 2 })
+add_tick('no repo', { cwd = file_uri(fixtures), tabs = 2 })
+add_tick('clean repo', { cwd = file_uri(fixtures) .. '/clean', tabs = 2 })
+add_tick('dirty repo', { cwd = file_uri(fixtures) .. '/dirty', tabs = 2 })
 write_file(state_dir .. 'claude-usage.toggle', 'on')
 write_worker_state({
   nvim = { enabled = true, servers = 5, stale_servers = 0 },
@@ -387,7 +397,7 @@ write_worker_state({
     attention = 1,
   },
 })
-add_tick('worker, usage 92%', { cwd = 'file://host' .. fixtures .. '/clean', tabs = 2 })
+add_tick('worker, usage 92%', { cwd = file_uri(fixtures) .. '/clean', tabs = 2 })
 write_worker_state({
   nvim = { enabled = true, servers = 5, stale_servers = 2, out_of_date = true },
   keyboard = { enabled = true, keychron = false, ahk = 1 },
@@ -409,7 +419,7 @@ add_tick('claude markers', { tabs = 2 })
 add_tick('one tab (the bar is hidden)', {})
 
 section('tab titles')
-local home_uri = 'file://host' .. real_home
+local home_uri = file_uri(real_home)
 local TITLE_CWDS = {
   home_uri,
   home_uri .. '/',

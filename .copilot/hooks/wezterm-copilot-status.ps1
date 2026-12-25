@@ -1,6 +1,6 @@
 # Marks / unmarks the wezterm pane this GitHub Copilot CLI session is running
 # in. The Copilot twin of ~/.claude/hooks/wezterm-claude-status.ps1: same state
-# directory, same marker and trail format, so ~/.wezterm/claude.lua (tab icon +
+# directory, same marker and trail format, so ~/.config/wezterm/lua/wezconf/agents (tab icon +
 # status line message), send_hotkey.py and wez_bg_tasks.py (phone push) pick
 # up Copilot exactly like Claude Code. Markers and trail lines carry
 # "agent=copilot" / a trailing "copilot" column so they can be told apart.

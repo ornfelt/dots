@@ -6,10 +6,9 @@ local ASK_NVIM = {
 
 --- The split key with a home dir of its own; nvim(path) runs while it waits.
 local function split(t, nvim)
-  local home = os.tmpname()
-  os.remove(home)
-  -- Lua has no mkdir: the home dir is /tmp, the file's name its own
-  local dir, name = home:match('^(.*)/([^/]+)$')
+  -- Lua has no mkdir: the home dir is the temp dir, the file's name its own
+  local dir, name = t.temp_file()
+  os.remove(dir .. '/' .. name)
   t.on('linux', { HOME = dir })
   t.load('core.paths').in_home = function(file)
     return dir .. '/' .. name .. file

@@ -81,9 +81,31 @@ return {
       for _, variant in ipairs({ { '', '# WezTerm Keybindings\n' }, { '.md', '| Keys | Does |' } }) do
         t.on('linux', { WEZCONF_EXPORT = path .. variant[1] })
         t.load('').build()
-        t.eq(t.load('core.files').read(path .. variant[1]):sub(1, #variant[2]), variant[2])
+        local text = t.load('core.files').read(path .. variant[1]):gsub('\r\n', '\n')
+        t.eq(text:sub(1, #variant[2]), variant[2])
         os.remove(path .. variant[1])
       end
+      os.remove(path)
+    end,
+  },
+  {
+    'a list that says the same is not written again',
+    function(t)
+      local dir, name = t.temp_file()
+      local path = dir .. '/' .. name
+      t.on('linux', { WEZCONF_EXPORT = path })
+      t.load('').build()
+      local files, writes = t.load('core.files'), 0
+      local write = files.write
+      files.write = function(...)
+        writes = writes + 1
+        return write(...)
+      end
+      t.load('core.export').setup()
+      t.eq(writes, 0)
+      write(path, 'something else')
+      t.load('core.export').setup()
+      t.eq(writes, 1)
       os.remove(path)
     end,
   },

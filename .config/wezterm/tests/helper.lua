@@ -139,6 +139,13 @@ function M.press(name, typed)
   return shims.take()
 end
 
+--- A file of the spec's own in the temp dir: its dir and its name, with forward slashes on every OS.
+---@return string dir, string name
+function M.temp_file()
+  local path = os.tmpname():gsub('\\', '/')
+  return path:match('^(.*)/([^/]+)$')
+end
+
 local CALLER = 2 -- an error level: the line of the spec that compares
 
 ---@param actual any

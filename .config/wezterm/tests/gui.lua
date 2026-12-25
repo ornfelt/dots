@@ -1,7 +1,18 @@
 -- The config in a real window, with probes that use it as its own handlers do and probes that press
--- keys (xdotool, on the screen gui.sh made for it). Each probe runs on its own status tick; one with
+-- keys (gui.sh: xdotool, on the screen it made for it; gui_windows.py presses them itself). Each probe runs on its own status tick; one with
 -- keys presses them first and looks from the next tick on. Results go to WEZCONF_TEST_OUT, as run.lua's do.
 local wezterm = require('wezterm')
+
+-- NAME=value lines os.getenv answers with instead. On Windows wezterm puts the user's variables of the
+-- registry over its environment, my_notes_path too, and the background worker is started from there.
+local answers = {}
+for name, value in (os.getenv('WEZCONF_TEST_ENV') or ''):gmatch('([%w_]+)=([^\n]*)') do
+  answers[name] = value
+end
+local real_getenv = os.getenv
+os.getenv = function(name)
+  return answers[name] or real_getenv(name)
+end
 
 -- As ../wezterm.lua does, which would look for lua/ in this dir
 local lua_dir = wezterm.config_dir .. '/../lua/'
@@ -16,19 +27,55 @@ local markers = require('wezconf.agents.markers')
 local message = require('wezconf.status.message')
 local nvim_servers = require('wezconf.nvim.servers')
 local paths = require('wezconf.core.paths')
+local platform = require('wezconf.core.platform')
 local process = require('wezconf.core.process')
+local settings = require('wezconf.core.settings')
 local worker = require('wezconf.worker')
 
-local SHELL = { '/bin/sh' }
+-- What each OS has for the same thing
+local OS = {
+  linux = {
+    shell = { '/bin/sh' },
+    hello = { 'echo', 'hello' },
+    program = 'sleep', -- runs in a pane, and how
+    program_line = 'sleep 1000',
+    split_dir = '/',
+    kill = { 'kill', '-9' },
+  },
+  windows = {
+    -- The prompt is the profile's, which isn't read: nothing of the user's is
+    shell = {
+      'powershell.exe',
+      '-NoLogo',
+      '-NoProfile',
+      '-NoExit',
+      '-Command',
+      "function prompt { \"$($env:USERNAME): $($PWD.Path -replace '\\\\', '/')> \" }",
+    },
+    hello = { 'cmd.exe', '/c', 'echo hello' },
+    program = 'ping.exe',
+    program_line = 'ping -n 1000 127.0.0.1',
+    split_dir = 'C:/',
+    kill = { 'taskkill', '/F', '/PID' },
+  },
+}
+local here = OS[platform.os]
+local SHELL = here.shell
 local MESSAGE = 'A message'
-local LEADER = 'ctrl+b'
+local LEADER = 'ctrl+' .. settings.get('leader_key')
 local TICK_MS = 200 -- wezterm's default is a second
 local TRIES = 15 -- ticks a probe has to come true: a split or a paste takes a moment
 local COPIED = 'echo pasted'
 local DIRS = { 'a b', 'c#1', '100%' } -- in the home dir: a tab in each is saved and restored
-local PROGRAM = 'sleep' -- runs in the first of them
+local PROGRAM = here.program -- runs in the first of them
+local NEW_DIR_FILE = paths.in_home('new_wez_dir.txt')
+-- How gui_windows.py is asked for a key, and its answer
+local KEYS_FILE, KEYS_DONE_FILE = paths.in_home('keys.txt'), paths.in_home('keys_done.txt')
+local KEY_WAIT_MS, KEY_STEP_MS = 5000, 10
 
 config.status_update_interval = TICK_MS
+config.debug_key_events = true -- the log tells which keys arrived, and as what
+config.leader.timeout_milliseconds = KEY_WAIT_MS -- the runs take turns at pressing a key
 config.default_prog = SHELL -- not the user's shell: nothing of theirs is read or written
 
 local seen = {} ---@type table<string, any> # what a probe leaves for the next one
@@ -69,6 +116,59 @@ local function shell(script)
   process.run_background({ 'sh', '-c', script })
 end
 
+--- Ends a process at once.
+---@param pid integer
+local function kill(pid)
+  local args = { table.unpack(here.kill) }
+  args[#args + 1] = tostring(pid)
+  process.run(args)
+end
+
+--- Another program copies this text and two newlines.
+---@param text string
+local function copy_elsewhere(text)
+  if platform.is_windows then
+    process.run({ 'powershell.exe', '-NoProfile', '-Command', ("Set-Clipboard -Value ('%s' + \"`n`n\")"):format(text) })
+    return
+  end
+  shell(("printf '%s\\n\\n' | xclip -in -selection clipboard"):format(text))
+  wezterm.sleep_ms(300)
+end
+
+--- nvim's side of LEADER+d: the dir is in the file a moment after the key, which removes it first.
+---@param dir string
+local function save_dir_soon(dir)
+  if platform.is_windows then -- PowerShell takes a while to start: again and again for some seconds
+    local line = ('1..30 | %% { [IO.File]::WriteAllText("%s", "%s`n"); Start-Sleep -Milliseconds 100 }'):format(
+      NEW_DIR_FILE,
+      dir
+    )
+    process.run_background({ 'powershell.exe', '-NoProfile', '-Command', line })
+    return
+  end
+  shell(('sleep 0.6; echo %s > ~/new_wez_dir.txt'):format(dir))
+end
+
+local keys_asked = 0
+
+---@param key string # as xdotool names it
+local function press(key)
+  if platform.is_linux then
+    process.run({ 'xdotool', 'key', key })
+    wezterm.sleep_ms(50)
+    return
+  end
+  keys_asked = keys_asked + 1
+  files.write(KEYS_FILE, ('%d %s'):format(keys_asked, key))
+  for _ = KEY_STEP_MS, KEY_WAIT_MS, KEY_STEP_MS do
+    wezterm.sleep_ms(KEY_STEP_MS)
+    if files.read(KEYS_DONE_FILE) == tostring(keys_asked) then
+      return
+    end
+  end
+  error('nobody pressed ' .. key)
+end
+
 --- The window's tabs as the restore should make them: 'dir:panes', a program's name, a mark at the active.
 ---@param window table
 ---@return string
@@ -77,7 +177,7 @@ local function tabs_as_text(window)
   local tabs = {}
   for i, tab in ipairs(window:mux_window():tabs()) do
     local first = tab:panes_with_info()[1].pane
-    local program = paths.basename(first:get_foreground_process_name() or '')
+    local program = paths.basename(first:get_foreground_process_name() or ''):lower()
     local dir = paths.basename(paths.from_uri(first:get_current_working_dir()) or '')
     tabs[i] = ('%s:%d%s%s'):format(
       dir,
@@ -101,10 +201,16 @@ local PARTS = {}
 
 PARTS.keys = {
   {
+    'on Windows the first window is in the workspace of old',
+    function(window)
+      return platform.is_linux or window:mux_window():get_workspace() == 'coding'
+    end,
+  },
+  {
     'a handler can wait for a program',
     function()
-      local ok, stdout = process.run({ 'echo', 'hello' })
-      return ok and stdout == 'hello\n'
+      local ok, stdout = process.run(here.hello)
+      return ok and stdout:gsub('\r', '') == 'hello\n'
     end,
   },
   {
@@ -173,8 +279,7 @@ PARTS.keys = {
       return text:find(COPIED, 1, true) ~= nil and text:find('\npasted', 1, true) == nil
     end,
     before = function()
-      shell("printf '" .. COPIED .. "\\n\\n' | xclip -in -selection clipboard")
-      wezterm.sleep_ms(300)
+      copy_elsewhere(COPIED)
     end,
     keys = { 'alt+shift+v' },
   },
@@ -206,7 +311,7 @@ PARTS.keys = {
       return #panes(window) == 3
     end,
     before = function()
-      shell('sleep 0.6; echo / > ~/new_wez_dir.txt')
+      save_dir_soon(here.split_dir)
     end,
     keys = { 'q', LEADER, 'd' },
   },
@@ -246,7 +351,8 @@ PARTS.keys = {
       return files.read(paths.state('claude-usage.toggle')) == 'on'
         and files.exists(paths.state('claude-usage.request'))
     end,
-    keys = { LEADER, 'c' },
+    -- On by default on Windows: off, then on
+    keys = platform.is_linux and { LEADER, 'c' } or { LEADER, 'c', LEADER, 'c' },
   },
   {
     'an agent finished in the other tab: that tab has an icon, the marker waits',
@@ -298,7 +404,7 @@ PARTS.sessions = {
         process.make_dir(dir)
         local tab, pane = window:mux_window():spawn_tab({ cwd = dir }) -- with args, wezterm ignores the cwd
         if i == 1 then
-          pane:send_text(PROGRAM .. ' 1000\n')
+          pane:send_text(here.program_line .. '\r')
         elseif i == 2 then
           pane:split({ direction = 'Right', cwd = dir })
           seen.saved_active = tab
@@ -314,7 +420,9 @@ PARTS.sessions = {
     'LEADER+. restores them in an empty window, and its first pane goes',
     function(window)
       seen.restored = tabs_as_text(window)
-      return seen.restored == seen.saved, ('%d tab before it, then %s'):format(seen.before_restore, seen.restored)
+      -- Windows gets the panes, not their programs
+      local expected = platform.is_linux and seen.saved or seen.saved:gsub(' ' .. PROGRAM:gsub('%p', '%%%0'), '')
+      return seen.restored == expected, ('%d tab before it, then %s'):format(seen.before_restore, seen.restored)
     end,
     before = function(window)
       local spare = window:mux_window():spawn_tab({ args = SHELL })
@@ -323,9 +431,9 @@ PARTS.sessions = {
       for _, tab in ipairs(old) do
         if tab:tab_id() ~= spare:tab_id() then
           for _, pane in ipairs(tab:panes()) do
-            process.run({ 'kill', '-9', tostring(pane:get_foreground_process_info().pid) })
+            kill(pane:get_foreground_process_info().pid)
             -- Gone already when the shell itself was in front
-            pcall(pane.send_text, pane, 'exit\n')
+            pcall(pane.send_text, pane, 'exit\r')
           end
         end
       end
@@ -347,7 +455,7 @@ PARTS.sessions = {
         return false
       end
       local address = nvim_servers.address(pool[1].name)
-      local ok, stdout = process.run({ 'nvim', '--server', address, '--remote-expr', '6*7' })
+      local ok, stdout = process.run({ 'nvim', '--headless', '--server', address, '--remote-expr', '6*7' })
       return ok and stdout:match('%d+') == '42'
     end,
   },
@@ -366,7 +474,7 @@ PARTS.sessions = {
     end,
     before = function()
       for _, server in ipairs(nvim_servers.list()) do
-        process.run({ 'kill', '-9', tostring(server.pid) })
+        kill(server.pid)
       end
     end,
     keys = {},
@@ -387,10 +495,11 @@ local function step(window, pane)
     if probe.before then
       probe.before(window, pane)
     end
-    process.run({ 'xdotool', 'search', '--name', '.', 'windowfocus' }) -- no window manager gives it the focus
+    if platform.is_linux then
+      process.run({ 'xdotool', 'search', '--name', '.', 'windowfocus' }) -- no window manager gives it the focus
+    end
     for _, key in ipairs(probe.keys) do
-      process.run({ 'xdotool', 'key', key })
-      wezterm.sleep_ms(50)
+      press(key)
     end
     return
   end
@@ -413,7 +522,10 @@ local function step(window, pane)
 end
 
 wezterm.on('gui-startup', function()
-  local _, _, window = wezterm.mux.spawn_window({ args = SHELL })
+  local window = wezterm.mux.all_windows()[1] -- on Windows the config's own handler has opened it
+  if not window then
+    _, _, window = wezterm.mux.spawn_window({ args = SHELL })
+  end
   window:spawn_tab({ args = SHELL })
 end)
 

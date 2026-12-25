@@ -5,7 +5,7 @@
 #   StopFailure      -> wezterm-claude-status.ps1 failed
 #   UserPromptSubmit -> wezterm-claude-status.ps1 clear
 #
-# ~/.wezterm/claude.lua polls the state directory and shows a robot icon on the
+# ~/.config/wezterm/lua/wezconf/agents/markers.lua polls the state directory and shows a robot icon on the
 # tab containing this pane until that tab is visited (a dead robot when the
 # turn ended on an API error instead). Linux equivalent:
 # wezterm-claude-status.sh (same state directory and file layout).
