@@ -6,6 +6,8 @@
 # and no helper reads a token or topic.
 #
 #   pc_remote_send.py <Tab>                 the actions and queries
+#   pc_remote_send.py key <Tab>             the keys (KEYS in pc_remote.py)
+#   pc_remote_send.py mouse <Tab>           the moves and clicks (MOUSE_WORDS in pc_remote.py)
 #   pc_remote_send.py notes_pull -t <Tab>   the PCs of pc_labels.txt
 #   pc_remote_lan.py --bind <Tab>           this PC's LAN addresses
 #   pc_remote_versions.py <Tab>             the PCs of pc_labels.txt
@@ -45,6 +47,12 @@ _pc_remote_keys() {
     _py_values key KEYS $my_notes_path/$_pc_remote_file
 }
 
+_pc_remote_mouse() {
+    _py_values mouse MOUSE_WORDS $my_notes_path/$_pc_remote_file
+}
+
+_pc_remote_leader_values='((ctrl_a\:"Ctrl+A (the default\: wezterm on Windows, tmux)" ctrl_b\:"Ctrl+B (wezterm on Linux)"))'
+
 _pc_remote() {
     _arguments \
         '(-r --run 1)'{-r+,--run=}'[run one action and exit, as the positional]:action:_pc_remote_actions' \
@@ -58,6 +66,10 @@ _pc_remote() {
         '(-t --text)'{-t+,--text=}'[paste this into the focused window]:text:' \
         '--no-enter[--text\: no Enter after it]' \
         '(-k --key)'{-k+,--key=}'[press this key]:key:_pc_remote_keys' \
+        "--leader=[--key\: the leader of a leader key]:leader:$_pc_remote_leader_values" \
+        '(-m --mouse)'{-m+,--mouse=}'[move the pointer one step, or click]:mouse:_pc_remote_mouse' \
+        '--step=[--mouse\: a step as a share of the monitor (percent)]:percent:(5 2 10 20)' \
+        '--pixels=[--mouse\: a step of exactly this many pixels]:pixels:(50 100 200)' \
         '--screenshot=-[save a screenshot]::file:_files -g "*.(png|webp|jpeg|jpg)"' \
         '--monitor=[--screenshot\: what is on it]:monitor:(all window 1 2 3)' \
         '--format=[--screenshot\: the image format]:format:(png webp jpeg jpg)' \
@@ -78,7 +90,8 @@ _pc_remote() {
 
 _pc_remote_send_actions() {
     local -a queries=(
-        'ping:is the listener there' 'key:press a key' 'text:paste a text, then Enter'
+        'ping:is the listener there' 'key:press a key' 'mouse:move the pointer a step, or click'
+        'text:paste a text, then Enter'
         'status:what it listens on' 'logs:the end of its log' 'scrollback:what the panes show'
         'actions:its list of actions' 'screenshot:save a screenshot of the PC' 'peers:the tailnet machines'
     )
@@ -89,6 +102,8 @@ _pc_remote_send_actions() {
 _pc_remote_send_value() {
     if [[ $words[2] == key ]]; then
         _pc_remote_keys
+    elif [[ $words[2] == mouse ]]; then
+        _pc_remote_mouse
     elif [[ $words[2] == text ]]; then
         _message 'the text to paste'
     else
@@ -104,6 +119,9 @@ _pc_remote_send() {
         '--lan-name=[--lan\: its computer name (default\: its LAN address)]:name:' \
         '--no-enter[text\: no Enter after it]' \
         '(-k --key)'{-k+,--key=}'[key\: its name]:key:_pc_remote_keys' \
+        "--leader=[key\: the leader a leader_* key starts with]:leader:$_pc_remote_leader_values" \
+        '--step=[mouse\: a step as a share of the monitor (percent)]:percent:(5 2 10 20)' \
+        '--pixels=[mouse\: a step of exactly this many pixels]:pixels:(50 100 200)' \
         '--monitor=[screenshot\: what is on it]:monitor:(all window 1 2 3)' \
         '--format=[screenshot\: the image format]:format:(png webp jpeg)' \
         '--quality=[screenshot\: for webp and jpeg]:quality:(60 75 85 100)' \
