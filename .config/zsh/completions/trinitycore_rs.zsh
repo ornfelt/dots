@@ -1,11 +1,14 @@
 # trinitycore-rs ({code_root_dir}/dev/rs/trinitycore-rs), the Rust port of TrinityCore 3.3.5 with
-# NPCBots: a cargo workspace. Its servers have common names (the C++ builds and the other ports have
-# an authserver too), so they complete only inside its tree (the typed exe or the cwd):
+# NPCBots: a cargo workspace. Its servers and tools have common names (the C++ builds and the other
+# ports have an authserver too), so they complete only inside its tree (the typed exe or the cwd):
 #
 #   ./target/release/authserver -c <Tab>
+#   ./target/release/mapextractor -e <Tab>
+#   ./target/release/vmap4assembler <Tab>
 #   cargo run --release -p <Tab>              the workspace's packages
 #   cargo build -p authserver --features <Tab>   the features of the package on the line (else worldserver's)
 #   cargo run -p authserver -- --<Tab>
+#   cargo run -p map_extractor -- -<Tab>
 #
 # -s / --service exists on Windows only, so it is in trinitycore_rs.ps1 and not here. worldserver
 # takes no args until it is ported; it gets the same ones then. The server args are in
@@ -16,7 +19,7 @@
 #
 #   build/bin/worldserver --<Tab>
 #   mmaps_generator --skipLiquid <Tab>      true, false
-#   map_extractor -e <Tab>
+#   mapextractor -e <Tab>
 
 typeset -gA _trinitycore_projects=(
     dev/rs/trinitycore-rs 'crates/authserver/Cargo.toml crates/shared/src/realm/client_build_info.rs'
@@ -24,8 +27,6 @@ typeset -gA _trinitycore_projects=(
 typeset -gA _trinitycore_cpp_projects=(
     dev/cpp/TrinityCore-3.3.5-with-NPCBots 'src/server/worldserver/Main.cpp src/tools/mmaps_generator/PathGenerator.cpp'
 )
-
-custom_completion_project_exes _trinitycore_projects authserver=_trinitycore_server
 
 _trinitycore_map_extractor() {
     _arguments \
@@ -46,7 +47,7 @@ _trinitycore_vmap4_extractor() {
 
 _trinitycore_vmap4_assembler() {
     _arguments \
-        '1:raw data dir (default Buildings, vmap4_extractor'\''s output):_files -/' \
+        '1:raw data dir (default Buildings, vmap4extractor'\''s output):_files -/' \
         '2:vmap dest dir (default vmaps):_files -/'
 }
 
@@ -72,16 +73,21 @@ _trinitycore_mmaps_generator() {
         '(- *)'{--help,-\?}'[print the readme]'
 }
 
+custom_completion_project_exes _trinitycore_projects authserver=_trinitycore_server \
+    mapextractor=_trinitycore_map_extractor vmap4assembler=_trinitycore_vmap4_assembler
+
 custom_completion_project_exes _trinitycore_cpp_projects \
     worldserver=_trinitycore_server authserver=_trinitycore_server \
-    map_extractor=_trinitycore_map_extractor vmap4_extractor=_trinitycore_vmap4_extractor \
-    vmap4_assembler=_trinitycore_vmap4_assembler mmaps_generator=_trinitycore_mmaps_generator
+    mapextractor=_trinitycore_map_extractor vmap4extractor=_trinitycore_vmap4_extractor \
+    vmap4assembler=_trinitycore_vmap4_assembler mmaps_generator=_trinitycore_mmaps_generator
 
 # worldserver is what cargo runs without -p
 _trinitycore_rs_launch() {
     local REPLY
     custom_completion_project _trinitycore_projects || return 1
-    _runner_cargo_workspace $REPLY worldserver {worldserver,authserver}=_trinitycore_server
+    _runner_cargo_workspace $REPLY worldserver {worldserver,authserver}=_trinitycore_server \
+        map_extractor:mapextractor=_trinitycore_map_extractor \
+        vmap4_assembler:vmap4assembler=_trinitycore_vmap4_assembler
 }
 
 custom_completion_launcher _trinitycore_rs_launch cargo
