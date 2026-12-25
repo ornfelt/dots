@@ -72,12 +72,17 @@ export LAUNCHER=dmenu
 export WEZ_ENABLE_ON_LINUX=0
 #export WEZ_ENABLE_ON_LINUX=1
 
+# Which nvim .zshrc's `vim` and the nvim servers run: 1 = my fork's build, or plain nvim when it is not built;
+# 0 = plain nvim (what nvimswitch picked). It goes with either value of WEZ_NVIM_SERVERS below
+export NVIM_USE_FORK=0
+#export NVIM_USE_FORK=1
+
 # Headless nvim servers, one switch for wezterm + .zshrc `vim` + the PowerShell profile; 0/off/false/no = off
 export WEZ_NVIM_SERVERS=0
 #export WEZ_NVIM_SERVERS=1
 
-# Fast start of my nvim fork (branch fast-start), one switch for .zshrc `vim`, the nvim config and the fork itself.
-# Made for Windows, where unset means on; Linux starts fast without it, so off here (~/.zshrc says what 1 does)
+# Fast start of my nvim fork, one switch for the nvim config and the fork itself. Made for Windows, where unset
+# means on; Linux starts fast without it
 export NVIM_FAST_START=0
 #export NVIM_FAST_START=1
 

@@ -100,7 +100,7 @@ contains() { local n=$1; shift; local x; for x in "$@"; do [[ $x == "$n" ]] && r
 # shells' vim have not). Derived from --pattern rather than hardcoded, so
 # overriding the prefix still finds the instance
 escaped=$(printf '%s' "$PATTERN" | sed 's/[][\\.^$*+?(){}|]/\\&/g')
-instance_re="^${escaped}pool-([0-9]+)-[0-9]+$"
+instance_re="^${escaped}pool-(fork-)?([0-9]+)-[0-9]+$"
 
 declare -A SRV_INST SRV_PIDS SRV_BYTES
 names=()
@@ -130,7 +130,7 @@ for proc in /proc/[0-9]*; do
 
     if [[ -z ${SRV_PIDS[$name]+x} ]]; then
         SRV_INST[$name]=""
-        [[ $name =~ $instance_re ]] && SRV_INST[$name]=${BASH_REMATCH[1]}
+        [[ $name =~ $instance_re ]] && SRV_INST[$name]=${BASH_REMATCH[2]}
         SRV_PIDS[$name]=""
         SRV_BYTES[$name]=0
         names+=("$name")

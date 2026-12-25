@@ -1,34 +1,25 @@
 -- Headless nvim servers for the panes, so that the shells' vim opens at once. servers.lua says what they
--- are, pool.lua has some ready, report.lua shows them.
+-- are, variant.lua which nvim they run, pool.lua has some ready, report.lua shows them.
 --
 -- The shells need no settings of their own: env() tells every pane where the servers are.
-local files = require('wezconf.core.files')
-local paths = require('wezconf.core.paths')
 local pool = require('wezconf.nvim.pool')
 local servers = require('wezconf.nvim.servers')
 local settings = require('wezconf.core.settings')
+local variant = require('wezconf.nvim.variant')
 
 local M = {}
 
--- In %LOCALAPPDATA%, also in the PowerShell profile
-local FORK = 'nvim-fork/bin/nvim.exe'
-
-local uses_fork = nil ---@type boolean?
-
---- Whether the shells' vim starts my nvim fork (Windows). It is fast by itself, servers would only sit idle.
+--- Whether the fork's fast start replaces the servers: they would only sit idle.
 ---@return boolean
-function M.uses_fork()
-  if uses_fork == nil then
-    local dir = paths.env('LOCALAPPDATA')
-    uses_fork = settings.get('nvim_fast_start') and dir ~= nil and files.exists(paths.join(dir, FORK))
-  end
-  return uses_fork
+function M.fork_is_enough()
+  return variant.uses_fork() and settings.get('nvim_fast_start')
 end
 
---- Whether there are servers. The fork wins over the switch that turns them on.
+--- Whether there are servers. Those that are only there by default give way to the fork's fast start.
 ---@return boolean
 function M.enabled()
-  return settings.get('nvim_servers') and not M.uses_fork()
+  local asked_for = settings.source('nvim_servers') ~= settings.DEFAULT
+  return settings.get('nvim_servers') and (asked_for or not M.fork_is_enough())
 end
 
 --- The variables every pane gets; none while the servers are off. The shells look at the dir: without it

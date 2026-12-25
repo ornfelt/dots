@@ -1,7 +1,8 @@
 -- The headless nvim servers: names, files, starting them, finding them again.
 --
--- A server is `nvim --headless --listen <address>`. The shells' vim attaches to one in about 60 ms, where
--- a new nvim takes seconds to load its config. Everything about them is in ~/.wezterm/nvim-servers:
+-- A server is `nvim --headless --listen <address>`, with the nvim of variant.lua. The shells' vim attaches
+-- to one in about 60 ms, where a new nvim can take seconds to load its config. Everything about them is in
+-- ~/.wezterm/nvim-servers:
 --
 --   <name>.pid     written by the server when it starts, removed when it ends
 --   <name>.sock    its address on Linux; on Windows that is a named pipe
@@ -15,13 +16,17 @@ local log = require('wezconf.core.log')
 local paths = require('wezconf.core.paths')
 local platform = require('wezconf.core.platform')
 local process = require('wezconf.core.process')
+local variant = require('wezconf.nvim.variant')
 
 local M = {}
 
 M.DIR = paths.state('nvim-servers')
 M.INSTANCE = tostring(process.own_pid())
 
+-- The fork's servers have names of their own: the shells attach only to those that run their own nvim.
+-- They begin as the others do, so that what looks for servers finds both
 local PREFIX = 'nvim-wez-pool-'
+local FORK_PREFIX = PREFIX .. 'fork-'
 local PIPE_DIR = '\\\\.\\pipe\\'
 local PID, SOCKET, LEASE = '.pid', '.sock', '.lease'
 local NVIM = 'nvim'
@@ -36,6 +41,7 @@ local BOOTSTRAP = 'lua local d=[[%s]] local p=[[%s]] vim.fn.mkdir(d,[[p]]) '
 ---@field name string
 ---@field pid integer?
 ---@field alive boolean # true too when pids can't be looked up
+---@field usable boolean # it runs the nvim that the shells' vim uses now
 
 ---@param name string
 ---@param extension string
@@ -52,7 +58,7 @@ function M.new_name()
   local name
   repeat
     last_number = last_number + 1
-    name = PREFIX .. M.INSTANCE .. '-' .. last_number
+    name = (variant.uses_fork() and FORK_PREFIX or PREFIX) .. M.INSTANCE .. '-' .. last_number
   until not files.exists(file(name, PID)) -- left by an older wezterm that had the same pid
   return name
 end
@@ -83,7 +89,11 @@ function M.start(name)
     os.remove(file(name, SOCKET)) -- nvim doesn't listen on one that a crashed server left
   end
   local command = BOOTSTRAP:format(M.DIR, file(name, PID))
-  local started, err = process.run_background({ NVIM, '--headless', '--listen', M.address(name), '--cmd', command })
+  local args = variant.command()
+  for _, arg in ipairs({ '--headless', '--listen', M.address(name), '--cmd', command }) do
+    args[#args + 1] = arg
+  end
+  local started, err = process.run_background(args)
   if not started then
     log.error_once('cannot start an nvim server: ' .. tostring(err))
   end
@@ -119,10 +129,12 @@ function M.list()
   local ok, found = pcall(wezterm.glob, file(PREFIX .. '*', PID))
   for _, path in ipairs(ok and found or {}) do
     local pid = math.tointeger(tonumber((files.read(path) or ''):match('%d+')))
+    local name = paths.basename(path):sub(1, -#PID - 1)
     servers[#servers + 1] = {
-      name = paths.basename(path):sub(1, -#PID - 1),
+      name = name,
       pid = pid,
       alive = not check or is_nvim(pid),
+      usable = (name:sub(1, #FORK_PREFIX) == FORK_PREFIX) == variant.uses_fork(),
     }
   end
   table.sort(servers, function(a, b)

@@ -8,6 +8,8 @@ local platform = require('wezconf.core.platform')
 
 local M = {}
 
+M.DEFAULT = 'default' -- what source() says when nothing else gives the value
+
 ---@alias wezconf.SettingValue boolean|number|string
 
 ---@class wezconf.EnvSwitch
@@ -112,13 +114,21 @@ M.definitions = {
     env = { 'WEZ_NVIM_SERVERS', { name = 'WEZ_ENABLE_ON_LINUX', os = 'linux' } },
     desc = 'Keep headless nvim servers ready for the panes',
   },
+  nvim_use_fork = {
+    type = 'boolean',
+    default = true,
+    os = { linux = false },
+    -- The shells' vim functions read the same variables
+    env = { 'NVIM_USE_FORK', 'NVIM_FAST_START' },
+    desc = 'The nvim servers run the nvim fork when it is there; off: the installed nvim',
+  },
   nvim_fast_start = {
     type = 'boolean',
     default = true,
     os = { linux = false },
-    -- The PowerShell profile and the nvim config read it too. On Linux it is for .zshrc and nvim only
-    env = { { name = 'NVIM_FAST_START', os = 'windows' } },
-    desc = "Keep no nvim servers while the nvim fork is installed, which the shells' vim starts then",
+    -- The shells, the nvim config and the fork itself read it too
+    env = { 'NVIM_FAST_START' },
+    desc = 'The nvim fork starts fast by itself: no servers for it unless nvim_servers is set for this PC',
   },
   nvim_pool_size = {
     type = 'number',
@@ -257,7 +267,7 @@ local function resolve(name)
   if value ~= nil then
     return value, 'os ' .. platform.os
   end
-  return definition.default, 'default'
+  return definition.default, M.DEFAULT
 end
 
 local resolved = {} ---@type table<string, { value: wezconf.SettingValue, source: string }>

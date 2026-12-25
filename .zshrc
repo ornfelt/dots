@@ -469,31 +469,38 @@ alias .script_helper="$HOME/.local/bin/my_scripts/2025/script_helper.sh"
 alias .xxx="xset q && xset s off && xset -dpms"
 
 # ---------------------------------------------------------------------------
-# Fast start: my nvim fork instead of a server (off on Linux)
+# Which nvim `vim` / `vi` run: my fork or the installed one, with or without
+# the servers further down
 #
-# The fork ($code_root_dir/dev/c/neovim, its master) is made for Windows,
-# where starting nvim with this config is slow. Linux is fast without it, so
-# unset means off here; in the PowerShell profile unset means on.
+# Three switches; 0/off/false/no (any case) means off, anything else on.
+# ~/.config/wezterm/lua/wezconf/nvim reads them too:
+#   NVIM_USE_FORK     on: the build of my fork ($code_root_dir/dev/c/neovim), or
+#                     plain `nvim` when it is not built; off: plain `nvim`, which
+#                     is what nvimswitch picked. Unset: the same as NVIM_FAST_START
+#   WEZ_NVIM_SERVERS  on: attach to a warm server, which runs that same nvim;
+#                     off: start it directly
+#   NVIM_FAST_START   the faster start of the fork; the fork itself and the nvim
+#                     config read it. Made for Windows, where starting nvim with
+#                     this config is slow: unset means on there and off here
 #
-# NVIM_FAST_START=1 makes `vim` / `vi` start the fork's build, and turns on the
-# faster start in the nvim config and in the fork, which read the same variable.
-# Build it first: ./run-custom-nvim.sh --build --no-run there (needs zig 0.17).
-# Leave WEZ_NVIM_SERVERS off then: wezterm only looks for the fork on Windows.
+# Build the fork first: ./run-custom-nvim.sh --build --no-run there (needs zig 0.17).
 #
-# ~/.xinitrc exports it for the X session; this covers shells from a tty or ssh.
+# ~/.xinitrc exports them for the X session, where wezterm sees them too; this
+# covers shells from a tty or ssh.
 # ---------------------------------------------------------------------------
 export NVIM_FAST_START=${NVIM_FAST_START:-0}
 
-VIM_USE_FAST_FORK=false
-case ${NVIM_FAST_START:l} in
+VIM_USE_FORK=false
+# What `vim` / `vi` start, and the servers and their clients run
+VIM_NVIM=(env nvim)
+case ${${NVIM_USE_FORK:-$NVIM_FAST_START}:l} in
     0|off|false|no) ;;
     *)
-        # The build, and a checkout that has the fast start (another branch has not)
-        nvim_fork_dir=${code_root_dir:-$HOME}/dev/c/neovim
-        if [[ -x $nvim_fork_dir/build/bin/nvim && -f $nvim_fork_dir/runtime/lua/vim/_core/loader_bundle.lua ]]; then
-            VIM_USE_FAST_FORK=true
+        if [[ -x ${code_root_dir:-$HOME}/dev/c/neovim/build/bin/nvim ]]; then
+            VIM_USE_FORK=true
+            # through the nvimswitch wrapper, which gives the fork its own runtime
+            VIM_NVIM=(env NVIM_VARIANT=fork nvim)
         fi
-        unset nvim_fork_dir
         ;;
 esac
 
@@ -510,10 +517,14 @@ esac
 #   nvim                always a plain nvim, never a server
 #
 # Falls back to a plain nvim whenever no server can be reached.
+#
+# The fork and the installed nvim have servers of their own, as a client should
+# not attach to another version. After a new build of the fork, kill_nvim_servers
+# ends the ones that still run the old build.
 # ---------------------------------------------------------------------------
 
 # Hard-coded switch: let `vim` attach to a headless server. With this off,
-# `vim` opens a plain nvim exactly like `nvim` does.
+# `vim` starts $VIM_NVIM itself.
 VIM_USE_NVIM_SERVER=false
 #VIM_USE_NVIM_SERVER=true
 
@@ -539,6 +550,11 @@ NVIM_SERVER_SYNC_CWD=true
 # How long to wait for a server that is still starting up
 NVIM_SERVER_WAIT_MS=8000
 
+# How the servers' names begin; what looks for servers of either nvim (wezterm,
+# kill_nvim_servers, the background worker) finds both by the first
+NVIM_POOL_PREFIX=nvim-wez-pool-
+NVIM_FORK_POOL_PREFIX=${NVIM_POOL_PREFIX}fork-
+
 nvim_server_address() {
     print -r -- "$WEZ_NVIM_DIR/$1.sock"
 }
@@ -548,6 +564,18 @@ nvim_server_names() {
     for f in "$WEZ_NVIM_DIR"/${prefix}*.sock(N); do
         f=${f:t}
         print -r -- "${f%.sock}"
+    done
+}
+
+# The servers that run the nvim `vim` uses
+nvim_server_pool_names() {
+    local name
+    for name in ${(f)"$(nvim_server_names $NVIM_POOL_PREFIX)"}; do
+        if [[ $name == ${NVIM_FORK_POOL_PREFIX}* ]]; then
+            $VIM_USE_FORK && print -r -- "$name"
+        else
+            $VIM_USE_FORK || print -r -- "$name"
+        fi
     done
 }
 
@@ -566,14 +594,15 @@ nvim_server_wait() {
 }
 
 nvim_server_new_name() {
-    local id
+    local id prefix=$NVIM_POOL_PREFIX
+    $VIM_USE_FORK && prefix=$NVIM_FORK_POOL_PREFIX
     if [[ -r /proc/sys/kernel/random/uuid ]]; then
         id=${$(</proc/sys/kernel/random/uuid)//-/}
         id=${id[1,12]}
     else
         id=$(printf '%04x%04x%04x' $RANDOM $RANDOM $RANDOM)
     fi
-    print -r -- "nvim-wez-pool-$id"
+    print -r -- "$prefix$id"
 }
 
 nvim_server_start() {
@@ -584,13 +613,13 @@ nvim_server_start() {
     # Same bootstrap as in ~/.config/wezterm/lua/wezconf/nvim/servers.lua: the server records its
     # own pid so wezterm can find and kill it later, and removes it on exit
     local boot="lua local d=[[$dir]] local p=[[$pid_file]] vim.fn.mkdir(d,[[p]]) vim.fn.writefile({tostring(vim.fn.getpid())},p) vim.api.nvim_create_autocmd('VimLeavePre',{callback=function() vim.fn.delete(p) end})"
-    command nvim --headless --listen "$addr" --cmd "$boot" >/dev/null 2>&1 &!
+    $VIM_NVIM --headless --listen "$addr" --cmd "$boot" >/dev/null 2>&1 &!
 }
 
 nvim_server_ui_count() {
     # --headless matters here: without it the client starts a whole TUI
     local out rc
-    out=$(command nvim --headless --server "$(nvim_server_address "$1")" \
+    out=$($VIM_NVIM --headless --server "$(nvim_server_address "$1")" \
         --remote-expr 'len(nvim_list_uis())' 2>/dev/null)
     rc=$?
 
@@ -621,7 +650,7 @@ nvim_server_claim_from_pool() {
     [[ -d $dir ]] || mkdir -p "$dir"
 
     local -a pool_names
-    pool_names=(${(f)"$(nvim_server_names 'nvim-wez-pool-')"})
+    pool_names=(${(f)"$(nvim_server_pool_names)"})
 
     # A server with no lease file is free without having to ask it
     for name in $pool_names; do
@@ -672,7 +701,7 @@ nvim_server_claim_from_pool() {
     # on every single edit and holding that many idle servers forever.
     # One at a time, so a burst of edits does not start a swarm of them.
     local -i min_free=${WEZ_NVIM_POOL_MIN_FREE:-1} free=0
-    for name in ${(f)"$(nvim_server_names 'nvim-wez-pool-')"}; do
+    for name in ${(f)"$(nvim_server_pool_names)"}; do
         [[ -e "$dir/$name.lease" ]] || (( free++ ))
     done
     (( free <= min_free )) && nvim_server_start "$(nvim_server_new_name)"
@@ -686,7 +715,7 @@ invoke_nvim_server() {
 
     # wezterm keeps no servers
     if [[ -z $WEZ_NVIM_DIR ]]; then
-        command nvim "${files[@]}"
+        $VIM_NVIM "${files[@]}"
         return
     fi
 
@@ -699,7 +728,7 @@ invoke_nvim_server() {
 
     if [[ -z $name ]]; then
         print -P "%F{yellow}vim: no nvim server available, starting a normal nvim%f"
-        command nvim "${files[@]}"
+        $VIM_NVIM "${files[@]}"
         return
     fi
 
@@ -707,16 +736,16 @@ invoke_nvim_server() {
     {
         if $NVIM_SERVER_SYNC_CWD; then
             local cwd=${PWD//\'/\'\'}
-            command nvim --headless --server "$addr" \
+            $VIM_NVIM --headless --server "$addr" \
                 --remote-expr "chdir('$cwd')" >/dev/null 2>&1
         fi
         if (( ${#files} > 0 )); then
             # Made absolute here so they do not depend on the server's own cwd
             local -a paths
             paths=(${^files:a})
-            command nvim --headless --server "$addr" --remote "${paths[@]}" >/dev/null 2>&1
+            $VIM_NVIM --headless --server "$addr" --remote "${paths[@]}" >/dev/null 2>&1
         fi
-        command nvim --server "$addr" --remote-ui
+        $VIM_NVIM --server "$addr" --remote-ui
     } always {
         [[ -n $lease ]] && rm -f "$lease" 2>/dev/null
     }
@@ -724,13 +753,12 @@ invoke_nvim_server() {
 
 # Overrides the plain `vim` alias set further up; `nvim` is left alone, so
 # there is always a way to start an editor without a server
-if $VIM_USE_FAST_FORK; then
-    # through the nvimswitch wrapper, which gives the fork its own runtime
-    alias vim='NVIM_VARIANT=fork nvim'
-    alias vi='NVIM_VARIANT=fork nvim'
-elif $VIM_USE_NVIM_SERVER; then
+if $VIM_USE_NVIM_SERVER; then
     alias vim='invoke_nvim_server'
     alias vi='invoke_nvim_server'
+elif $VIM_USE_FORK; then
+    alias vim='NVIM_VARIANT=fork nvim'
+    alias vi='NVIM_VARIANT=fork nvim'
 fi
 
 function .cc {
