@@ -55,6 +55,7 @@
       "effortLevel": "xhigh"
     }
   },
+  "idleCompaction": false,
   "theme": "dark",
   "statusLine": {
     "type": "command",
