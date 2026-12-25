@@ -45,4 +45,4 @@
 
 ## History
 
-- {{date}}: created.
+- {{date}}: created. Resume: `claude --resume <session id>` in `<folder it was started in>` on <hostname>.

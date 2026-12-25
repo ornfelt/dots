@@ -43,7 +43,9 @@ the user or a later session reads it instead of repeating the work. The file is 
    - what changed: files written, commits (repo, branch, hash, subject), pushes, installs, config outside repos;
    - results, with their date when it is not today, and the PC (hostname) or OS when it matters;
    - decisions with their reason and the options rejected, approaches replaced along the way, corrections,
-     unconfirmed points, open questions.
+     unconfirmed points, open questions;
+   - this session's id (e.g. env `CLAUDE_CODE_SESSION_ID`), the folder it was started in and the PC, for the resume
+     command in History; no id: leave the command out.
 
    Several unrelated topics get one file each (steps 3-7 per file, one commit each); ask which to save when that
    is unclear.
@@ -68,7 +70,7 @@ the user or a later session reads it instead of repeating the work. The file is 
    - Short answer and Current state refreshed so they are true now;
    - new steps as new subsections; replaced results marked superseded, never deleted;
    - what turned out wrong under Caveats ("Corrected yyyy-mm-dd: ...");
-   - a History line.
+   - a History line with this session's resume command, as in the template.
 6. **Verify**:
    - hashes, branches, push state and paths against their repos, with read-only `git log`, `git status -sb`,
      `ls`; a hash is cited as pushed only when `git branch -r --contains <hash>` lists a branch;
@@ -97,7 +99,7 @@ the user or a later session reads it instead of repeating the work. The file is 
 - Every fact traces to something done in the conversation; mark unconfirmed observations, and never claim a
   command, test or check that was not run.
 - The file goes to a GitHub repo: no secrets, tokens, env var values, credentials or other people's personal data.
-  The user's own GitHub user, handles and repo URLs are fine.
+  The user's own GitHub user, handles and repo URLs, and session ids, are fine.
 - Paths: `{my_notes_path}`, `{code_root_dir}` (only for its `dev/` and `code/`), `{ps_profile_path}`, else `~`;
   in commands the same vars as `"$<var>"` (bash) or `$env:<var>` (PowerShell), and `~`. Never the home directory
   spelled out.
