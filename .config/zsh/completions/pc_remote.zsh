@@ -68,7 +68,7 @@ _pc_remote() {
         '(-k --key)'{-k+,--key=}'[press this key]:key:_pc_remote_keys' \
         "--leader=[--key\: the leader of a leader key]:leader:$_pc_remote_leader_values" \
         '(-m --mouse)'{-m+,--mouse=}'[move the pointer one step, or click]:mouse:_pc_remote_mouse' \
-        '--step=[--mouse\: a step as a share of the monitor (percent)]:percent:(5 2 10 20)' \
+        '--step=[--mouse\: a step as a share of the monitor (percent)]:percent:(1 2 5 10 20)' \
         '--pixels=[--mouse\: a step of exactly this many pixels]:pixels:(50 100 200)' \
         '--screenshot=-[save a screenshot]::file:_files -g "*.(png|webp|jpeg|jpg)"' \
         '--monitor=[--screenshot\: what is on it]:monitor:(all window 1 2 3)' \
@@ -120,7 +120,7 @@ _pc_remote_send() {
         '--no-enter[text\: no Enter after it]' \
         '(-k --key)'{-k+,--key=}'[key\: its name]:key:_pc_remote_keys' \
         "--leader=[key\: the leader a leader_* key starts with]:leader:$_pc_remote_leader_values" \
-        '--step=[mouse\: a step as a share of the monitor (percent)]:percent:(5 2 10 20)' \
+        '--step=[mouse\: a step as a share of the monitor (percent)]:percent:(1 2 5 10 20)' \
         '--pixels=[mouse\: a step of exactly this many pixels]:pixels:(50 100 200)' \
         '--monitor=[screenshot\: what is on it]:monitor:(all window 1 2 3)' \
         '--format=[screenshot\: the image format]:format:(png webp jpeg)' \
