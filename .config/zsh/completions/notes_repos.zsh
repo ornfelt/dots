@@ -6,8 +6,9 @@
 #   ./update.sh <Tab>, ./dir_check.sh    other
 #   bash general/get.sh <Tab>            the script's own defaultTargetDir lines (most commented out)
 #                                        that exist here, then any dir
+#   ./run_all.sh <Tab>                   the same (run in general/)
 #
-# run_all.sh, git_reset.sh, find_links.sh, joja/get.sh and suckless/get_suckless.sh take no args.
+# git_reset.sh, find_links.sh, joja/get.sh and suckless/get_suckless.sh take no args.
 
 _notes_repos_get_repos() {
     _arguments '1:repos.txt to clone or pull (none for all three):((code\:"code/repos.txt" dev\:"dev/repos.txt" wow\:"dev/wow/repos.txt, without section dirs" other\:"only the name\: url entries of all three, then empty dirs removed"))'
@@ -49,4 +50,4 @@ _notes_repos_general() {
 custom_completion_script _notes_repos_get_repos repos/get_repos.sh
 custom_completion_script _notes_repos_other repos/update.sh repos/dir_check.sh
 custom_completion_script _notes_repos_general repos/general/clean_dirs.sh repos/general/generate_readme.sh \
-    repos/general/get.sh repos/general/remove_git_dirs.sh
+    repos/general/get.sh repos/general/remove_git_dirs.sh repos/general/run_all.sh
