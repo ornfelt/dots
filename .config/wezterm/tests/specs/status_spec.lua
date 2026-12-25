@@ -20,9 +20,9 @@ return {
       name_segments(t)
       t.load('status').setup()
       t.shims.new_scene({ cwd = 'file://host/srv/a%20b' })
-      t.eq(tick(t), { 'window:set_right_status("note,usage,worker,git in /srv/a b,")' })
+      t.eq(tick(t), { 'window:set_right_status("worker,usage,note,git in /srv/a b,")' })
       t.shims.new_scene({})
-      t.eq(tick(t), { 'window:set_right_status("note,usage,worker,git in nil,")' })
+      t.eq(tick(t), { 'window:set_right_status("worker,usage,note,git in nil,")' })
     end,
   },
   {
@@ -37,7 +37,7 @@ return {
       end
       t.load('status').setup()
       t.shims.new_scene({})
-      local line = 'window:set_right_status("note,worker,git in nil,")'
+      local line = 'window:set_right_status("worker,note,git in nil,")'
       t.eq(tick(t), {
         'log_error("wezconf: status agents.markers: broken too")',
         'log_error("wezconf: status usage: broken")',

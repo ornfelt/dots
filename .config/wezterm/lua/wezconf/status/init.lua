@@ -14,9 +14,9 @@ local M = {}
 
 -- Modules with poll(window, pane), which run before the line is drawn
 local POLLED = { 'agents.markers', 'nvim', 'worker', 'status.usage' }
--- Modules of this dir with segments(context): format items. When the line is full its start is cut
--- off, so what may be long comes first.
-local SEGMENTS = { 'note', 'usage', 'worker', 'git' }
+-- Modules of this dir with segments(context): format items, from left to right. When the line is full
+-- its start is cut off, so the last ones stay the longest.
+local SEGMENTS = { 'worker', 'usage', 'note', 'git' }
 
 --- A function of each module, guarded: one that fails is logged and left out, the others still run.
 ---@param names string[]
