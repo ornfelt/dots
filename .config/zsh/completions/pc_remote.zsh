@@ -1,6 +1,7 @@
 # The scripts in {my_notes_path}/scripts/bg around pc_remote.py (the listener that takes commands from
 # the phone or another PC), pc_remote_lan.py (the listener for a PC with neither tailscale nor ntfy,
-# reached through a bridge), pc_remote_versions.py (does every PC's listener run the latest code) and
+# reached through a bridge), pc_remote_versions.py (does every PC's listener run the latest code),
+# geoquiz_remote.py (the /geoquiz routes' module, run alone it shows what they answer) and
 # wezterm's background worker; pc_datasync.py has its own file. The
 # actions, keys and tasks are read from the sources and the task table, never from a running listener,
 # and no helper reads a token or topic.
@@ -11,6 +12,7 @@
 #   pc_remote_send.py notes_pull -t <Tab>   the PCs of pc_labels.txt
 #   pc_remote_lan.py --bind <Tab>           this PC's LAN addresses
 #   pc_remote_versions.py <Tab>             the PCs of pc_labels.txt
+#   geoquiz_remote.py <Tab>                 info / stats (what the /geoquiz routes answer), a dir
 #   pc_tasks.py claim <Tab>                 the forks and ports, as task keys
 
 _pc_remote_file=scripts/bg/pc_remote.py
@@ -215,6 +217,29 @@ _restart_pc_remote() {
         '(--script)1:listener:_files -g "*.py(-.)"'
 }
 
+# geoquiz_remote.py's words: the route (its ROUTE_INFO / ROUTE_STATS) until one is given, and the geo-quiz dir
+_geoquiz_remote_words() {
+    local word
+    local -a routes=() described=()
+    local -A about=(info 'what /geoquiz/info answers (the default)' stats 'what /geoquiz/stats answers')
+    [[ -r $words[1] ]] && routes=(${${${(M)${(f)"$(<$words[1])"}:#ROUTE_(INFO|STATS) = \'*\'}#*= \'}%\'})
+    for word in $words[2,CURRENT-1]; do
+        (( ${routes[(Ie)$word]} )) && routes=()
+    done
+    for word in $routes; do described+=("$word:${about[$word]}"); done
+    (( $#described )) && _describe -V -t routes 'route' described
+    _files -/
+}
+
+_geoquiz_remote() {
+    _arguments \
+        '(-c --checkout)'{-c+,--checkout=}'[the geo-quiz dir (default\: {code_root_dir}/dev/js/my_js/geo-quiz)]:dir:_files -/' \
+        '--json[print the answer as json]' \
+        '(-d --debug --show-cmd)'{-d,--debug,--show-cmd}'[print the equivalent shell commands, run nothing]' \
+        $_py_help_spec \
+        '*:route or geo-quiz dir:_geoquiz_remote_words'
+}
+
 _rotate_pc_remote_secrets() {
     _arguments \
         '--apply[store the values on this PC]' \
@@ -346,6 +371,7 @@ custom_completion_script _pc_remote_send scripts/bg/pc_remote_send.py
 custom_completion_script _pc_remote_lan scripts/bg/pc_remote_lan.py
 custom_completion_script _pc_remote_versions scripts/bg/pc_remote_versions.py
 custom_completion_script _restart_pc_remote scripts/bg/restart_pc_remote.py
+custom_completion_script _geoquiz_remote scripts/bg/geoquiz_remote.py
 custom_completion_script _rotate_pc_remote_secrets scripts/bg/rotate_pc_remote_secrets.py
 custom_completion_script _pc_tasks scripts/bg/pc_tasks.py
 custom_completion_script _restart_wez_bg scripts/bg/restart_wez_bg.py
