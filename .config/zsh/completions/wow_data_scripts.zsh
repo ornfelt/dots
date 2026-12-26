@@ -1,6 +1,6 @@
 # The server data scripts of {my_notes_path}/scripts/wow: prepare_* and finish_* (copy the extractors
-# into the client dir, move the extracted data out) of acore, vmangos, mangos-classic, mangos-tbc and
-# mangoszero, extraction_stamp.py, compare_extracted_data.py, apply_migrations_*.py, update_conf.py,
+# into the client dir, move the extracted data out) of acore, tcore, vmangos, mangos-classic, mangos-tbc
+# and mangoszero, extraction_stamp.py, compare_extracted_data.py, apply_migrations_*.py, update_conf.py,
 # update_conf_classic.py, and acore's link_data.sh / unlink_data.sh.
 #
 #   finish_acore_extraction.py --<Tab>
@@ -39,11 +39,12 @@ _wow_data_repos() {
     local -a names
     case ${words[1]:t} in
         *acore*) names=(azerothcore-wotlk AzerothCore-wotlk-with-NPCBots azerothcore-wotlk-playerbots) ;;
+        *tcore*) names=(TrinityCore-3.3.5-with-NPCBots) ;;
         *vmangos*) names=(core) ;;
         *mangos_classic*) names=(mangos-classic) ;;
         *tbc*) names=(mangos-tbc) ;;
         *wow_classic*) names=(server) ;;
-        *) names=(azerothcore-wotlk{,-playerbots} AzerothCore-wotlk-with-NPCBots core mangos-classic mangos-tbc server) ;;
+        *) names=(azerothcore-wotlk{,-playerbots} AzerothCore-wotlk-with-NPCBots TrinityCore-3.3.5-with-NPCBots core mangos-classic mangos-tbc server) ;;
     esac
     local -a dirs=($code_root_dir/dev/cpp/${^names}(N-/))
     _wanted repos expl 'source tree' compadd -f -- $dirs
@@ -209,10 +210,10 @@ _acore_data_links() {
 }
 
 custom_completion_script _wow_prepare_extraction acore/prepare_acore_extraction.py \
-    vmangos/prepare_vmangos_extraction.py mangos-classic/prepare_mangos_classic_extraction.py \
+    tcore/prepare_tcore_extraction.py vmangos/prepare_vmangos_extraction.py mangos-classic/prepare_mangos_classic_extraction.py \
     mangos-tbc/prepare_wow_tbc_extraction.py mangoszero/prepare_wow_classic_extraction.py
 custom_completion_script _wow_finish_extraction acore/finish_acore_extraction.py \
-    vmangos/finish_vmangos_extraction.py mangos-classic/finish_mangos_classic_extraction.py \
+    tcore/finish_tcore_extraction.py vmangos/finish_vmangos_extraction.py mangos-classic/finish_mangos_classic_extraction.py \
     mangos-tbc/finish_wow_tbc_extraction.py mangoszero/finish_wow_classic_extraction.py
 custom_completion_script _compare_extracted_data wow/compare_extracted_data.py
 custom_completion_script _extraction_stamp wow/extraction_stamp.py

@@ -1,6 +1,6 @@
 # The database scripts of {my_notes_path}/sql/wow besides acore_db_setup.py (acore_db_setup.zsh) and
 # wow_db_bkp.py (wow_db_bkp.zsh): mangos_classic_db_setup.py, mangos_tbc_db_setup.py,
-# mangoszero_db_setup.py, vmangos_db_setup.py and acore_db_detect.py in auto_create/, and
+# mangoszero_db_setup.py, vmangos_db_setup.py, tcore_db_setup.py and acore_db_detect.py in auto_create/, and
 # ip_fix/fix_realmlist_ip.py. Their options are read from their own argparse (_py_argparse, never
 # run); the checkouts they take are the dirs of $code_root_dir/dev/cpp with the script's marker, the
 # script's default (its *_REL constant) first:
@@ -80,6 +80,12 @@ _wow_db_setup_vmangos() {
         '--realm-port=(8085)'
 }
 
+_wow_db_setup_tcore() {
+    _py_argparse \
+        'repo_positional=_wow_db_setup_checkouts sql/create/create_mysql.sql TCORE_REPO_REL' \
+        '--repo=_wow_db_setup_checkouts sql/create/create_mysql.sql TCORE_REPO_REL'
+}
+
 _wow_db_setup_acore_detect() {
     _py_argparse \
         'repo_positional=_wow_db_setup_checkouts data/sql/create/create_mysql.sql' \
@@ -102,5 +108,6 @@ _wow_db_setup_realmlist() {
 custom_completion_script _wow_db_setup_cmangos auto_create/mangos_classic_db_setup.py auto_create/mangos_tbc_db_setup.py
 custom_completion_script _wow_db_setup_mangoszero auto_create/mangoszero_db_setup.py
 custom_completion_script _wow_db_setup_vmangos auto_create/vmangos_db_setup.py
+custom_completion_script _wow_db_setup_tcore auto_create/tcore_db_setup.py
 custom_completion_script _wow_db_setup_acore_detect auto_create/acore_db_detect.py
 custom_completion_script _wow_db_setup_realmlist ip_fix/fix_realmlist_ip.py
