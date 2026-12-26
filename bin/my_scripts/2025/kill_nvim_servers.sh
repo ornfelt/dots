@@ -65,11 +65,20 @@ KEEP_STATE_DIR=0
 FORCE=0
 DRY_RUN=0
 
+# need_value <option> <number of args left> - stops when no value follows the option: shift 2 would
+# shift nothing then, and the loop below never end
+need_value() {
+    [[ $2 -ge 2 ]] && return
+    write_err "Missing value for $1"
+    usage
+    exit 2
+}
+
 while [[ $# -gt 0 ]]; do
     case "$1" in
-        -d|--dir|--state-dir) STATE_DIR=$2; shift 2 ;;
-        -i|--instance)        INSTANCE=$2; shift 2 ;;
-        -p|--pattern)         PATTERN=$2; shift 2 ;;
+        -d|--dir|--state-dir) need_value "$1" $#; STATE_DIR=$2; shift 2 ;;
+        -i|--instance)        need_value "$1" $#; INSTANCE=$2; shift 2 ;;
+        -p|--pattern)         need_value "$1" $#; PATTERN=$2; shift 2 ;;
         -k|--keep-state-dir)  KEEP_STATE_DIR=1; shift ;;
         -f|--force)           FORCE=1; shift ;;
         -n|--dry-run|--debug) DRY_RUN=1; shift ;;

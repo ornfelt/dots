@@ -390,8 +390,15 @@ alias .health_check="$HOME/Documents/my_notes/scripts/health_check.sh"
 (( ${+aliases[.wow_wtf_update]} )) && unalias .wow_wtf_update
 .wow_wtf_update() {
   "$HOME/.local/bin/my_scripts/2025/wow_wtf_update.sh" "$@" || return
-  case "${1:l}" in help|--help|-h) return ;; esac
-  local ver="${1:-wotlk}"
+  local arg client debug ver="${1:-wotlk}"
+  for arg in "${(@L)@}"; do
+    case "$arg" in
+      help|--help|-h) return ;;
+      benilla|cenilla) client=$arg; ver=classic ;; # the script copies these into classic's WTF
+      --debug|-debug|debug) debug=1 ;;
+    esac
+  done
+  [[ -n "$client" && -n "$debug" ]] && return # only printed the commands
   cd "${code_root_dir:-$HOME}/dev/wow/wow_addons/${ver:l}/WTF"
 }
 alias .wow_wtf_fix="$HOME/.local/bin/my_scripts/2025/wow_wtf_fix.sh"
