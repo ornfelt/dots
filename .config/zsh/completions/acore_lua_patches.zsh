@@ -8,6 +8,7 @@
 typeset -g _acore_lua_patches_script=patches/apply_patches.sh
 
 _acore_lua_patches_names() {
+    [[ $PREFIX == -* ]] && return 1
     local REPLY
     _script_completion_path $words[1]
     local dir=${REPLY:h}

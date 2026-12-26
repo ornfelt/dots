@@ -163,6 +163,7 @@ _llama_cpp_value() {
             custom_completion_cached "llama.cpp templates $file" $file -- _llama_cpp_templates_read $file
             _wanted templates expl 'chat template' compadd -a reply
             return ;;
+        *' --cache-disk '*) _files -/; return ;;
         *' --host '*) _values 'host' 127.0.0.1 0.0.0.0 localhost; return ;;
         *' --port '*) _values 'port' 8080; return ;;
     esac
@@ -421,6 +422,7 @@ _llama_quantize() {
         '(--target-size)--target-bpw[bits per weight to aim for, 0 - 16 (0: smallest)]: : _message -e numbers bpw' \
         '(--target-bpw)--target-size[file size to aim for (0: smallest)]: : _message -e sizes "size with b, k/kib, m/mib, g/gib or t/tib"' \
         '*--target-exclude[ggml types the automatic selection must not use]: : _llama_cpp_types ggml comma' \
+        '--target-scoring[how the automatic selection scores a tensor (with --target-bpw / --target-size)]:scoring:((auto\:"measured if the imatrix has the dKLs, else estimated" estimated\:"from the weights and the imatrix" measured\:"from the dKLs of llama-imatrix --dkl-probe"))' \
         '--state-file[file to use / save (none: the default name)]:state file:_files' \
         '1:input model:_llama_cpp_gguf' \
         '2:output model or type: _llama_cpp_quant_second' \

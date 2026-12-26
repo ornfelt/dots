@@ -115,13 +115,16 @@ _list_option() {
 #                                  script), files or dirs by the name and the help of the option. An
 #                                  _arguments action given here wins:
 #                                      _py_argparse '--device=_gfx_devices jkg' 'shader=(a b)'
-#                                  Not for subparsers.
+#                                  A script with subcommands (add_parser): the commands first, then the
+#                                  options of the one on the line (those of a parser held in another
+#                                  way, e.g. parents=[common], for every command)
 #                                  Another language's parser (_csargs.zsh): -r <reader> reads the sources
 #                                  in place of _py_argparse_read, -a <spec> is one more _arguments spec
 
 # reply = a line per argument: o (option) / p (positional), its names, its value (- none, 1 one,
 # + several), repeatable (*), the value's name, the action, the help; separated by \x1f. An eighth
-# field n: the value is only read from the next word (no --x=value, no -xvalue).
+# field n: the value is only read from the next word (no --x=value, no -xvalue). A ninth: the
+# subcommand it belongs to (none: every one); a line of kind c holds the subcommands' names.
 # With more args than the file: the strings of those lists of the script, a line each
 _py_argparse_read() {
     reply=("${(@f)$(python3 -I -S - "$@" 2>/dev/null <<'PY'
@@ -132,8 +135,11 @@ top = {}
 for node in tree.body:
     targets = node.targets if isinstance(node, ast.Assign) else [getattr(node, "target", None)]
     for target in targets:
-        if isinstance(target, ast.Name) and getattr(node, "value", None) is not None:
-            top[target.id] = node.value
+        value = getattr(node, "value", None)
+        if isinstance(target, ast.Name) and value is not None:
+            top[target.id] = value
+        elif isinstance(target, ast.Tuple) and isinstance(value, ast.Tuple):  # A, B = "a", "b"
+            top.update((name.id, item) for name, item in zip(target.elts, value.elts) if isinstance(name, ast.Name))
 
 
 def picked(node, depth):
@@ -204,13 +210,42 @@ if len(sys.argv) > 2:
 
 DIRS = re.compile(r"(^|[-_ ])(dirs?|directory|folder|root)s?$", re.I)
 FILES = re.compile(r"(^|[-_ ])(files?|paths?|out|output|log|logs|exe|csv|json|script|image|png|prover|list)$", re.I)
+
+
+def called(node, name):
+    return isinstance(node, ast.Call) and getattr(node.func, "attr", "") == name
+
+
+# the subcommands with their help, and the variables that hold their parsers: (name, line) -> command
+commands, holders = {}, {}
+for node in sorted((n for n in ast.walk(tree) if called(n, "add_parser") and n.args), key=lambda n: n.lineno):
+    name = text(node.args[0])
+    if re.fullmatch(r"[\w-]+", name):
+        about = next((text(k.value) for k in node.keywords if k.arg == "help"), "")
+        commands[name] = re.sub(r"[^\w ,.()/=+-]", "", " ".join(about.split()))[:80]
+for node in ast.walk(tree):
+    if isinstance(node, ast.Assign) and isinstance(node.targets[0], ast.Name):
+        value = node.value
+        name = text(value.args[0]) if called(value, "add_parser") and value.args else ""
+        holders.setdefault(node.targets[0].id, []).append((node.lineno, name if name in commands else ""))
+if commands:
+    listed = " ".join(f'{name}\\:"{about or name}"' for name, about in commands.items())
+    print("\x1f".join(["c", " ".join(commands), "1", "", "command", f"(({listed}))", ""]))
+
+
+def command_of(call):
+    before = [held for held in holders.get(getattr(call.func.value, "id", ""), []) if held[0] <= call.lineno]
+    return max(before)[1] if before else ""
+
+
 seen = set()
-calls = [n for n in ast.walk(tree) if isinstance(n, ast.Call) and getattr(n.func, "attr", "") == "add_argument"]
+calls = [n for n in ast.walk(tree) if called(n, "add_argument")]
 for call in sorted(calls, key=lambda n: (n.lineno, n.col_offset)):
     names = [a.value for a in call.args if isinstance(a, ast.Constant) and isinstance(a.value, str)]
-    if not names or names[0] in seen:
+    command = command_of(call)
+    if not names or (command, names[0]) in seen or ("", names[0]) in seen:
         continue
-    seen.update(names)
+    seen.update((command, name) for name in names)
     kw = {k.arg: k.value for k in call.keywords}
     about = " ".join(text(kw["help"]).split()) if "help" in kw else ""
     if about == "==SUPPRESS==" or getattr(kw.get("help"), "attr", "") == "SUPPRESS":
@@ -239,7 +274,8 @@ for call in sorted(calls, key=lambda n: (n.lineno, n.col_offset)):
         elif any(FILES.search(n) for n in names + [label]) or re.search(r"\b(file|executable|exe|image|log|path)\b", about_start):
             act = "_files"
     repeat = "*" if action in ("append", "count") else ""
-    print("\x1f".join(["o" if option else "p", " ".join(names), value, repeat, label, act, about[:110]]))
+    fields = ["o" if option else "p", " ".join(names), value, repeat, label, act, about[:110]]
+    print("\x1f".join(fields + ["", command] if command else fields))
 PY
 )}")
 }
@@ -259,8 +295,8 @@ _py_argparse() {
     local -a reply fields names specs=() lists=()
     local -A actions=() list_actions=() list_labels=()
     local -a sources=() lines=()
-    local line override name action help value source reader=_py_argparse_read REPLY
-    local -i positional=0
+    local line override name action help value source reader=_py_argparse_read command= REPLY
+    local -i positional=0 rest=0
     while [[ $1 == -[fra] ]]; do
         case $1 in
             -f) sources+=($2) ;;
@@ -281,6 +317,11 @@ _py_argparse() {
     for line in $lines; do
         fields=("${(@ps:\x1f:)line}")
         names=(${=fields[2]})
+        if [[ $fields[1] == c ]]; then
+            command=${${words[2,CURRENT-1]}[(r)(${(j:|:)names})]}
+        elif [[ -n $fields[9] && $fields[9] != $command ]]; then
+            continue
+        fi
         action=$fields[6]
         for name in $names; do
             [[ -n ${actions[$name]} ]] && action=${actions[$name]}
@@ -289,9 +330,9 @@ _py_argparse() {
         # a function with args needs a space before it, so _arguments passes it nothing else (_files
         # takes what it passes)
         [[ $action == _*\ * && $action != _files* ]] && value=" $action" || value=$action
-        if [[ $fields[1] == p ]]; then
+        if [[ $fields[1] == [cp] ]]; then
             if [[ $fields[3] == + ]]; then
-                specs+=("*:${fields[5]//:/\\:}:$value")
+                (( rest++ )) || specs+=("*:${fields[5]//:/\\:}:$value")
             else
                 (( ++positional ))
                 specs+=("$positional:${fields[5]//:/\\:}:$value")

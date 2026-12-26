@@ -87,7 +87,7 @@ _kill_nvim_servers() {
     _arguments \
         '(-d --dir --state-dir 1)'{-d,--dir,--state-dir}'[the state dir, as the positional]:dir:_files -/' \
         '(-i --instance)'{-i,--instance}'[only those this wezterm started]:pid:_pids' \
-        '(-p --pattern)'{-p,--pattern}'[the prefix of the server names]:prefix:(nvim-wez-)' \
+        '(-p --pattern)'{-p,--pattern}'[the prefix of the server names]:prefix:(nvim-wez- nvim-wez-pool-fork-)' \
         '(-k --keep-state-dir)'{-k,--keep-state-dir}'[keep the .pid and .lease files]' \
         '(-f --force)'{-f,--force}'[no confirmation]' \
         '(-n --dry-run --debug)'{-n,--dry-run,--debug}'[show what would be killed only]' \

@@ -4,6 +4,7 @@
 #   render_exported_backend_tests.py, view_collision_backend_tests.py, wc_testing_backend_tests.py,
 #   libwow_dll/libwow_backend_tests.py               python ..._tests.py --lang cs,<Tab>
 #   cc_prompt_runner.py, cc_prompt_runner_cfg.py, cc_wecterm_runner.py, send_hotkey.py, send_keys_at.py
+#   {my_notes_path}/ai/co_prompt_runner_cfg.py       the copilot one: --project <Tab>
 #   dump_lib_exports.py / .sh, find_lib_projects.py, sync_*.py, diff_gfx.py, every sync_libwow.py
 #   */generate_shaders.sh                            ./generate_shaders.sh shader3d,<Tab>
 #   sync_gfx.sh (gfx_dll/gfx, voxel), wow-rs-gfx/sync_dbg_shaders.sh
@@ -75,13 +76,55 @@ _gfx_key_combos() {
 
 _gfx_key_scripts() {
     _py_argparse '--backend=_gfx_key_backends' '--hotkey=_gfx_key_combos' 'keys=_gfx_key_combos' '--keys=_gfx_key_combos' \
-        '--at=(10am 11pm 23:00 4am)' '--in=(30s 5m 30m 1h)' '--gap=(0.5s 1s 5s)' '--first=(0 3s 5s 10s)' \
+        '--at=(10am 11pm 23\:00 4am)' '--in=(30s 5m 30m 1h)' '--gap=(0.5s 1s 5s)' '--first=(0 3s 5s 10s)' \
         '--repeat-mode=(round-robin sequential)' '--skill=(/rust-c-wezterm)' '--runs=(0 1 5 10)' \
         '--hook-timeout=(30m 1h 2h)' '--post-delay=(10s 1m 5m)' '--repeat-delay=(10s 1m 5m)'
 }
 
-# everything else is set in its config file
-_gfx_prompt_runner_cfg() { _arguments '(- 1)'{-h,--help}'[print the help]' '(-h --help)1:word:(help)' }
+# reply = `<name>:<prompt>` per [project] section of the config $1
+_gfx_prompt_projects_read() {
+    local line section= name= match mbegin mend
+    reply=()
+    for line in "${(@f)$(<$1)}"; do
+        if [[ $line =~ '^[[:space:]]*\[[[:space:]]*([A-Za-z_]+)[[:space:]]*\]' ]]; then
+            section=${(L)match[1]}
+            name=
+        elif [[ $section == project && $line =~ '^(name|prompt)[[:space:]]*=[[:space:]]*(.*[^[:space:]])' ]]; then
+            if [[ $match[1] == name ]]; then
+                name=$match[2]
+                reply+=("${name//:/\\:}")
+            elif [[ -n $name ]]; then
+                reply[-1]+=":$match[2]"
+            fi
+        fi
+    done
+}
+
+# the projects of --config's file, else of the script's own CONFIG_FILE ({my_notes_path}/...)
+_gfx_prompt_projects() {
+    local file= line
+    local -a reply
+    local -i at=${words[(I)--config]}
+    if (( at && at < CURRENT - 1 )); then
+        file=${(Q)words[at+1]}
+    elif (( at = ${words[(I)--config=*]} )); then
+        file=${(Q)words[at]#*=}
+    else
+        for line in "${(@f)$(<$words[1])}"; do
+            [[ $line == 'CONFIG_FILE = "'* ]] && { file=${${line#*\"}%\"*}; break }
+        done
+    fi
+    file=${${file/#\~/$HOME}/#\{my_notes_path\}/$my_notes_path}
+    [[ -r $file ]] || { _message "project (no config $file)"; return 1 }
+    custom_completion_cached "prompt runner projects $file" $file -- _gfx_prompt_projects_read $file
+    _describe -t projects 'project (or the skill of its prompt)' reply
+}
+
+# the overrides for one run; everything else is set in the config file
+_gfx_prompt_runner_cfg() {
+    _py_argparse -a '1:word:(help)' '--project=_gfx_prompt_projects' '--start-at=(now 22\:00 23\:00 06\:00)' \
+        '--config=_files -g "*.cfg"'
+}
 
 # --- the libraries -------------------------------------------------------------------------------
 
@@ -262,7 +305,7 @@ custom_completion_script _gfx_render_exported_tests gfx/render_exported_backend_
 custom_completion_script _gfx_view_collision_tests gfx/view_collision_backend_tests.py
 custom_completion_script _gfx_wc_testing_tests gfx/wc_testing_backend_tests.py libwow_dll/libwow_backend_tests.py
 custom_completion_script _gfx_key_scripts gfx/{cc_prompt_runner,cc_wecterm_runner,send_hotkey,send_keys_at}.py
-custom_completion_script _gfx_prompt_runner_cfg gfx/cc_prompt_runner_cfg.py
+custom_completion_script _gfx_prompt_runner_cfg gfx/cc_prompt_runner_cfg.py ai/co_prompt_runner_cfg.py
 custom_completion_script _gfx_dump_lib_exports gfx/dump_lib_exports.{py,sh}
 custom_completion_script _gfx_lib_scripts \
     gfx/{diff_gfx,find_lib_projects,sync_go_gfx_lib,sync_go_libwow_lib,sync_lib_files,sync_log_templates}.py \

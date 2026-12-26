@@ -10,16 +10,17 @@
 #   cargo build -p authserver --features <Tab>   the features of the package on the line (else worldserver's)
 #   cargo run -p authserver -- --<Tab>
 #   cargo run -p map_extractor -- -<Tab>
+#   cargo run-nobots -- --<Tab>               worldserver without NPCBots (.cargo/config.toml)
 #
-# -s / --service exists on Windows only, so it is in trinitycore_rs.ps1 and not here. worldserver
-# takes no args until it is ported; it gets the same ones then. The server args are in
-# _trinitycore.zsh.
+# -s / --service exists on Windows only, so it is in trinitycore_rs.ps1 and not here. The server
+# args are in _trinitycore.zsh.
 #
 # The C++ tree it comes from ({code_root_dir}/dev/cpp/TrinityCore-3.3.5-with-NPCBots) has the same
-# server args, and its tools are here too:
+# exes with the same args, the servers and the tools:
 #
 #   build/bin/worldserver --<Tab>
 #   vmap4extractor -<Tab>
+#   mmaps_generator --skipLiquid <Tab>      true, false
 #   mapextractor -e <Tab>
 
 typeset -gA _trinitycore_projects=(
@@ -74,20 +75,25 @@ _trinitycore_mmaps_generator() {
         '(- *)'{--help,-\?}'[print the readme]'
 }
 
-custom_completion_project_exes _trinitycore_projects authserver=_trinitycore_server \
-    mapextractor=_trinitycore_map_extractor vmap4extractor=_trinitycore_vmap4_extractor \
-    vmap4assembler=_trinitycore_vmap4_assembler mmaps_generator=_trinitycore_mmaps_generator
+# <exe>=<its function>, in both trees
+typeset -ga _trinitycore_exes=(
+    worldserver=_trinitycore_worldserver
+    authserver=_trinitycore_server
+    mapextractor=_trinitycore_map_extractor
+    vmap4extractor=_trinitycore_vmap4_extractor
+    vmap4assembler=_trinitycore_vmap4_assembler
+    mmaps_generator=_trinitycore_mmaps_generator
+)
 
-custom_completion_project_exes _trinitycore_cpp_projects \
-    worldserver=_trinitycore_server authserver=_trinitycore_server \
-    mapextractor=_trinitycore_map_extractor vmap4extractor=_trinitycore_vmap4_extractor \
-    vmap4assembler=_trinitycore_vmap4_assembler mmaps_generator=_trinitycore_mmaps_generator
+custom_completion_project_exes _trinitycore_projects $_trinitycore_exes
+custom_completion_project_exes _trinitycore_cpp_projects $_trinitycore_exes
 
 # worldserver is what cargo runs without -p
 _trinitycore_rs_launch() {
     local REPLY
     custom_completion_project _trinitycore_projects || return 1
-    _runner_cargo_workspace $REPLY worldserver {worldserver,authserver}=_trinitycore_server \
+    _runner_cargo_workspace $REPLY worldserver \
+        worldserver=_trinitycore_worldserver authserver=_trinitycore_server \
         map_extractor:mapextractor=_trinitycore_map_extractor \
         vmap4_extractor:vmap4extractor=_trinitycore_vmap4_extractor \
         vmap4_assembler:vmap4assembler=_trinitycore_vmap4_assembler \

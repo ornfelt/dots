@@ -1,5 +1,5 @@
 # The WoW server and client scripts: mangos.sh (.mangos), wow.sh (.wow), mangos_update.sh,
-# wow_wtf_fix.sh (.wow_wtf_fix), wow_wtf_update.sh, wow_wtf_sync.sh (.wow_wtf_sync), playermap.sh,
+# wow_wtf_fix.sh (.wow_wtf_fix), wow_wtf_update.sh (.wow_wtf_update), wow_wtf_sync.sh (.wow_wtf_sync), playermap.sh,
 # mpq_server.sh, and run_with_args.sh in {code_root_dir}/dev/wow/my_wow/c++/tbc.
 #
 #   mangos.sh <Tab>                 the vanilla and tbc servers
@@ -129,6 +129,8 @@ custom_completion_script _wow_sh my_scripts/wow.sh
 custom_completion_script _mangos_update my_scripts/2025/mangos_update.sh
 custom_completion_script _wow_wtf_fix my_scripts/2025/wow_wtf_fix.sh
 custom_completion_script _wow_wtf_update my_scripts/2025/wow_wtf_update.sh
+# .zshrc's function around it
+custom_completion_register _wow_wtf_update .wow_wtf_update
 custom_completion_script _wow_wtf_sync my_scripts/2025/wow_wtf_sync.sh
 custom_completion_script _playermap my_scripts/playermap.sh
 custom_completion_script _mpq_server my_scripts/mpq_server.sh

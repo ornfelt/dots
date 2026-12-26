@@ -6,8 +6,7 @@
 #   mopaq list -a <Tab>              the hash algorithms of cmd/list.go
 #   go run ./cmd/mopaq export -<Tab> -d / -o
 #
-# Only export and list register -d / --data-directory: read with a chain json stops at the
-# undefined flag, so it is not offered there. Root's -t / --toggle is cobra's unused template flag.
+# export, list and read take -d / --data-directory (add_set_commands in cmd/root.go).
 
 typeset -g _mopaq_markers='cmd/mopaq/main.go cmd/mopaq/cmd/root.go'
 
@@ -73,7 +72,11 @@ _mopaq() {
                 '(-a --hash-algorithm)'{-a+,--hash-algorithm=}'[hash every file]:hash:_mopaq_hashes' \
                 '(-d --data-directory)'{-d+,--data-directory=}'[the Data directory of a chain json]:dir:_files -/' \
                 '*:mpq files or chain json:_mopaq_archives' ;;
-        read) _arguments $help '*:mpq files or chain json, then the archived file:_mopaq_archives' ;;
+        read)
+            _arguments -s $help \
+                '(-d --data-directory)'{-d+,--data-directory=}'[the Data directory of a chain json]:dir:_files -/' \
+                '*:mpq files or chain json, then the archived file:_mopaq_archives'
+            ;;
         completion)
             _arguments $help '--no-descriptions[no descriptions]' '1:shell:(bash fish powershell zsh)' ;;
         help) _arguments '1:command:(block export info list read completion)' ;;

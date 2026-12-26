@@ -650,6 +650,8 @@ custom_completion_script _wow_audit_restore_ws c/audit/restore_ws_only.py
 custom_completion_script _wow_audit_cleanup c/audit/cleanup_project.sh
 custom_completion_script _wow_c_validate_shaders wc_clean_new/validate_shaders.py
 custom_completion_script _wow_cd_and_print my_wow/cd_and_print.sh
+# .zshrc's function around it (.mw)
+custom_completion_register _wow_cd_and_print mw_cd
 
 custom_completion_register _wow_c_tests_exe wow_tests wow_brawl_tests wow_cinema_tests
 custom_completion_register _wow_c_mp_live_exe wow_mp_live

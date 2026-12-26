@@ -1,5 +1,5 @@
-# The programs of the CMaNGOS ports (mangos-classic-cs, mangos-classic-rs, mangos-tbc-cs,
-# mangos-tbc-rs; their files register the launchers): the servers and the contrib tools take the
+# The programs of the CMaNGOS ports (mangos-classic-cs, mangos-classic-rs, mangos-classic-go,
+# mangos-tbc-cs, mangos-tbc-rs; their files register the launchers): the servers and the contrib tools take the
 # same args in all of them, the C++'s. The C++ servers and the ports of other cores have exes of the
 # same names with other args, so an exe completes only inside one of the projects below (or with a
 # path into it on the line).
@@ -17,6 +17,7 @@ typeset -gA _cmangos_projects=(
     dev/cs/mangos-tbc-cs 'mangos-tbc-cs.csproj Mangosd/Main.cs'
     dev/rs/mangos-classic-rs 'contrib/mmap/Cargo.toml crates/mangosd/src/mangos_soap.rs'
     dev/rs/mangos-tbc-rs 'contrib/mmap/Cargo.toml crates/mangosd/src/ma_ngo_ssoap.rs'
+    dev/go/mangos-classic-go 'cmd/MoveMapGen/main.go internal/buildopt/refused.go'
     dev/cpp/mangos-classic 'contrib/extractor_scripts/ExtractResources.sh src/mangosd/Main.cpp'
     dev/cpp/mangos-tbc 'contrib/extractor_scripts/ExtractResources.sh src/mangosd/Main.cpp'
 )

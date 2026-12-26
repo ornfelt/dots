@@ -20,8 +20,10 @@
 #                                          .cargo/config.toml (cargo xtask = run -p xtask --). A
 #                                          binary named other than its package: <package>:<binary>=;
 #                                          <package>= for a program without args
-#   _runner_go <root> <app function>       go run [-tags ..] . <app args>, go build: the tags of
-#                                          the //go:build lines
+#   _runner_go <root> <app function> [<tags function> [<package>...]]
+#                                          go run [-tags ..] . <app args>, go build: the tags of
+#                                          the //go:build lines in the root and its dirs, or what the
+#                                          tags function offers; the packages, for a root with several
 #   _runner_python <root> <app function> <script>   python main.py <app args>
 #   _runner_python_named <root> <app function> <script>   only python ...<script> <app args>: one
 #                                          script of a dir (the others keep python's completion)
@@ -457,7 +459,8 @@ _runner_go_tags() {
 typeset -ga _runner_go_arg_options=(-tags -ldflags -gcflags -mod -o)
 
 _runner_go() {
-    local _runner_root=$1 app=$2 verb=$words[2]
+    local _runner_root=$1 app=$2 tags_fn=${3:-_runner_go_tags} verb=$words[2]
+    local -a packages=("${@[4,-1]}")
     [[ $verb == (run|build) ]] && (( CURRENT > 2 )) || return 1
     # go run's package is its first bare word: the app's args follow it
     local -i i split=0
@@ -476,7 +479,7 @@ _runner_go() {
     shift words
     (( CURRENT-- ))
     local -a specs=(
-        '-tags[build tags, comma separated]:tags:_runner_go_tags'
+        "-tags[build tags, comma separated]:tags:$tags_fn"
         '-race[the race detector]'
         '-v[print the packages built]'
         '-a[rebuild everything]'
@@ -484,8 +487,12 @@ _runner_go() {
         '-ldflags[the linker flags]:flags:("-s -w")'
         '-gcflags[the compiler flags]:flags:("all=-N -l")'
         '-mod[the module download mode]:mod:(readonly vendor mod)'
-        '1:package:((.\:"the package in the cwd"))'
     )
+    if (( $#packages )); then
+        specs+=("1:package:($packages)")
+    else
+        specs+=('1:package:((.\:"the package in the cwd"))')
+    fi
     [[ $verb == build ]] && specs+=('-o[the output file]:output:_files')
     _arguments $specs
     return 0
