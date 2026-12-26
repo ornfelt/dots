@@ -6,7 +6,7 @@
 #   mopaq list -a <Tab>              the hash algorithms of cmd/list.go
 #   go run ./cmd/mopaq export -<Tab> -d / -o
 #
-# export, list and read take -d / --data-directory (add_set_commands in cmd/root.go).
+# export, list and read take -d / --data-directory (add_set_commands in cmd/open.go).
 
 typeset -g _mopaq_markers='cmd/mopaq/main.go cmd/mopaq/cmd/root.go'
 
