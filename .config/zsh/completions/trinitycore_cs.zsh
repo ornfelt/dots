@@ -10,6 +10,8 @@
 #   dotnet run -c Release --project src/Tools/Vmap4Assembler -- <Tab>
 #   dotnet run -c Release --project src/Tools/MapExtractor -- -<Tab>
 #   dotnet run -c Release --project src/Tools/Vmap4Extractor -- -d <Tab>
+#   ./artifacts/bin/mmaps_generator/release/mmaps_generator --skipLiquid <Tab>
+#   dotnet run -c Release --project src/Tools/MmapsGenerator -- <Tab>        the map ids
 #   dotnet build trinitycore-cs.slnx -p:ENABLE_NPCBOTS<Tab>     the build switches (CMake options)
 #   dotnet build <Tab>                                         the projects and the solution
 #
@@ -22,7 +24,8 @@
 # VMapAssembler.cpp does. mapextractor takes the -i / -o / -e / -f / -h of its C++ System.cpp
 # (HandleArgs, a value in the next word), as the trinitycore-rs one does. vmap4extractor takes the
 # -s / -l / -d / -? of its C++ vmapexport.cpp (processArgv): each a whole word, -d's dir in the
-# next one.
+# next one. mmaps_generator takes the --options of its C++ PathGenerator.cpp (handleArgs, a value
+# in the next word) and a map id, as the trinitycore-rs one does.
 
 typeset -gA _trinitycore_cs_projects=(
     dev/cs/trinitycore-cs 'trinitycore-cs.slnx src/Authserver/authserver.csproj'
@@ -54,12 +57,34 @@ _trinitycore_cs_vmap4extractor() {
         '(- *)-\?[print the usage]'
 }
 
-custom_completion_project_exes _trinitycore_cs_projects authserver=_trinitycore_server worldserver=_trinitycore_worldserver vmap4assembler=_trinitycore_cs_vmap4assembler mapextractor=_trinitycore_cs_mapextractor vmap4extractor=_trinitycore_cs_vmap4extractor
+# mmaps_generator [<map id>] --<option> <value> ... (every true / false option takes the word)
+_trinitycore_cs_mmaps_generator() {
+    local bool='((true false))'
+    _arguments \
+        '1:map id (default every map): _wow_maps wotlk' \
+        '--maxAngle[the steepest walkable slope, 0 to 90 degrees]:degrees:(45 50 55 60 70)' \
+        '--maxAngleNotSteep[the steepest slope that is not steep, 0 to 90 degrees]:degrees:(45 50 55 60)' \
+        '--threads[the number of tiles built at once]:threads:(1 2 4 8 16)' \
+        '--file[build the tile of this mesh file]:file:_files' \
+        '--tile[build only this tile of the map given, x,y from 0,0 to 63,63]:x,y:' \
+        "--skipLiquid[leave the liquids out]:skip:$bool" \
+        "--skipContinents[skip the maps 0, 1, 530 and 571]:skip:$bool" \
+        "--skipJunkMaps[skip the unused and test maps (default true)]:skip:$bool" \
+        "--skipBattlegrounds[skip the battlegrounds]:skip:$bool" \
+        "--debugOutput[write debug files for RecastDemo into meshes]:debug:$bool" \
+        "--bigBaseUnit[a bigger base unit, for a smaller mesh]:big:$bool" \
+        '--silent[no questions and no closing message]' \
+        '--offMeshInput[the off mesh connections file]:file:_files' \
+        '--allowDebug[run a Debug build anyway (hours)]' \
+        '(- *)'{--help,-\?}'[print the readme]'
+}
+
+custom_completion_project_exes _trinitycore_cs_projects authserver=_trinitycore_server worldserver=_trinitycore_worldserver vmap4assembler=_trinitycore_cs_vmap4assembler mapextractor=_trinitycore_cs_mapextractor vmap4extractor=_trinitycore_cs_vmap4extractor mmaps_generator=_trinitycore_cs_mmaps_generator
 
 _trinitycore_cs_launch() {
     local REPLY
     custom_completion_project _trinitycore_cs_projects || return 1
-    _runner_dotnet_solution $REPLY trinitycore-cs.slnx src/Directory.Build.props authserver=_trinitycore_server worldserver=_trinitycore_worldserver vmap4assembler=_trinitycore_cs_vmap4assembler mapextractor=_trinitycore_cs_mapextractor vmap4extractor=_trinitycore_cs_vmap4extractor
+    _runner_dotnet_solution $REPLY trinitycore-cs.slnx src/Directory.Build.props authserver=_trinitycore_server worldserver=_trinitycore_worldserver vmap4assembler=_trinitycore_cs_vmap4assembler mapextractor=_trinitycore_cs_mapextractor vmap4extractor=_trinitycore_cs_vmap4extractor mmaps_generator=_trinitycore_cs_mmaps_generator
 }
 
 custom_completion_launcher _trinitycore_cs_launch dotnet
