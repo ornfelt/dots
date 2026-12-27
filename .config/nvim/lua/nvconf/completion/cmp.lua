@@ -39,7 +39,8 @@ end
 
 ---Keeps cmp-path off the network on Windows. It lists a dir by <dir>/<name>, so for the root (a '/'
 ---typed after a quote, a space, `:e `) it asks for //<name>: to Windows a server of that name, which
----it looks up for seconds per name while nvim waits.
+---it looks up for seconds per name while nvim waits. My fork of cmp-path does not; this is for a PC
+---whose clone is still hrsh7th's (vim.pack leaves it so when the lock file already names the fork).
 local function keep_root_local()
   local source = require('cmp_path')
   local dirname = source._dirname

@@ -25,8 +25,8 @@
       "src": "https://github.com/hrsh7th/cmp-nvim-lsp"
     },
     "cmp-path": {
-      "rev": "c642487086dbd9a93160e1679a1327be111cbc25",
-      "src": "https://github.com/hrsh7th/cmp-path"
+      "rev": "af97821b7e9926e27d09756f2b167b47b5afb88d",
+      "src": "https://github.com/ornfelt/cmp-path"
     },
     "diffview.nvim": {
       "rev": "85618f29e24d19aa03b289eb2037d05f23f866c2",

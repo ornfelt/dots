@@ -67,7 +67,8 @@ M.list = {
   { src = gh('hrsh7th/cmp-buffer'), when = WITH_CMP },
   { src = gh('hrsh7th/cmp-cmdline'), when = WITH_CMP },
   { src = gh('hrsh7th/cmp-nvim-lsp'), when = WITH_CMP },
-  { src = gh('hrsh7th/cmp-path'), when = WITH_CMP },
+  -- my fork: hrsh7th's freezes nvim on Windows when it lists the root (until my pull request there is in)
+  { src = gh('ornfelt/cmp-path'), when = WITH_CMP },
   -- 1.x: the releases its prebuilt fuzzy matcher is downloaded for
   { src = gh('saghen/blink.cmp'), version = vim.version.range('1'), deps = { gh('rafamadriz/friendly-snippets') }, when = WITH_BLINK },
   { src = gh('nanotee/sqls.nvim') },
