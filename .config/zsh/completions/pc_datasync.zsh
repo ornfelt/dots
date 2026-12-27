@@ -318,6 +318,7 @@ _pc_datasync_first() {
         'jobs:the scans / syncs pc_remote ran here as jobs (--pc: another PC'\''s)'
         'peers:every PC on the tailnet and what its pc_remote answers'
         'check-config:test every connection string in config.txt / sqls_config.txt (here, --pc / --all elsewhere)'
+        'env:the managed env vars (tokens, ntfy topics) across the PCs and the phone'\''s apps (status, push, phone)'
     )
     _describe -t commands 'command' commands && return 0
     _pc_datasync_items
@@ -446,6 +447,20 @@ _pc_datasync() {
                 '--json[the status as json (what /datasync/status answers the app)]' \
                 '*:item:_pc_datasync_items' && ret=0
             ;;
+        env)
+            _arguments $common \
+                '*--name=[push: a name (as the positionals)]:name:_pc_datasync_env_names' \
+                '*--pcs=[status: only these PCs (repeatable, or comma separated)]:pc:_pc_datasync_pcs' \
+                '--phone[status / push: the phone'\''s apps too, through the PC it is plugged into]' \
+                '--phone-pc=[the PC the phone is plugged into (default this PC)]:pc:_pc_datasync_pcs' \
+                '--serial=[the phone'\''s adb serial (default the one phone connected)]:serial: ' \
+                '--from=[push: the PC whose value is right]:pc:_pc_datasync_pcs' \
+                '*--to=[push: the PCs to fix (repeatable, or comma separated), or all]:pc:_pc_datasync_env_targets' \
+                '(-n --dry-run)'{-n,--dry-run}'[push: what would change on each target, nothing written]' \
+                '--json[status / phone: as json (fingerprints, never values)]' \
+                '1:action:_pc_datasync_env_first' \
+                '*:name:_pc_datasync_env_push_names' && ret=0
+            ;;
         *)
             # status, items, or an item first (status is the default)
             _arguments $common $item_opt '*:item:_pc_datasync_items' && ret=0
@@ -459,6 +474,62 @@ _pc_datasync_trash_first() {
     local -a actions=('list:the batches (the default)' 'purge:delete batches (asks first)')
     _describe -t actions 'action' actions
     _pc_datasync_items
+}
+
+# env's first word: status / push / phone
+_pc_datasync_env_first() {
+    local -a actions=('status:every name on every PC (the default)'
+                      'push:a PC'\''s value to other PCs and the phone (asks first)'
+                      'phone:the phone plugged in here: its apps against this PC')
+    _describe -t actions 'action' actions
+}
+
+# The managed env var names: datasync/envvars.py's VARS lines (Var("NAME", ...), or a *_NAME
+# constant of the file), names only, cached until the file changes
+_pc_datasync_env_names() {
+    local REPLY root file line name rest what
+    _pc_datasync_root || { _message 'env var (no pc_datasync dir found)'; return 1 }
+    root=$REPLY
+    file=$root/datasync/envvars.py
+    [[ -r $file ]] || return 1
+    _pc_datasync_stamp $file
+    local stamp=$REPLY
+    local cache_key="pc_datasync|envnames|$file"
+    local stamp_key="pc_datasync|envnames-stamp|$file"
+    if [[ ${_custom_completion_cache[$stamp_key]} != $stamp ]]; then
+        local -A constants
+        local -a specs=()
+        for line in "${(@f)$(<$file)}"; do
+            if [[ $line =~ '^([A-Z_]+_NAME) = "([^"]+)"' ]]; then
+                constants[$match[1]]=$match[2]
+            elif [[ $line =~ '^[[:space:]]+Var\(("([^"]+)"|([A-Z_]+))(.*)$' ]]; then
+                name=${match[2]:-${constants[$match[3]]}}
+                rest=$match[4]
+                [[ -n $name ]] || continue
+                what='PCs only'
+                [[ $rest == *phone=True* ]] && what='PCs and the phone'\''s apps'
+                [[ $rest == *RESTART_PC_REMOTE* ]] && what+=', pc_remote restarts'
+                [[ $rest == *derive=* ]] && what+=', derived when unset'
+                specs+=("$name:$what")
+            fi
+        done
+        _custom_completion_cache[$cache_key]=${(pj:\n:)specs}
+        _custom_completion_cache[$stamp_key]=$stamp
+    fi
+    local -a names=("${(@f)_custom_completion_cache[$cache_key]}")
+    _describe -t names 'env var' names
+}
+
+# env's later words: the names, after push only
+_pc_datasync_env_push_names() {
+    [[ $words[2] == push ]] && _pc_datasync_env_names
+}
+
+# --to: all, or a PC
+_pc_datasync_env_targets() {
+    local -a all=('all:every PC that answers')
+    _describe -t all 'all' all
+    _pc_datasync_pcs
 }
 
 # python3 .../pc_datasync.py: only that script (the other scripts of scripts/bg keep python's own)

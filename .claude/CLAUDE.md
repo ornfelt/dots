@@ -104,19 +104,28 @@ also hold when you merge upstream into the fork or sync a port of it:
 - Don't report libvterm issues to neovim: its master has libghostty instead, which needs zig 0.17 to build.
 - rim (`{code_root_dir}/dev/rs/rim`), my Rust port of neovim, follows my fork's master through its own sync skill.
 
-# Secrets in env.ps1 (Windows) and ~/.bash_profile (Linux)
+# Secrets in user env vars (Windows) and ~/.bash_profile (Linux)
 
-Each PC keeps its secret env vars - GitHub tokens (`GITHUB_TOKEN`, `ALT_GITHUB_TOKEN`), API keys, passwords and the
-like - in a file no repo holds:
+Each PC keeps its secret env vars - GitHub tokens (`GITHUB_TOKEN`, `ALT_GITHUB_TOKEN`), pc_remote's token and the ntfy
+topics (`pc_remote_token`, `pc_remote_ntfy_*`, `claude_ntfy_topic`), API keys, passwords and the like - where no repo
+holds them:
 
-- Windows: `{ps_profile_path}/env.ps1` (gitignored, dot-sourced by the PowerShell profile).
-- Linux: `$HOME/.bash_profile` (`export KEY="value"` lines, sourced by `.zshrc`, so every zsh has them). The dotfiles
-  repo keeps only a blank template of it, which `update_dots.sh` rewrites with the keys empty.
+- Windows: Windows **user env vars** (HKCU\Environment), which every process sees, not only PowerShell.
+  `{ps_profile_path}/env.ps1` (gitignored, dot-sourced by the PowerShell profile) keeps no secret values once
+  `{my_notes_path}/env/move_env_to_user.ps1` has moved them there; until then it may still hold some.
+- Linux: `$HOME/.bash_profile` (`export KEY="value"` lines, sourced by `.zshrc`, so every zsh has them), and for the
+  pc_remote_* ones `~/.config/pc_remote/pc_remote.env` too (pc_remote's systemd unit reads it). The dotfiles repo keeps
+  only a blank template of .bash_profile, which `update_dots.sh` rewrites with the keys empty.
 
-**Never read, print or show these files' contents or the values of the env vars they set** - no `cat` /
-`Get-Content` / Read of the file, no content-mode grep over it or over the dir that holds it (`$HOME` on Linux; use
-names-only output, e.g. `files_with_matches` / `grep -l`, or exclude `env.ps1` / `.bash_profile`), no
-`echo $env:GITHUB_TOKEN` / `echo $GITHUB_TOKEN`, `Get-ChildItem Env:` with values, `gci env:`, `set`, `env`,
-`printenv` or `export -p` dumps. Checking that a var is set is fine by name and length only; a script that needs a
-value reads it from the environment itself (e.g. a git credential helper reading `$GITHUB_TOKEN`), and any output that
+How they are checked and kept the same across the PCs and the phone's apps, git auth included:
+`{my_notes_path}/env/env_vars_setup.txt`.
+
+**Never read, print or show these files' contents or the values of these env vars** - no `cat` / `Get-Content` /
+Read of env.ps1, .bash_profile or pc_remote.env, no content-mode grep over them or over the dir that holds them
+(`$HOME` on Linux; use names-only output, e.g. `files_with_matches` / `grep -l`, or exclude `env.ps1` /
+`.bash_profile`), no `echo $env:GITHUB_TOKEN` / `echo $GITHUB_TOKEN`, no
+`[Environment]::GetEnvironmentVariable(...)` / `GetEnvironmentVariables('User')` / `reg query` output with values,
+`Get-ChildItem Env:` with values, `gci env:`, `set`, `env`, `printenv` or `export -p` dumps, and no phone app's
+`shared_prefs` printed unmasked. Checking that a var is set is fine by name and length only (or by the fingerprints the env-var check in
+env_vars_setup.txt compares); a script that needs a value reads it from the environment itself (e.g. a git credential helper reading `$GITHUB_TOKEN`), and any output that
 could contain one is redacted before it is shown.
