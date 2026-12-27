@@ -2,6 +2,7 @@
 # sources, push or host the assets) are read from their source, the shell ones are here.
 #
 #   ClaudeHooks, DeviceInfo, PcRemote     scripts/build_install.sh
+#   ClaudeHooks                           push_config.py
 #   PcRemote                              push_config.py, pull_config.py
 #   geo-quiz-android                      scripts/build_install.sh, sync_data.py, push_config.py
 #   skyalign-android                      desktop/build.sh, bake_assets.py, compile_shaders.py,
@@ -84,6 +85,11 @@ _android_geo_quiz() {
         --serial=_android_serials '--port=(8799)' --host=
 }
 
+# ClaudeHooks: the phone; no helper offers the token or the topic (--token= / --topic= drop them)
+_android_claude_hooks() {
+    _android_py --serial=_android_serials --token= --topic=
+}
+
 _android_host_gameplay() {
     _android_py '--maps=_android_map_ids'
 }
@@ -100,6 +106,7 @@ custom_completion_script _android_py \
     wc-android/{host_wow,push_wow}.py PcRemote/{push,pull}_config.py
 custom_completion_script _android_host_gameplay wc-android/host_gameplay.py
 custom_completion_script _android_geo_quiz geo-quiz-android/{sync_data,push_config}.py
+custom_completion_script _android_claude_hooks ClaudeHooks/push_config.py
 custom_completion_script _android_verify_shaders wc-android/verify_shaders.py
 
 # --- skyalign-android ----------------------------------------------------------------------------
