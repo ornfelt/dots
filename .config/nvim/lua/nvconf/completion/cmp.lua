@@ -8,6 +8,8 @@ local SOURCES = { { { name = 'nvim_lsp' }, { name = 'path' } }, { { name = 'buff
 local SEARCH_SOURCES = { { name = 'buffer' } }
 local CMDLINE_SOURCES = { { { name = 'path' } }, { { name = 'cmdline' } } }
 local DOCS_SCROLL_LINES = 4
+-- the root dir as cmp-path has it, and the same dir written so that '/<name>' can follow it
+local ROOT, ROOT_BEFORE_NAME = '/', '/.'
 
 ---@param cmp table the cmp module
 ---@return table<nvconf.CompletionAction, function|table>
@@ -35,9 +37,24 @@ local function actions(cmp)
   }
 end
 
+---Keeps cmp-path off the network on Windows. It lists a dir by <dir>/<name>, so for the root (a '/'
+---typed after a quote, a space, `:e `) it asks for //<name>: to Windows a server of that name, which
+---it looks up for seconds per name while nvim waits.
+local function keep_root_local()
+  local source = require('cmp_path')
+  local dirname = source._dirname
+  source._dirname = function(...)
+    local dir = dirname(...)
+    return dir == ROOT and ROOT_BEFORE_NAME or dir
+  end
+end
+
 ---@param keys nvconf.CompletionKey[]
 function M.setup(keys)
   local cmp = require('cmp')
+  if require('nvconf.core.platform').is_windows then
+    keep_root_local()
+  end
   local flags = require('nvconf.core.flags')
   local act = actions(cmp)
   local mapping = {}

@@ -124,6 +124,42 @@ t.describe('completion (' .. ENGINE .. ')', function()
   end)
 end)
 
+if ENGINE == settings.COMPLETION_ENGINES.CMP then
+  t.describe('completion (cmp) of paths', function()
+    local NAME = "a '/' alone lists the root and looks up no //<name> (a server's name on Windows)"
+    if not require('nvconf.core.platform').is_windows then
+      t.skip(NAME, 'Windows only')
+      return
+    end
+    t.it(NAME, function()
+      local line = 'x = "/'
+      local fs_stat = vim.uv.fs_stat
+      local servers, items = {}, {}
+      -- looking a server up takes seconds per name: noted, not done
+      vim.uv.fs_stat = function(path, ...)
+        if path:find('^[/\\][/\\]') then
+          table.insert(servers, path)
+          return nil
+        end
+        return fs_stat(path, ...)
+      end
+      local ok, err = pcall(function()
+        local params = { option = {}, offset = #line + 1, context = { bufnr = 0, cursor_before_line = line } }
+        require('cmp_path').new():complete(params, function(found)
+          items = found or {}
+        end)
+      end)
+      vim.uv.fs_stat = fs_stat
+      t.truthy(ok, tostring(err))
+      t.eq({}, servers)
+      local labels = vim.tbl_map(function(item)
+        return item.label
+      end, items)
+      t.truthy(vim.tbl_contains(labels, 'Windows/'), vim.inspect(labels))
+    end)
+  end)
+end
+
 if not BUILTIN then
   return
 end
