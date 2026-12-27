@@ -121,10 +121,13 @@ _android_gfx_apps() {
     _runner_comma_list apps 'gfx app' 'all:every gfx app' $reply
 }
 
-# no helper offers a host address (--host-ip= drops the guess by name)
+# no helper offers a host address (--host-ip= drops the guess by name), nor a button text (--tap=);
+# --gradle-prop: wc-android's vk profile / tracing; --keys: a few key codes
 _android_build_apps() {
     _py_argparse '--apps=_android_gfx_apps' --serial=_android_serials --log-dir='_files -/' \
-        --java-home='_files -/' --adb=_files --gradle=_files --host-ip=
+        --java-home='_files -/' --adb=_files --gradle=_files --host-ip= \
+        '--gradle-prop=(vkProfile=true vkDebug=true)' \
+        '--keys=(KEYCODE_B KEYCODE_SPACE KEYCODE_F KEYCODE_P)' --tap=
 }
 
 custom_completion_script _android_build_apps 2026/build_android_apps.py
