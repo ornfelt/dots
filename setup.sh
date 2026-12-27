@@ -47,6 +47,13 @@ dots_stamp() {
         log_warn "No revision stamp for $1"
     return 0
 }
+# Before the new stamp of a dir the copy only merges into: the files the repo deleted since the old one
+# go from the PC too (a file this PC changed stays)
+dots_prune() {
+    bash "$CURRENT_DIR/bin/my_scripts/dots_stamp.sh" --repo "$CURRENT_DIR" --item "$1" --prune deploy ||
+        log_warn "Nothing pruned for $1"
+    return 0
+}
 
 # Setup required dirs
 mkdir -p "$HOME/.config/" || die "Failed to create ~/.config"
@@ -74,9 +81,11 @@ cp -r .config/hypr/ $HOME/.config/
 cp -r .config/i3/ $HOME/.config/
 cp -r .config/kitty/ $HOME/.config/
 cp -r .config/lf/ $HOME/.config/
+dots_prune lf
 dots_stamp lf
 cp -r .config/neofetch/ $HOME/.config/
 cp -r .config/nvim/ $HOME/.config/
+dots_prune nvim
 dots_stamp nvim
 cp -r .config/picom/ $HOME/.config/
 cp -r .config/pip/ $HOME/.config/
@@ -105,6 +114,7 @@ for entry in .config/yazi/*; do
         cp "$entry" "$HOME/.config/yazi/"
     fi
 done  
+dots_prune yazi
 dots_stamp yazi
 
 cp -r .dwm/ $HOME/
@@ -178,6 +188,7 @@ if [[ -d ".claude/skills" ]]; then
 else
     log_warn "Directory .claude/skills does not exist. Skipping copy."
 fi
+dots_prune claude
 dots_stamp claude
 
 # GitHub Copilot CLI config (settings and the wezterm status hooks)
@@ -188,6 +199,7 @@ if [[ -d ".copilot" ]]; then
         rm -rf "$HOME/.copilot/hooks"
         cp -r ".copilot/hooks" "$HOME/.copilot/"
     fi
+    dots_prune copilot
     dots_stamp copilot
 else
     log_warn "Directory .copilot does not exist. Skipping copy."

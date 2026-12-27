@@ -12,7 +12,7 @@
 # and dots_stamp.sh (bin/my_scripts), the revision stamps of the dirs a PC shares with the dotfiles repo:
 #
 #   dots_stamp.sh <Tab>                    the items (from its DOTFILES_ITEMS table), then the options
-#   dots_stamp.sh nvim --how <Tab>         deploy or collect
+#   dots_stamp.sh nvim --how <Tab>         deploy or collect, as for --prune
 #
 # The options are read from the scripts (_shargs.zsh); only the values are given here, from the
 # files next to the script. gui_windows.py is only for Windows. The PowerShell twin of dots_stamp.sh
@@ -199,7 +199,7 @@ _dots_stamp_items() {
 
 _dots_stamp() {
     _sh_argparse '--item=_dots_stamp_items' 'item=_dots_stamp_items' '--how=(deploy collect)' \
-        '--repo=_files -/' 'repo=_files -/' '--limit=(0 5 20 50)'
+        '--prune=(deploy collect)' '--repo=_files -/' 'repo=_files -/' '--limit=(0 5 20 50)'
 }
 
 custom_completion_script _dots_stamp my_scripts/dots_stamp.sh

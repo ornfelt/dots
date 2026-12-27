@@ -29,6 +29,12 @@
 #   both changed                                 both did (a 3-way merge with the stamp's version as base)
 # Without a usable stamp a file only differs, is only on the PC or only in the repo.
 #
+# --prune removes what the other side deleted since a usable stamp, by the same labels: deploy (after
+# setup.sh's or update.sh's copy, before the new stamp) each file deleted in repo from the installed
+# dir, collect (after a copy into the repo) each file deleted on pc from the repo's working tree, as a
+# plain delete that git status then shows. A file the other side changed is kept, with a warning; dirs
+# it leaves empty go too. Without a usable stamp nothing is pruned.
+#
 # Usage examples:
 # the stamps of this PC:
 #   dots_stamp.sh
@@ -43,6 +49,11 @@
 #   dots_stamp.sh --check
 #   dots_stamp.sh wezterm --check --limit 0
 #
+# remove what the other side deleted since the stamp (setup.sh and update.sh do), or only list it:
+#   dots_stamp.sh claude --prune deploy
+#   dots_stamp.sh nvim --prune collect
+#   dots_stamp.sh all --prune deploy --dry-run
+#
 # against another clone (positional or named), windows_dots' dirs after update.sh:
 #   dots_stamp.sh nvim ~/Downloads/dotfiles --check
 #   dots_stamp.sh --check --repo "$code_root_dir/dev/x/windows_dots"
@@ -50,6 +61,7 @@
 # print the bash commands of a run instead of running it:
 #   dots_stamp.sh nvim --how deploy -n
 #   dots_stamp.sh --check --show-cmd
+#   dots_stamp.sh lf --prune collect -n
 
 RESET='\033[0m'
 RED='\033[31m'
@@ -77,7 +89,10 @@ DOTFILES_MARKERS=(setup.sh update_dots.sh)
 WINDOWS_DOTS_MARKERS=(update.ps1 Microsoft.PowerShell_profile.ps1)
 DOTFILES_DIR="$HOME/Downloads/dotfiles"
 ALL_ITEMS=all
-HOWS=(deploy collect)
+# --how's and --prune's directions
+DEPLOY=deploy
+COLLECT=collect
+HOWS=("$DEPLOY" "$COLLECT")
 DATE_KEY=date
 DATE_FORMAT='+%Y-%m-%dT%H:%M:%S%:z'
 YES=yes
@@ -221,65 +236,53 @@ show_stamp() { # <item> <installed dir>
     done < <(tr -d '\r' < "$file")
 }
 
-check_item() { # <item> <repo path> <installed dir> <scope>
-    local name=$1 path=$2 installed=$3 scope=$4
+# STAMP_* = the stamp of an installed dir: STAMP_USABLE=1 when it is usable, else STAMP_WHY says why
+stamp_state() { # <repo path> <installed dir>
+    local file="$2/$STAMP_FILE" stamp_repo stamp_dir REPLY
+    STAMP_FOUND='' STAMP_USABLE='' STAMP_WHY='' STAMP_COMMIT='' STAMP_HOW='' STAMP_DIRTY='' STAMP_DATE='' STAMP_PC=''
+    if [ ! -f "$file" ]; then
+        STAMP_WHY='no stamp'
+        return
+    fi
+    STAMP_FOUND=1
+    stamp_field "$file" repo; stamp_repo=$REPLY
+    stamp_field "$file" dir; stamp_dir=$REPLY
+    stamp_field "$file" commit; STAMP_COMMIT=$REPLY
+    stamp_field "$file" how; STAMP_HOW=$REPLY
+    stamp_field "$file" dirty; STAMP_DIRTY=$REPLY
+    stamp_field "$file" "$DATE_KEY"; STAMP_DATE=$REPLY
+    stamp_field "$file" pc; STAMP_PC=$REPLY
+    if [ "$stamp_repo" != "$repo_name" ]; then
+        STAMP_WHY="stamped from $stamp_repo, not $repo_name"
+    elif [ "$stamp_dir" != "$1" ]; then
+        STAMP_WHY="a stamp of $stamp_dir, not $1"
+    elif ! git_repo cat-file -e "$STAMP_COMMIT^{commit}" 2>/dev/null; then
+        STAMP_WHY="$STAMP_COMMIT is not in this clone (not fetched yet?)"
+    elif ! git_repo merge-base --is-ancestor "$STAMP_COMMIT" HEAD; then
+        STAMP_WHY="$(short "$STAMP_COMMIT") is not an ancestor of HEAD (rebased or dropped)"
+    else
+        STAMP_USABLE=1
+    fi
+}
+
+# DIFF_LABELS, DIFF_RELS = the files of an installed dir that differ from HEAD: who changed each since
+# the stamp commit, or without one only how it differs, and its path below the repo path; DIFF_ON_PC,
+# DIFF_IN_HEAD, DIFF_IN_BASE = 1 where the PC, HEAD and the stamp commit have it. Fails when there is
+# nothing to compare (said why)
+item_diff() { # <repo path> <installed dir> <scope> [<stamp commit>]
+    local path=$1 installed=$2 scope=$3 commit=${4-}
+    DIFF_LABELS=() DIFF_RELS=() DIFF_ON_PC=() DIFF_IN_HEAD=() DIFF_IN_BASE=()
     # Git for Windows (a run in Git Bash) reads the paths given on stdin as C:/..., never /c/...
     if command -v cygpath > /dev/null; then installed=$(cygpath -m "$installed"); fi
-    local file="$installed/$STAMP_FILE" usable='' why='' commit='' stamp_dirty='' REPLY
-    if [ ! -f "$file" ]; then
-        why='no stamp'
-    else
-        local stamp_repo stamp_dir stamp_how stamp_date stamp_pc
-        stamp_field "$file" repo; stamp_repo=$REPLY
-        stamp_field "$file" dir; stamp_dir=$REPLY
-        stamp_field "$file" commit; commit=$REPLY
-        stamp_field "$file" how; stamp_how=$REPLY
-        stamp_field "$file" dirty; stamp_dirty=$REPLY
-        stamp_field "$file" "$DATE_KEY"; stamp_date=$REPLY
-        stamp_field "$file" pc; stamp_pc=$REPLY
-        printf '  stamp   %s (%s %s on %s, dirty=%s)\n' "$(short "$commit")" "$stamp_how" "$stamp_date" "$stamp_pc" "$stamp_dirty"
-        if [ "$stamp_repo" != "$repo_name" ]; then
-            why="stamped from $stamp_repo, not $repo_name"
-        elif [ "$stamp_dir" != "$path" ]; then
-            why="a stamp of $stamp_dir, not $path"
-        elif ! git_repo cat-file -e "$commit^{commit}" 2>/dev/null; then
-            why="$commit is not in this clone (not fetched yet?)"
-        elif ! git_repo merge-base --is-ancestor "$commit" HEAD; then
-            why="$(short "$commit") is not an ancestor of HEAD (rebased or dropped)"
-        else
-            usable=1
-        fi
-    fi
-
-    local head_dir
-    head_dir=$(git_repo log -1 --format=%H -- "$path")
-    printf '  HEAD    %s (%s last changed in %s)\n' "$(short "$head_commit")" "$path" "$(short "${head_dir:-$UNKNOWN}")"
-    [ -z "$(git_repo status --porcelain -- "$path")" ] ||
-        write_warn "  $path has uncommitted changes in the repo (compared with HEAD)"
-
     local -A head_blobs=() base_blobs=()
-    if [ -n "$usable" ]; then
-        local -a missed
-        mapfile -t missed < <(git_repo log --oneline "$commit..HEAD" -- "$path")
-        if [ ${#missed[@]} -gt 0 ]; then
-            write_warn "  behind  ${#missed[@]} commit(s) of $path this PC never got:"
-            print_limited 'commit(s)' "${missed[@]}"
-        else
-            write_ok "  usable  no commit of $path since the stamp"
-        fi
-        [ "$stamp_dirty" != "$YES" ] ||
-            write_warn "  the stamp was written with uncommitted changes in $path: who changed what may be off"
-        tree_blobs base_blobs "$commit" "$path"
-    else
-        write_warn "  no usable stamp, only the diffs below: $why"
-    fi
-
+    [ -z "$commit" ] || tree_blobs base_blobs "$commit" "$path"
     tree_blobs head_blobs HEAD "$path"
     local -a tops=()
     local rel
     if [ "$scope" = "$SCOPE_TOP" ]; then
+        # the entries at the top of the repo path, at HEAD and at the stamp (one the repo dropped since too)
         local -A seen_tops=()
-        for rel in "${!head_blobs[@]}"; do seen_tops[${rel%%/*}]=1; done
+        for rel in "${!head_blobs[@]}" "${!base_blobs[@]}"; do seen_tops[${rel%%/*}]=1; done
         tops=("${!seen_tops[@]}")
     elif [ "$scope" != "$SCOPE_WHOLE" ]; then
         IFS=$ENTRY_SEPARATOR read -r -a tops <<< "$scope"
@@ -291,7 +294,7 @@ check_item() { # <item> <repo path> <installed dir> <scope>
     if [ "$scope" != "$SCOPE_WHOLE" ]; then
         if [ ${#tops[@]} -eq 0 ]; then
             write_warn "  the repo has no $path at HEAD: nothing to compare"
-            return
+            return 1
         fi
     fi
     local -a on_pc pc_only=() hashed=()
@@ -318,22 +321,22 @@ check_item() { # <item> <repo path> <installed dir> <scope>
         mapfile -t raw < <(printf '%s\n' "${full[@]}" | git_repo hash-object --no-filters --stdin-paths)
         if [ ${#filtered[@]} -ne ${#full[@]} ] || [ ${#raw[@]} -ne ${#full[@]} ]; then
             write_err "  git hash-object could not read every file of $installed"
-            return
+            return 1
         fi
     fi
 
-    local -a lines=()
-    local i label in_head head_blob base_blob pc_same repo_same
+    local i label in_head in_base head_blob base_blob pc_same repo_same
     for i in "${!hashed[@]}"; do
         rel=${hashed[$i]}
         head_blob=${head_blobs[$rel]-}
         base_blob=${base_blobs[$rel]-}
-        in_head=${head_blobs[$rel]+x}
+        in_head=${head_blobs[$rel]+1}
+        in_base=${base_blobs[$rel]+1}
         if [ -n "$in_head" ] && { [ "${filtered[$i]}" = "$head_blob" ] || [ "${raw[$i]}" = "$head_blob" ]; }; then continue; fi
-        if [ -z "$usable" ]; then
+        if [ -z "$commit" ]; then
             label=$LABEL_PC_ONLY
             [ -n "$in_head" ] && label=$LABEL_DIFFERS
-        elif [ -z "${base_blobs[$rel]+x}" ]; then
+        elif [ -z "$in_base" ]; then
             label=$LABEL_PC_NEW
             [ -n "$in_head" ] && label=$LABEL_BOTH_CHANGED
         else
@@ -345,29 +348,117 @@ check_item() { # <item> <repo path> <installed dir> <scope>
             elif [ -n "$pc_same" ]; then label=$LABEL_REPO_DELETED
             else label=$LABEL_BOTH_CHANGED; fi
         fi
-        lines+=("$(printf '%-16s %s' "$label" "$rel")")
+        DIFF_LABELS+=("$label") DIFF_RELS+=("$rel") DIFF_ON_PC+=(1) DIFF_IN_HEAD+=("$in_head") DIFF_IN_BASE+=("$in_base")
     done
     for rel in "${!head_blobs[@]}"; do
         [ -n "${pc_seen[$rel]-}" ] && continue
-        if [ -z "$usable" ]; then
+        in_base=${base_blobs[$rel]+1}
+        if [ -z "$commit" ]; then
             label=$LABEL_REPO_ONLY
-        elif [ -z "${base_blobs[$rel]+x}" ]; then
+        elif [ -z "$in_base" ]; then
             label=$LABEL_REPO_NEW
         elif [ "${head_blobs[$rel]}" = "${base_blobs[$rel]}" ]; then
             label=$LABEL_PC_DELETED
         else
             label=$LABEL_BOTH_CHANGED
         fi
-        lines+=("$(printf '%-16s %s' "$label" "$rel")")
+        DIFF_LABELS+=("$label") DIFF_RELS+=("$rel") DIFF_ON_PC+=('') DIFF_IN_HEAD+=(1) DIFF_IN_BASE+=("$in_base")
     done
+}
 
-    if [ ${#lines[@]} -gt 0 ]; then
-        write_warn "  differ  ${#lines[@]} file(s) from HEAD:"
-        mapfile -t lines < <(printf '%s\n' "${lines[@]}" | LC_ALL=C sort)
+check_item() { # <item> <repo path> <installed dir> <scope>
+    local name=$1 path=$2 installed=$3 scope=$4 stamp_commit=''
+    stamp_state "$path" "$installed"
+    [ -z "$STAMP_FOUND" ] ||
+        printf '  stamp   %s (%s %s on %s, dirty=%s)\n' "$(short "$STAMP_COMMIT")" "$STAMP_HOW" "$STAMP_DATE" "$STAMP_PC" "$STAMP_DIRTY"
+
+    local head_dir
+    head_dir=$(git_repo log -1 --format=%H -- "$path")
+    printf '  HEAD    %s (%s last changed in %s)\n' "$(short "$head_commit")" "$path" "$(short "${head_dir:-$UNKNOWN}")"
+    [ -z "$(git_repo status --porcelain -- "$path")" ] ||
+        write_warn "  $path has uncommitted changes in the repo (compared with HEAD)"
+
+    if [ -n "$STAMP_USABLE" ]; then
+        local -a missed
+        mapfile -t missed < <(git_repo log --oneline "$STAMP_COMMIT..HEAD" -- "$path")
+        if [ ${#missed[@]} -gt 0 ]; then
+            write_warn "  behind  ${#missed[@]} commit(s) of $path this PC never got:"
+            print_limited 'commit(s)' "${missed[@]}"
+        else
+            write_ok "  usable  no commit of $path since the stamp"
+        fi
+        [ "$STAMP_DIRTY" != "$YES" ] ||
+            write_warn "  the stamp was written with uncommitted changes in $path: who changed what may be off"
+        stamp_commit=$STAMP_COMMIT
+    else
+        write_warn "  no usable stamp, only the diffs below: $STAMP_WHY"
+    fi
+
+    item_diff "$path" "$installed" "$scope" "$stamp_commit" || return
+    if [ ${#DIFF_RELS[@]} -gt 0 ]; then
+        local -a lines
+        local i
+        write_warn "  differ  ${#DIFF_RELS[@]} file(s) from HEAD:"
+        mapfile -t lines < <(for i in "${!DIFF_RELS[@]}"; do printf '%-16s %s\n' "${DIFF_LABELS[$i]}" "${DIFF_RELS[$i]}"; done | LC_ALL=C sort)
         print_limited 'file(s)' "${lines[@]}"
     else
         write_ok "  same    as HEAD"
     fi
+}
+
+# the dirs a removed file leaves empty, up to the root (which stays)
+remove_empty_parents() { # <file> <root>
+    local dir=${1%/*}
+    while [ ${#dir} -gt ${#2} ] && rmdir -- "$dir" 2>/dev/null; do dir=${dir%/*}; done
+}
+
+# --prune: what the other side deleted since a usable stamp, by --check's labels. deploy: deleted in
+# repo, from the installed dir; collect: deleted on pc, from the repo's working tree (only while the
+# working tree has HEAD's version). Both deleted files are in git's history, at the stamp's commit
+prune_item() { # <item> <repo path> <installed dir> <scope>
+    local name=$1 path=$2 installed=$3 scope=$4
+    stamp_state "$path" "$installed"
+    if [ -z "$STAMP_USABLE" ]; then
+        write_warn "$name: no usable stamp ($STAMP_WHY), nothing pruned"
+        return
+    fi
+    item_diff "$path" "$installed" "$scope" "$STAMP_COMMIT" || return
+    local root=$installed verb=removed where=$installed count=0 i rel target
+    if [ "$prune" = "$COLLECT" ]; then root="$repo_dir/$path" where="$path in $repo_dir"; fi
+    [ -z "$dry_run" ] || verb='would remove'
+    local -a order
+    mapfile -t order < <(for i in "${!DIFF_RELS[@]}"; do printf '%s\t%s\n' "${DIFF_RELS[$i]}" "$i"; done | LC_ALL=C sort | cut -f2)
+    for i in "${order[@]}"; do
+        rel=${DIFF_RELS[$i]}
+        target="$root/$rel"
+        if [ "$prune" = "$DEPLOY" ]; then
+            if [ "${DIFF_LABELS[$i]}" != "$LABEL_REPO_DELETED" ]; then
+                [ -n "${DIFF_ON_PC[$i]}" ] && [ -n "${DIFF_IN_BASE[$i]}" ] && [ -z "${DIFF_IN_HEAD[$i]}" ] &&
+                    write_warn "  kept $rel: deleted in the repo, changed on this PC"
+                continue
+            fi
+        else
+            if [ "${DIFF_LABELS[$i]}" != "$LABEL_PC_DELETED" ]; then
+                [ -z "${DIFF_ON_PC[$i]}" ] && [ -n "${DIFF_IN_BASE[$i]}" ] &&
+                    write_warn "  kept $rel: deleted on this PC, changed in the repo since the stamp"
+                continue
+            fi
+            # gone from the repo already, there on the PC after all (through a linked dir), or changed in
+            # the working tree: nothing of this PC's to collect
+            { [ ! -f "$target" ] || [ -e "$installed/$rel" ]; } && continue
+            if ! git_repo diff --quiet HEAD -- "$path/$rel"; then
+                write_warn "  kept $rel: deleted on this PC, changed in the repo's working tree"
+                continue
+            fi
+        fi
+        if [ -z "$dry_run" ]; then
+            rm -f -- "$target" || { write_err "  can't remove $target"; continue; }
+            remove_empty_parents "$target" "$root"
+        fi
+        printf '  %s %s (%s)\n' "$verb" "$rel" "${DIFF_LABELS[$i]}"
+        count=$((count + 1))
+    done
+    if [ "$count" -gt 0 ]; then write_ok "$name: $verb $count file(s) from $where"; else write_dim "$name: nothing to prune in $where"; fi
 }
 
 # --- --show-cmd ----------------------------------------------------------------------------------
@@ -418,6 +509,24 @@ show_commands() { # <item spec>...
                 printf 'git diff --no-index --name-status "$tmp"/%s %s   # the stamp and what the repo ignores are left out by the script\n' \
                     "$q_path" "$(quote "$installed")"
             fi
+        elif [ -n "$prune" ]; then
+            local remove='rm -f -- "$file"; echo "removed $p"'
+            [ -z "$dry_run" ] || remove='echo "would remove $p"'
+            printf 'commit=$(sed -n '"'s/^commit=//p'"' %s)\n' "$q_file"
+            printf 'if git -C "$repo" merge-base --is-ancestor "$commit" HEAD; then   # a usable stamp (the script also checks repo= and dir=)\n'
+            if [ "$prune" = "$DEPLOY" ]; then
+                printf '    git -C "$repo" -c core.quotePath=false diff --name-only --no-renames --diff-filter=D "$commit" HEAD -- %s | while IFS= read -r p; do\n' "$q_path"
+                printf '        file=%s/"${p#%s}"\n' "$(quote "$installed")" "$(quote "$path/")"
+                printf '        [ -f "$file" ] && [ "$(git -C "$repo" hash-object "$file")" = "$(git -C "$repo" rev-parse "$commit:$p")" ] && { %s; }\n' "$remove"
+            else
+                printf '    changed=$(git -C "$repo" -c core.quotePath=false diff --name-only --no-renames "$commit" HEAD -- %s)\n' "$q_path"
+                printf '    git -C "$repo" -c core.quotePath=false ls-tree -r --name-only "$commit" -- %s | while IFS= read -r p; do\n' "$q_path"
+                printf '        file="$repo/$p"\n'
+                printf '        { grep -qxF "$p" <<< "$changed" || [ -e %s/"${p#%s}" ] || [ ! -f "$file" ]; } && continue\n' "$(quote "$installed")" "$(quote "$path/")"
+                printf '        git -C "$repo" diff --quiet HEAD -- "$p" && { %s; }\n' "$remove"
+            fi
+            printf '    done\n'
+            printf 'fi   # the script also leaves out what the repo ignores, warns of what it keeps and removes the dirs this empties\n'
         else
             printf 'cat %s\n' "$q_file"
         fi
@@ -426,7 +535,7 @@ show_commands() { # <item spec>...
 
 # --- main ----------------------------------------------------------------------------------------
 
-item=$ALL_ITEMS repo='' how='' show='' check='' limit=$DEFAULT_LIMIT show_cmd=''
+item=$ALL_ITEMS repo='' how='' show='' check='' prune='' dry_run='' limit=$DEFAULT_LIMIT show_cmd=''
 invocation="dots_stamp.sh $*"
 known_items=" $ALL_ITEMS "
 for spec in "${DOTFILES_ITEMS[@]}"; do known_items+="${spec%% *} "; done
@@ -437,6 +546,8 @@ while [ $# -gt 0 ]; do
         --how) how=${2-}; shift ;;
         -s|--show) show=1 ;;
         -c|--check) check=1 ;;
+        -p|--prune) prune=${2-}; shift ;;
+        -d|--dry-run) dry_run=1 ;;
         -l|--limit) limit=${2-}; shift ;;
         -n|--show-cmd) show_cmd=1 ;;
         -h|--help) usage; exit 0 ;;
@@ -447,13 +558,16 @@ while [ $# -gt 0 ]; do
     esac
     shift
 done
-item=${item,,} how=${how,,}
+item=${item,,} how=${how,,} prune=${prune,,}
 
 [[ $limit =~ ^[0-9]+$ ]] || die "--limit takes a number (0 = all), not $limit"
-if [ -n "$how" ] && [[ " ${HOWS[*]} " != *" $how "* ]]; then die "--how is ${HOWS[*]// / or }, not $how"; fi
+hows="${HOWS[*]}"
+if [ -n "$how" ] && [[ " $hows " != *" $how "* ]]; then die "--how is ${hows// / or }, not $how"; fi
+if [ -n "$prune" ] && [[ " $hows " != *" $prune "* ]]; then die "--prune is ${hows// / or }, not $prune"; fi
 actions=0
-for action in "$how" "$show" "$check"; do [ -z "$action" ] || actions=$((actions + 1)); done
-[ "$actions" -le 1 ] || die "Give one of --how, --show and --check (see --help)"
+for action in "$how" "$show" "$check" "$prune"; do [ -z "$action" ] || actions=$((actions + 1)); done
+[ "$actions" -le 1 ] || die "Give one of --how, --show, --check and --prune (see --help)"
+[ -z "$dry_run" ] || [ -n "$prune" ] || die "--dry-run goes with --prune (see --help)"
 [ "$actions" -eq 1 ] || show=1
 
 if [ -z "$repo" ]; then
@@ -496,6 +610,8 @@ for spec in "${selected[@]}"; do
     elif [ -n "$check" ]; then
         write_info_alt "$name: $installed <-> $path in $repo_dir"
         check_item "$name" "$path" "$installed" "$scope"
+    elif [ -n "$prune" ]; then
+        prune_item "$name" "$path" "$installed" "$scope"
     else
         show_stamp "$name" "$installed"
     fi
