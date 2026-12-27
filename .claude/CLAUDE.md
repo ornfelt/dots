@@ -126,6 +126,34 @@ purpose), and upstream repos (only my own local edits there, never commit). Comm
 pulling first. A CMake build dir whose cache the move cleared needs a configure before its next build
 (`reconfigure_builds.py -n --show-cmd` prints the command).
 
+# nvim and wezterm config docs
+
+My nvim and wezterm configs are documented in `{my_notes_path}/scripts`: one md note per lua file at the same relative
+path, stamped at its top (`Commit:` / `Date:`) with the last windows_dots commit of that lua file. windows_dots is
+`{ps_profile_path}` on Windows, `{code_root_dir}/dev/x/windows_dots` on Linux.
+
+| Config, in windows_dots | Notes | Check script |
+| --- | --- | --- |
+| `nvim/` | `vim/nvim_mds/` | `vim/md_commit_check.py` |
+| `wezterm/` | `wes/wezterm_mds/` | `wes/wezterm_md_check.py` |
+
+When one of these configs changes, from any session and however small the change, its notes follow in the same task:
+
+1. With the change: read the note of each changed lua file and correct what no longer holds. A new file gets a note, a
+   deleted file's note goes, a renamed file's note moves along. `README.md` too when files, settings, tests or the load
+   order change.
+2. When a lua file changed, write `KEYMAPS.md` again (it holds line numbers): nvim's with `vim/nvim_keymaps_md.lua` (the
+   command is in its header), wezterm's with the command in its notes' `README.md`.
+3. Once the commit is pushed to windows_dots (a rebase before that changes its sha):
+   `python <check script> --file <lua path> --force-update` stamps the note, `--file` repeatable, the path relative to
+   the config's dir. Do it also when the text needed no change, but only after reading the lua file's commits since the
+   old stamp: a stamp says that the note was checked against that commit.
+4. Done when `python <check script> --no-create-missing --only-outdated` lists nothing (without `--no-create-missing` it
+   creates empty notes). Then commit the notes in my_notes by name, `nvim_mds: <what>` / `wezterm_mds: <what>`, and push.
+
+A config change that isn't committed yet: do steps 1 and 2, and tell me that the stamps wait for `dots-sync`, which
+checks them on every run. The format of a note is in the `nvim-config-revamp` / `wezterm-config-revamp` skills (gfx).
+
 # My neovim fork and upstream PRs
 
 My neovim fork (`{code_root_dir}/dev/c/neovim`, `ornfelt/neovim`) is upstream's master plus some small custom
