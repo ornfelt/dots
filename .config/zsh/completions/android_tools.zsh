@@ -10,6 +10,8 @@
 #   blackhole, collision, gfx, m2-obj, solar-system, wc, wmo-obj (-android)
 #                                         sync_sources.py / sync_gfx.py, push_*.py, host_*.py,
 #                                         verify_shaders.py
+#   the 2026 dir itself                   build_android_apps.py (builds, installs and briefly tests
+#                                         the gfx apps; --apps: all or its APPS table's app dirs)
 
 # --- build_install.sh ----------------------------------------------------------------------------
 
@@ -108,6 +110,24 @@ custom_completion_script _android_host_gameplay wc-android/host_gameplay.py
 custom_completion_script _android_geo_quiz geo-quiz-android/{sync_data,push_config}.py
 custom_completion_script _android_claude_hooks ClaudeHooks/push_config.py
 custom_completion_script _android_verify_shaders wc-android/verify_shaders.py
+
+# --- build_android_apps.py -----------------------------------------------------------------------
+
+# --apps: all or the keys of the script's APPS table (its first text, what the app renders, as the
+# help), a comma separated list
+_android_gfx_apps() {
+    local -a reply
+    _py_table APPS $words[1]
+    _runner_comma_list apps 'gfx app' 'all:every gfx app' $reply
+}
+
+# no helper offers a host address (--host-ip= drops the guess by name)
+_android_build_apps() {
+    _py_argparse '--apps=_android_gfx_apps' --serial=_android_serials --log-dir='_files -/' \
+        --java-home='_files -/' --adb=_files --gradle=_files --host-ip=
+}
+
+custom_completion_script _android_build_apps 2026/build_android_apps.py
 
 # --- skyalign-android ----------------------------------------------------------------------------
 
