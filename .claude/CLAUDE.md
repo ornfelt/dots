@@ -69,6 +69,44 @@ to or what the default is ("off by default", "(default)", "off for now"): the va
 comment is wrong as soon as I change it. The same goes for comments elsewhere, e.g. in a file header: name the setting
 (`M.show_spend`) instead of its current state.
 
+# Reusable scripts instead of one-off commands
+
+In general, try not to do things without creating a reusable script or tool for it that I can use myself later.
+
+- For example, when I mention that all gfx Android apps should be rebuilt onto my Android phone and briefly tested to
+  see that they still work, do it through scripts, keep track of what the scripts produce to see that it is correct,
+  and adapt / fix them when it isn't. Or when I ask for something specific to be tested in neovim or a custom wow
+  client or server, write a script for testing it (when that makes sense), so I can reproduce it later.
+- If such scripts already exist, reuse them, adapted / extended for the specific thing being tested. Extend or improve
+  an existing script when that makes things easier, or create a new one when that is more appropriate. A skill's or
+  project's own scripts and test harness come first.
+- No scripts for very specific, one-off things that most likely won't need to be done or tested again.
+- The generic script skills apply to them (`script-cli-conventions`, `script-colored-prints`, `shell-completions`),
+  and they are committed by the task's usual commit rules.
+
+Write a brief, standardized note of what the scripts do, what was tested, with which arguments (if any), when, and the
+results - like the ai_logs of my copilot `query-splunk` / `query-db` skills. It goes in an `ai_log.txt` next to the
+scripts (same repo, new entries appended at the end), or in the ledger of a project or skill that already keeps one
+(`STATUS.md`, ...). The file starts with one line per script on what it does, then one entry per run that taught
+something:
+
+```
+build_android_apps.py - builds + installs every gfx android app; --smoke starts each and checks logcat
+
+------------------------------------------------------------------
+2026-12-27 14:47 | lenovo2, Windows | gfx android apps after a gfx sync
+------------------------------------------------------------------
+python build_android_apps.py --apps all --smoke
+# 7 built and installed; 6 started and rendered, voxel: vk init crash
+# => voxel needs GFX_ENABLE_TARGET_FRAMEBUFFER on Adreno; fixed, rerun OK
+```
+
+- Header: local date and time in the short form `yyyy-MM-dd HH:mm`, the PC and OS, what was tested and why.
+- The command exactly as run, arguments included, so it can be rerun.
+- The results as `#` comments (what passed / failed, counts, where the full output is), not the full output, and a
+  `=>` line with the conclusion that matters later.
+- No secrets or personal data in it: the log is committed.
+
 # Code dirs renamed (2026-12-12/13)
 
 The code dirs under `{code_root_dir}` were renamed on every PC:
