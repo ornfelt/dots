@@ -9,6 +9,7 @@
 #   dotnet run -c Release --project src/Worldserver -- --<Tab>
 #   dotnet run -c Release --project src/Tools/Vmap4Assembler -- <Tab>
 #   dotnet run -c Release --project src/Tools/MapExtractor -- -<Tab>
+#   dotnet run -c Release --project src/Tools/Vmap4Extractor -- -d <Tab>
 #   dotnet build trinitycore-cs.slnx -p:ENABLE_NPCBOTS<Tab>     the build switches (CMake options)
 #   dotnet build <Tab>                                         the projects and the solution
 #
@@ -19,7 +20,9 @@
 # defaults. vmap4assembler (the tools, group 19 of the port) takes two optional dirs, the raw data
 # from vmap4extractor (default Buildings) and the output (default vmaps), as its C++
 # VMapAssembler.cpp does. mapextractor takes the -i / -o / -e / -f / -h of its C++ System.cpp
-# (HandleArgs, a value in the next word), as the trinitycore-rs one does.
+# (HandleArgs, a value in the next word), as the trinitycore-rs one does. vmap4extractor takes the
+# -s / -l / -d / -? of its C++ vmapexport.cpp (processArgv): each a whole word, -d's dir in the
+# next one.
 
 typeset -gA _trinitycore_cs_projects=(
     dev/cs/trinitycore-cs 'trinitycore-cs.slnx src/Authserver/authserver.csproj'
@@ -42,12 +45,21 @@ _trinitycore_cs_mapextractor() {
         '(- *)-h[print the usage]'
 }
 
-custom_completion_project_exes _trinitycore_cs_projects authserver=_trinitycore_server worldserver=_trinitycore_worldserver vmap4assembler=_trinitycore_cs_vmap4assembler mapextractor=_trinitycore_cs_mapextractor
+# vmap4extractor -s -l -d <client dir> -?
+_trinitycore_cs_vmap4extractor() {
+    _arguments \
+        '-s[small size, ~500MB less vmap data (the default)]' \
+        '-l[large size, ~500MB more vmap data (might contain more details)]' \
+        '-d[the client dir (the vector data source)]:client dir:_files -/' \
+        '(- *)-\?[print the usage]'
+}
+
+custom_completion_project_exes _trinitycore_cs_projects authserver=_trinitycore_server worldserver=_trinitycore_worldserver vmap4assembler=_trinitycore_cs_vmap4assembler mapextractor=_trinitycore_cs_mapextractor vmap4extractor=_trinitycore_cs_vmap4extractor
 
 _trinitycore_cs_launch() {
     local REPLY
     custom_completion_project _trinitycore_cs_projects || return 1
-    _runner_dotnet_solution $REPLY trinitycore-cs.slnx src/Directory.Build.props authserver=_trinitycore_server worldserver=_trinitycore_worldserver vmap4assembler=_trinitycore_cs_vmap4assembler mapextractor=_trinitycore_cs_mapextractor
+    _runner_dotnet_solution $REPLY trinitycore-cs.slnx src/Directory.Build.props authserver=_trinitycore_server worldserver=_trinitycore_worldserver vmap4assembler=_trinitycore_cs_vmap4assembler mapextractor=_trinitycore_cs_mapextractor vmap4extractor=_trinitycore_cs_vmap4extractor
 }
 
 custom_completion_launcher _trinitycore_cs_launch dotnet
