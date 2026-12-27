@@ -168,6 +168,13 @@ find . -path ./.git -prune -o -name .git -prune -print | while IFS= read -r dir;
     rm -rf "$dir"
 done
 
+# The revision stamps of the installed dirs (bin/my_scripts/dots_stamp.sh) came along with them
+DOTS_REVISION_FILE=.dots-revision
+find . -path ./.git -prune -o -type f -name "$DOTS_REVISION_FILE" -print | while IFS= read -r file; do
+    log_info "Removing $file"
+    rm -f "$file"
+done
+
 # Update alacritty, preserving custom font size (if any)
 DEFAULT_FONT_SIZE="7.0"
 

@@ -9,8 +9,14 @@
 #   wezterm/tests/tools.sh -o <Tab>        the cases
 #   wezterm/tools/copy_config.sh, migrate_old_layout.sh
 #
+# and dots_stamp.sh (bin/my_scripts), the revision stamps of the dirs a PC shares with the dotfiles repo:
+#
+#   dots_stamp.sh <Tab>                    the items (from its DOTFILES_ITEMS table), then the options
+#   dots_stamp.sh nvim --how <Tab>         deploy or collect
+#
 # The options are read from the scripts (_shargs.zsh); only the values are given here, from the
-# files next to the script. gui_windows.py is only for Windows.
+# files next to the script. gui_windows.py is only for Windows. The PowerShell twin of dots_stamp.sh
+# is dots_stamp.ps1 (config_scripts.ps1 in windows_dots), with -Item, -How, ... and -ShowCmd.
 
 # reply = the words of the bash array NAME=(...) in the file $1
 _config_scripts_array_read() {
@@ -166,3 +172,34 @@ custom_completion_script _wezterm_config_gui wezterm/tests/gui.sh
 custom_completion_script _wezterm_config_tools wezterm/tests/tools.sh
 custom_completion_script _wezterm_config_copy wezterm/tools/copy_config.sh
 custom_completion_script _wezterm_config_migrate wezterm/tools/migrate_old_layout.sh
+
+# --- dots_stamp ----------------------------------------------------------------------------------
+
+# reply = all and the items of dots_stamp.sh: the first word of each entry of its DOTFILES_ITEMS table
+_dots_stamp_items_read() {
+    local line in_table='' match mbegin mend
+    reply=(all)
+    for line in "${(@f)$(<$1)}"; do
+        if [[ $line == 'DOTFILES_ITEMS=(' ]]; then
+            in_table=1
+        elif [[ -n $in_table && $line == ')'* ]]; then
+            return
+        elif [[ -n $in_table && $line =~ '^ *"([a-z]+) ' ]]; then
+            reply+=($match[1])
+        fi
+    done
+}
+
+_dots_stamp_items() {
+    local -a reply expl
+    [[ -r $words[1] ]] || return 1
+    custom_completion_cached "dots_stamp items $words[1]" $words[1] -- _dots_stamp_items_read $words[1]
+    _wanted items expl 'dir (item)' compadd -a reply
+}
+
+_dots_stamp() {
+    _sh_argparse '--item=_dots_stamp_items' 'item=_dots_stamp_items' '--how=(deploy collect)' \
+        '--repo=_files -/' 'repo=_files -/' '--limit=(0 5 20 50)'
+}
+
+custom_completion_script _dots_stamp my_scripts/dots_stamp.sh

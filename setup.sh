@@ -40,6 +40,14 @@ log_step "Setting up config files!"
 
 CURRENT_DIR="$PWD"
 
+# The revision stamp of a dir copied below, for the dots-sync skill (bin/my_scripts/dots_stamp.sh): one
+# that fails is only a warning, the setup goes on
+dots_stamp() {
+    bash "$CURRENT_DIR/bin/my_scripts/dots_stamp.sh" --repo "$CURRENT_DIR" --item "$1" --how deploy ||
+        log_warn "No revision stamp for $1"
+    return 0
+}
+
 # Setup required dirs
 mkdir -p "$HOME/.config/" || die "Failed to create ~/.config"
 mkdir -p $HOME/.config/gtk-3.0
@@ -66,8 +74,10 @@ cp -r .config/hypr/ $HOME/.config/
 cp -r .config/i3/ $HOME/.config/
 cp -r .config/kitty/ $HOME/.config/
 cp -r .config/lf/ $HOME/.config/
+dots_stamp lf
 cp -r .config/neofetch/ $HOME/.config/
 cp -r .config/nvim/ $HOME/.config/
+dots_stamp nvim
 cp -r .config/picom/ $HOME/.config/
 cp -r .config/pip/ $HOME/.config/
 cp -r .config/polybar/ $HOME/.config/
@@ -78,6 +88,7 @@ cp -r .config/zathura/ $HOME/.config/
 cp -r .config/zsh/ $HOME/.config/
 # The wezterm config: its own files only, and ~/.wezterm.lua (which wezterm would read first) moved away
 bash .config/wezterm/tools/copy_config.sh .config/wezterm "$HOME/.config/wezterm" &&
+    dots_stamp wezterm &&
     bash "$HOME/.config/wezterm/tools/migrate_old_layout.sh"
 # compinit only rebuilds its dump when the number of completion files changes,
 # so a changed #compdef line (or a renamed command) needs the old dump gone
@@ -94,6 +105,7 @@ for entry in .config/yazi/*; do
         cp "$entry" "$HOME/.config/yazi/"
     fi
 done  
+dots_stamp yazi
 
 cp -r .dwm/ $HOME/
 cp -r bin/cron $HOME/.local/bin/
@@ -166,6 +178,7 @@ if [[ -d ".claude/skills" ]]; then
 else
     log_warn "Directory .claude/skills does not exist. Skipping copy."
 fi
+dots_stamp claude
 
 # GitHub Copilot CLI config (settings and the wezterm status hooks)
 if [[ -d ".copilot" ]]; then
@@ -175,6 +188,7 @@ if [[ -d ".copilot" ]]; then
         rm -rf "$HOME/.copilot/hooks"
         cp -r ".copilot/hooks" "$HOME/.copilot/"
     fi
+    dots_stamp copilot
 else
     log_warn "Directory .copilot does not exist. Skipping copy."
 fi
