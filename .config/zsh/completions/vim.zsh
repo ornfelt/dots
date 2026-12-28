@@ -1,4 +1,4 @@
-# vim and gvim: the options of the Vim fork ({code_root_dir}/code/c/vim, src/main.c's usage() and
+# vim and gvim: the options of the Vim fork ({code_root_dir}/dev/c/vim, src/main.c's usage() and
 # command_line_scan, src/clientserver.c for --remote*), for its build (src/vim) and an installed vim.
 # zsh's _vim lacks the newest of them (--clientserver, --log, --stdio-channel, -Y, ...), and still
 # completes vim when CUSTOM_COMPLETION_AUTO is false. A plain `vim` is the alias of nvim here
@@ -183,7 +183,7 @@ _vimtutor_langs_read() {
 _vimtutor_langs() {
     local REPLY script=$words[1] chapter=1 at entry
     if ! grep -qs '^listOptions' $script; then
-        custom_completion_root code/c/vim src/vimtutor runtime/tutor || return 1
+        custom_completion_root dev/c/vim src/vimtutor runtime/tutor || return 1
         script=$REPLY/src/vimtutor
     fi
     at=${words[(I)(-c|--chapter)]}
