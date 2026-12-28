@@ -240,6 +240,23 @@ t.describe('load and remove', function()
     end))
     t.eq({ 'No session files found in ' .. root .. '/home/.vim/sessions' }, run(session.pick_load))
   end)
+  t.it("uses nvim's ~ when only nvim knows $HOME, not $USERPROFILE (N86: a network home drive)", function()
+    -- nvim on such a PC answers $HOME itself (H:\) but leaves it out of the process environment
+    local getenv = os.getenv
+    os.getenv = function(name)
+      if name == 'HOME' then
+        return nil
+      end
+      return getenv(name)
+    end
+    local profile = root .. '/profile'
+    local ok, err = pcall(t.with_env, { HOME = env.HOME, USERPROFILE = profile }, function()
+      t.eq(profile, require('nvconf.core.paths').roots().home)
+      t.eq(env.HOME .. '/.vim/sessions', session.dir())
+    end)
+    os.getenv = getenv
+    assert(ok, err)
+  end)
 end)
 
 reset()

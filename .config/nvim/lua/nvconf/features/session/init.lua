@@ -37,10 +37,14 @@ local MSG_DELETED = 'Deleted:\n%s'
 local MSG_NOTHING_DELETED = 'No files were deleted.'
 local MSG_DELETE_FAILED = 'Error deleting %s: %s'
 
----The session dir (~/.vim/sessions), normalized.
+---The session dir: ~/.vim/sessions, ~ as nvim expands it ($HOME in nvim), normalized. On a Windows
+---PC with a network home drive that is $HOMEDRIVE$HOMEPATH (H:\), which nvim never puts into the
+---process environment: roots().home, read with os.getenv, is $USERPROFILE there, where the old
+---config's sessions never were (N86).
 ---@return string
 function M.dir()
-  return paths.join(paths.roots().home, SESSION_DIR)
+  local home = vim.env.HOME
+  return paths.join(home and paths.strip_slash(paths.normalize(home) --[[@as string]]) or paths.roots().home, SESSION_DIR)
 end
 
 ---The layout file of a session file, one rule for save and remove (B101: s2.vim's layout is
