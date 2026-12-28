@@ -158,14 +158,21 @@ _android_build_install_apps() {
 }
 
 # The applicationIds of the apps in {code_root_dir}/dev/java/my_java/2026 (their gradle files), the
-# app dir as the help: phone_ui.py start, and apps_remote.py --package (pc_remote.zsh)
+# app dir as the help, and a debug build's id when it has a suffix (the journal apps install as
+# <id>.debug): phone_ui.py start, and apps_remote.py --package (pc_remote.zsh)
 _android_app_packages() {
-    local base=$code_root_dir/dev/java/my_java/2026 file id
-    local -a described=()
+    local base=$code_root_dir/dev/java/my_java/2026 file id suffix app
+    local -a described=() lines
     for file in $base/*/{,android/}app/build.gradle.kts(N); do
-        id=${${(M)${(f)"$(<$file)"}:#*applicationId*\"*\"*}[1]#*\"}
+        lines=(${(f)"$(<$file)"})
+        id=${${(M)lines:#*applicationId *\"*\"*}[1]#*\"}
         id=${id%%\"*}
-        [[ -n $id ]] && described+=("$id:${${file#$base/}%%/*}")
+        [[ -n $id ]] || continue
+        app=${${file#$base/}%%/*}
+        suffix=${${(M)lines:#*applicationIdSuffix*\"*\"*}[1]#*\"}
+        suffix=${suffix%%\"*}
+        [[ -n $suffix ]] && described+=("$id$suffix:$app (its debug build)")
+        described+=("$id:$app")
     done
     (( $#described )) && _describe -V -t packages 'package' described
 }
