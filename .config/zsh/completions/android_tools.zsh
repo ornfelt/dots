@@ -11,7 +11,9 @@
 #                                         sync_sources.py / sync_gfx.py, push_*.py, host_*.py,
 #                                         verify_shaders.py
 #   the 2026 dir itself                   build_android_apps.py (builds, installs and briefly tests
-#                                         the gfx apps; --apps: all or its APPS table's app dirs)
+#                                         the gfx apps; --apps: all or its APPS table's app dirs),
+#                                         build_install_apps.py (builds every app and installs it;
+#                                         --apps: the app dirs)
 
 # --- build_install.sh ----------------------------------------------------------------------------
 
@@ -131,6 +133,30 @@ _android_build_apps() {
 }
 
 custom_completion_script _android_build_apps 2026/build_android_apps.py
+
+# --- build_install_apps.py -----------------------------------------------------------------------
+
+# --apps: the dirs next to the script with an app/ (or a gfx app's android/app/) gradle module, a
+# comma separated list
+_android_all_apps() {
+    local app
+    local -a found=()
+    for app in ${words[1]:h}/*(N/); do
+        if [[ -f $app/app/build.gradle.kts ]]; then
+            found+=("${app:t}:an app")
+        elif [[ -f $app/android/app/build.gradle.kts ]]; then
+            found+=("${app:t}:a gfx app")
+        fi
+    done
+    _runner_comma_list apps 'app' $found
+}
+
+_android_build_install_apps() {
+    _py_argparse '--apps=_android_all_apps' --serial=_android_serials --java-home='_files -/' \
+        --dir='_files -/'
+}
+
+custom_completion_script _android_build_install_apps 2026/build_install_apps.py
 
 # --- skyalign-android ----------------------------------------------------------------------------
 

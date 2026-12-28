@@ -1,7 +1,9 @@
 # The scripts in {my_notes_path}/scripts/bg around pc_remote.py (the listener that takes commands from
 # the phone or another PC), pc_remote_lan.py (the listener for a PC with neither tailscale nor ntfy,
 # reached through a bridge), pc_remote_versions.py (does every PC's listener run the latest code),
-# geoquiz_remote.py (the /geoquiz routes' module, run alone it shows what they answer) and
+# geoquiz_remote.py (the /geoquiz routes' module, run alone it shows what they answer),
+# apps_remote.py (the phone apps' build stamps against my_java; run alone, over adb),
+# test_apps_remote.py (its message on a harness listener) and
 # wezterm's background worker; pc_datasync.py has its own file. The
 # actions, keys and tasks are read from the sources and the task table, never from a running listener,
 # and no helper reads a token or topic.
@@ -13,6 +15,8 @@
 #   pc_remote_lan.py --bind <Tab>           this PC's LAN addresses
 #   pc_remote_versions.py <Tab>             the PCs of pc_labels.txt
 #   geoquiz_remote.py <Tab>                 info / stats (what the /geoquiz routes answer), a dir
+#   apps_remote.py --package <Tab>          the applicationIds of the apps in my_java/2026
+#   apps_remote.py --serial <Tab>           the devices of a running adb (android_tools.zsh's helper)
 #   pc_tasks.py claim <Tab>                 the forks and ports, as task keys
 
 _pc_remote_file=scripts/bg/pc_remote.py
@@ -240,6 +244,48 @@ _geoquiz_remote() {
         '*:route or geo-quiz dir:_geoquiz_remote_words'
 }
 
+# apps_remote.py --package: the applicationIds of the apps in {code_root_dir}/dev/java/my_java/2026
+# (their gradle files), the app dir as the help
+_apps_remote_packages() {
+    local base=$code_root_dir/dev/java/my_java/2026 file id
+    local -a described=()
+    for file in $base/*/{,android/}app/build.gradle.kts(N); do
+        id=${${(M)${(f)"$(<$file)"}:#*applicationId*\"*\"*}[1]#*\"}
+        id=${id%%\"*}
+        [[ -n $id ]] && described+=("$id:${${file#$base/}%%/*}")
+    done
+    (( $#described )) && _describe -V -t packages 'package' described
+}
+
+_apps_remote() {
+    _arguments \
+        '(-r --repo)'{-r+,--repo=}'[the checkout (as the positional)]:dir:_files -/' \
+        '--adb[read the stamps of the apps on the phone over adb]' \
+        '(-s --serial)'{-s+,--serial=}'[the adb device (default\: the only one)]:serial:_android_serials' \
+        '*'{-p+,--package=}'[only this package (repeatable)]:package:_apps_remote_packages' \
+        '--all-packages[every installed app, not only the applicationIds of the repo]' \
+        '*--stamp=[compare this stamp line (repeatable, --package names it)]:stamp line:' \
+        '--no-fetch[compare with the last fetch]' \
+        '--files[list the changed files]' \
+        '--files-max=[files named per app]:count:(40 0)' \
+        '--json[print the answer as json]' \
+        '(-d --debug --show-cmd)'{-d,--debug,--show-cmd}'[print the equivalent shell commands, run nothing]' \
+        $_py_help_spec \
+        '1:checkout:_files -/'
+}
+
+_test_apps_remote() {
+    _arguments \
+        '(-r --repo)'{-r+,--repo=}'[the my_java checkout (as the positional)]:dir:_files -/' \
+        '--port=[the harness port]:port:(8813)' \
+        '--adb[add the phone apps over adb]' \
+        '(-s --serial)'{-s+,--serial=}'[the adb device]:serial:_android_serials' \
+        '--no-fetch[no git fetch (compared with the last one)]' \
+        '(-d --debug --show-cmd)'{-d,--debug,--show-cmd}'[print the equivalent commands, run nothing]' \
+        $_py_help_spec \
+        '1:checkout:_files -/'
+}
+
 _rotate_pc_remote_secrets() {
     _arguments \
         '--apply[store the values on this PC]' \
@@ -372,6 +418,8 @@ custom_completion_script _pc_remote_lan scripts/bg/pc_remote_lan.py
 custom_completion_script _pc_remote_versions scripts/bg/pc_remote_versions.py
 custom_completion_script _restart_pc_remote scripts/bg/restart_pc_remote.py
 custom_completion_script _geoquiz_remote scripts/bg/geoquiz_remote.py
+custom_completion_script _apps_remote scripts/bg/apps_remote.py
+custom_completion_script _test_apps_remote scripts/bg/test_apps_remote.py
 custom_completion_script _rotate_pc_remote_secrets scripts/bg/rotate_pc_remote_secrets.py
 custom_completion_script _pc_tasks scripts/bg/pc_tasks.py
 custom_completion_script _restart_wez_bg scripts/bg/restart_wez_bg.py
