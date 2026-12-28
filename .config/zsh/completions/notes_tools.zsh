@@ -3,13 +3,16 @@
 # files/generate_patches.sh, files/git_scripts/git_revert_author.py,
 # process_restarter/process_restarter.py and screen_color_monitor.py,
 # replace/py/generate_test_fixtures.py, vim/md_commit_check.py and md_commit_stamp.py (and their
-# wezterm wrappers wes/wezterm_md_check.py and wezterm_md_stamp.py), replace*.sh, setup/setup*.sh.
+# wezterm wrappers wes/wezterm_md_check.py and wezterm_md_stamp.py), vim/test_nvim_branch.py (builds and
+# tests a branch of the neovim checkout for a PR), replace*.sh, setup/setup*.sh.
 #
 #   git_revert_author.py -a <Tab>          the authors of the repo
 #   process_restarter.py -p <Tab>          the running processes
 #   md_commit_check.py --file <Tab>        the lua files of the nvim config (windows_dots)
 #   md_commit_check.py --rev <Tab>         the recent commits of the nvim config (frozen notes)
 #   wezterm_md_check.py --file <Tab>       the lua files of the wezterm config (windows_dots)
+#   test_nvim_branch.py <Tab>              the branches of the neovim checkout, then its spec files
+#   test_nvim_branch.py --old <Tab>        Vim's own tests in the checkout
 
 _compare_bookmarks() {
     _arguments \
@@ -177,6 +180,31 @@ _md_commit_scripts() {
         $_py_help_spec '(--nvim-dir)1:config dir:_files -/'
 }
 
+# The checkout's own branches, newest first, with their last commit
+_nvim_checkout_branches() {
+    local -a heads=(${(f)"$(git -C $code_root_dir/dev/c/neovim for-each-ref --sort=-committerdate --format='%(refname:short):%(contents:subject)' refs/heads 2>/dev/null)"})
+    _describe -V -t branches 'branch of the neovim checkout' heads
+}
+
+_test_nvim_branch() {
+    local repo=$code_root_dir/dev/c/neovim
+    _arguments \
+        '(1)--branch=[the branch or commit, as the first positional]:branch:_nvim_checkout_branches' \
+        '--repo=[another neovim checkout]:dir:_files -/' \
+        '--base=[what the branch is based on]:base:(upstream/master upstream/release-0.13 origin/master)' \
+        "*--old=[one of Vim's own tests, run with the fix]:Vim test:_files -W $repo/test/old/testdir -g 'test_*.vim(-.)'" \
+        '--filter=[only the tests whose name matches this Lua pattern]:pattern:' \
+        '--no-base[skip the run without the fix]' \
+        '--no-lint[skip the linters]' \
+        '--stylua=[the stylua to check the Lua files with]:stylua:_files' \
+        '--work-dir=[where the clone and its build are kept]:dir:_files -/' \
+        '--jobs=[parallel build jobs]:jobs:(4 8 12)' \
+        '--show-cmd[print the shell commands instead of running them]' \
+        '--cmd-shell=[the shell --show-cmd prints for]:shell:(powershell bash)' \
+        $_py_help_spec '(--branch)1:branch:_nvim_checkout_branches' \
+        "*:spec file:_files -W $repo -g '*_spec.lua(-.)'"
+}
+
 _replace_scripts() {
     _arguments '1:old text:' '2:new text:'
 }
@@ -197,6 +225,7 @@ custom_completion_script _screen_color_monitor process_restarter/screen_color_mo
 custom_completion_script _generate_test_fixtures replace/py/generate_test_fixtures.py
 custom_completion_script _md_commit_scripts vim/md_commit_check.py vim/md_commit_stamp.py \
     wes/wezterm_md_check.py wes/wezterm_md_stamp.py
+custom_completion_script _test_nvim_branch vim/test_nvim_branch.py
 custom_completion_script _replace_scripts scripts/replace.sh scripts/replace_all_files.sh \
     scripts/replace_simple.sh
 custom_completion_script _notes_setup setup/setup{,_grep,_perl,_perl_faster,_sed,_sed_faster}.sh
