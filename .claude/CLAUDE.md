@@ -154,6 +154,16 @@ When one of these configs changes, from any session and however small the change
 A config change that isn't committed yet: do steps 1 and 2, and tell me that the stamps wait for `dots-sync`, which
 checks them on every run. The format of a note is in the `nvim-config-revamp` / `wezterm-config-revamp` skills (gfx).
 
+# Android app stamps
+
+Every Android app in `{code_root_dir}/dev/java/my_java/2026` stamps the git revision it was built from into its apk:
+`2026/app_stamp/app_stamp.gradle.kts` runs git at every build and writes the commit and the tree of each source dir into
+the manifest's `com.jonas.app_stamp`. PcRemote's Apps screen, which each app's "Up to date? (PcRemote)" button opens,
+has a PC compare it with my_java's origin (fetch only). A build of an app that applies the script needs nothing extra; a
+new app there gets the three lines in `2026/README.md` ("App stamps"): the `apply(from = ...)` after its `plugins {}`,
+the meta-data in its manifest and the button. From a terminal, `python {my_notes_path}/scripts/bg/apps_remote.py --adb`
+checks the phone and `python 2026/build_install_apps.py --stale` rebuilds and installs what is behind.
+
 # My neovim fork and upstream PRs
 
 My neovim fork (`{code_root_dir}/dev/c/neovim`, `ornfelt/neovim`) is upstream's master plus some small custom
