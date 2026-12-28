@@ -3,6 +3,11 @@ local manager = require('nvconf.plugins.manager')
 local registry = require('nvconf.core.registry')
 
 local FIXTURES = vim.env.NVCONF_TEST_ROOT .. '/fixtures'
+-- a plugin moved to a fork in the config (and the lock file) while this PC's clone kept upstream
+local UPSTREAM_SRC = 'https://example.test/upstream/cmp-path'
+local FORK_SRC = 'https://example.test/fork/cmp-path'
+local KEPT_SRC = 'https://example.test/someone/kept.nvim'
+local REMOTE = 'origin'
 
 ---@return table<string, nvconf.PluginState>
 local function state()
@@ -109,6 +114,35 @@ t.describe('lazy.nvim adapter', function()
     t.eq('>=1.2.0', version(vim.version.range('>=1.2.0')))
     t.eq('main', version('main'))
     t.eq(nil, version(nil))
+  end)
+end)
+
+t.describe('vim.pack adapter', function()
+  t.it("points a clone at the config's src before an update, a lock file from another PC naming it already", function()
+    local git = require('nvconf.core.git')
+    local pack = require('nvconf.plugins.manager.pack')
+    local root = t.tmpdir('pack origins')
+    ---@return vim.pack.PlugData
+    local function plug(name, src, fetches_from)
+      local path = vim.fs.joinpath(root, name)
+      vim.fn.mkdir(path, 'p')
+      if fetches_from then
+        assert(git.run(path, { 'init', '-q' }).ok)
+        assert(git.run(path, { 'remote', 'add', REMOTE, fetches_from }).ok)
+      end
+      return { spec = { name = name, src = src }, path = path, active = true, rev = '' }
+    end
+    local function origin(p)
+      return git.run(p.path, { 'remote', 'get-url', REMOTE }).lines[1]
+    end
+    local forked = plug('cmp-path', FORK_SRC, UPSTREAM_SRC)
+    local kept = plug('kept.nvim', KEPT_SRC, KEPT_SRC)
+    local no_git = plug('no-git', FORK_SRC, nil)
+
+    t.eq({ { name = 'cmp-path', from = UPSTREAM_SRC, to = FORK_SRC } }, pack.sync_origins({ forked, kept, no_git }))
+    t.eq(FORK_SRC, origin(forked))
+    t.eq(KEPT_SRC, origin(kept))
+    t.eq({}, pack.sync_origins({ forked, kept, no_git }))
   end)
 end)
 

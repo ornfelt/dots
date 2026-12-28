@@ -6,12 +6,16 @@
 -- runtimepath, their plugin/ files sourced by nvim's startup); a lazy one is only registered,
 -- and load() :packadd-s it on first use. An optional plugin is not added at all until load().
 --
--- Commands: :VimPackStatus, :VimPackCleanInactive, :VimPackLog.
+-- Commands: :VimPackStatus, :VimPackCleanInactive, :VimPackLog. update() is vim.pack.update with
+-- every clone pointed at the src the config names first (the command picker's VimPack* rows).
+local git = require('nvconf.core.git')
 local log = require('nvconf.core.log')
 local paths = require('nvconf.core.paths')
 
 local M = {}
 
+local REMOTE = 'origin'
+local GIT_TIMEOUT_MS = 10000
 local PACK_LOG = 'nvim-pack.log'
 local LOCK_FILE = 'nvim-pack-lock.json'
 local AFTER_GLOB = '/after/plugin/**/*.{vim,lua}'
@@ -85,6 +89,48 @@ end
 ---@return vim.pack.PlugData[]
 local function on_disk()
   return vim.pack.get(nil, { info = false })
+end
+
+---Points each plugin's clone at the src the config names (the lock file's for one it doesn't
+---use). vim.pack sets a clone's origin only when the lock file's src differs from the spec's, but a
+---lock file synced from another PC (the dotfiles repo) can already name a new src, such as a fork,
+---while this PC's clone still fetches from the old one: the update then fails for that plugin
+---("Invalid symmetric difference expression") and applies nothing. The clones are asked in
+---parallel.
+---@param plugs? vim.pack.PlugData[] default every plugin vim.pack has on disk
+---@return { name: string, from: string, to: string }[] the clones it pointed elsewhere
+function M.sync_origins(plugs)
+  local runs = {}
+  for _, p in ipairs(plugs or on_disk()) do
+    -- a dir without its own .git would answer for a repo around it
+    if vim.uv.fs_stat(p.path .. '/.git') then
+      local ok, proc = pcall(vim.system, git.cmd({ 'remote', 'get-url', REMOTE }, p.path), { text = true })
+      if ok then
+        table.insert(runs, { plug = p, proc = proc })
+      end
+    end
+  end
+  local moved = {}
+  for _, run in ipairs(runs) do
+    local res = run.proc:wait(GIT_TIMEOUT_MS)
+    local name, from, to = run.plug.spec.name, vim.trim(res.stdout or ''), run.plug.spec.src
+    if res.code == 0 and from ~= to then
+      if git.run(run.plug.path, { 'remote', 'set-url', REMOTE, to }).ok then
+        table.insert(moved, { name = name, from = from, to = to })
+        log.info(('vim.pack: %s fetches from %s now (was %s)'):format(name, to, from))
+      else
+        log.warn(('vim.pack: could not point %s at %s'):format(name, to))
+      end
+    end
+  end
+  return moved
+end
+
+---vim.pack.update of every plugin, each clone pointed at its src first (sync_origins).
+---@param opts? vim.pack.keyset.update
+function M.update(opts)
+  M.sync_origins()
+  vim.pack.update(nil, opts)
 end
 
 ---@param path string

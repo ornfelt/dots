@@ -37,6 +37,16 @@ local function in_every_window(cmd)
   vim.api.nvim_set_current_win(win)
 end
 
+---A vim.pack update of every plugin with these options, each clone pointed at the src the config
+---names first (the adapter's update()).
+---@param opts? vim.pack.keyset.update
+---@return fun()
+local function pack_update(opts)
+  return function()
+    require('nvconf.plugins.manager.pack').update(opts)
+  end
+end
+
 ---@type nvconf.CommandRow[]
 return {
   -- the config's own commands
@@ -339,37 +349,13 @@ return {
   { 'DiffviewClose - Close the current diffview', cmd = 'DiffviewClose' },
   -- vim.pack (only while it is the plugin manager)
   { 'VimPackGet', show = true, fn = vim.pack.get, when = PACK },
-  {
-    'VimPackUpdate',
-    when = PACK,
-    fn = function()
-      vim.pack.update()
-    end,
-  },
-  {
-    -- applies the updates right away, without the confirmation buffer
-    'VimPackUpdateForce',
-    when = PACK,
-    fn = function()
-      vim.pack.update(nil, { force = true })
-    end,
-  },
-  {
-    -- the confirmation buffer for updates already downloaded (no fetch)
-    'VimPackPending',
-    when = PACK,
-    fn = function()
-      vim.pack.update(nil, { offline = true })
-    end,
-  },
-  {
-    -- every plugin back to its revision in nvim-pack-lock.json (asks to confirm)
-    'VimPackRevertToLockfile',
-    when = PACK,
-    fn = function()
-      vim.pack.update(nil, { target = 'lockfile' })
-    end,
-  },
+  { 'VimPackUpdate', when = PACK, fn = pack_update() },
+  -- applies the updates right away, without the confirmation buffer
+  { 'VimPackUpdateForce', when = PACK, fn = pack_update({ force = true }) },
+  -- the confirmation buffer for updates already downloaded (no fetch)
+  { 'VimPackPending', when = PACK, fn = pack_update({ offline = true }) },
+  -- every plugin back to its revision in nvim-pack-lock.json (asks to confirm)
+  { 'VimPackRevertToLockfile', when = PACK, fn = pack_update({ target = 'lockfile' }) },
   { 'VimPackCleanInactive', cmd = 'VimPackCleanInactive' },
   { 'VimPackLog', cmd = 'VimPackLog' },
   { 'VimPackStatus', cmd = 'VimPackStatus', show = true },
