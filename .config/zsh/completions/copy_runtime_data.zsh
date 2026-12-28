@@ -1,4 +1,4 @@
-# copy_runtime_data.py of the server ports in {code_root_dir}/dev/cs and dev/rs (vmangos, MangosZero,
+# copy_runtime_data.py of the server ports in {code_root_dir}/dev/cs, dev/rs and dev/go (vmangos, MangosZero,
 # CMaNGOS Classic and TBC, AzerothCore, TrinityCore): copies the confs and the extracted data from a
 # C++ build. One completion for all of them, each script's options and sets read from its own source:
 #
