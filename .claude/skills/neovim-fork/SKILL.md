@@ -11,7 +11,7 @@ is outdated.
 
 | | Neovim | Vim |
 | --- | --- | --- |
-| My clone | `{code_root_dir}/dev/c/neovim` | `{code_root_dir}/code/c/vim` |
+| My clone | `{code_root_dir}/dev/c/neovim` | `{code_root_dir}/dev/c/vim` |
 | `origin` (my fork) | `ornfelt/neovim` | `ornfelt/vim` |
 | `upstream` | `neovim/neovim` | `vim/vim` |
 
