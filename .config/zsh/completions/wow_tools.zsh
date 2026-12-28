@@ -1,6 +1,6 @@
 # Tools of {my_notes_path}/scripts/wow: cleanup_addons.py, cleanup_blizzard_addons.py,
 # file_server/mpq_server.py and clean_non_pngs.sh, handy_notes_coords/handy_notes_coords_v2.py,
-# mpq/compare_mpq_exports.py, scrape_sets.py, web_wow/add_web_wow_entries.py, wowbot.sh.
+# mpq/compare_mpq_exports.py and link_mpq_export.py, scrape_sets.py, web_wow/add_web_wow_entries.py, wowbot.sh.
 #
 #   cleanup_addons.py <Tab>                the installed addons
 #   mpq_server.py --expansion <Tab>
@@ -78,6 +78,17 @@ _compare_mpq_exports() {
         $_show_cmd_specs $_py_help_spec '*:export dir:_files -/'
 }
 
+_link_mpq_export() {
+    _arguments \
+        '(1)--source=[the dir to replace, as the first positional]:export dir:_files -/' \
+        '(2)--target=[the dir to keep and link to, as the second positional]:export dir:_files -/' \
+        '(-n --check -y --yes)'{-n,--check}'[only check, no question and no change]' \
+        '(-n --check -y --yes)'{-y,--yes}'[answer yes to the question]' \
+        '--threads=[hashing threads]:threads:(1 4 8 16)' \
+        '--max-list=[paths printed per category]:count:((0\:"every one" 10 50 200))' \
+        $_show_cmd_specs $_py_help_spec '1:dir to replace:_files -/' '2:dir to keep:_files -/'
+}
+
 _scrape_sets() {
     _arguments \
         '--label=[the title of the set (needed)]:label:("shaman t6\:")' \
@@ -102,6 +113,7 @@ custom_completion_script _notes_mpq_server file_server/mpq_server.py
 custom_completion_script _clean_non_pngs file_server/clean_non_pngs.sh
 custom_completion_script _handy_notes_coords handy_notes_coords/handy_notes_coords_v2.py
 custom_completion_script _compare_mpq_exports mpq/compare_mpq_exports.py
+custom_completion_script _link_mpq_export mpq/link_mpq_export.py
 custom_completion_script _scrape_sets wow/scrape_sets.py
 custom_completion_script _add_web_wow_entries web_wow/add_web_wow_entries.py
 custom_completion_script _wowbot wow/wowbot.sh
