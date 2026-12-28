@@ -66,7 +66,7 @@ M.definitions = {
   font_size = {
     type = 'number',
     default = 11,
-    host = { lenovo2 = 10, jonasus = 10 },
+    host = { lenovo2 = 10, jonasus = 9 },
     desc = 'Font size in points',
   },
   max_fps = {

@@ -82,7 +82,7 @@ if string.lower(user_domain):find("lenovo2") then
   -- https://wezfurlong.org/wezterm/config/lua/config/max_fps.html
   config.max_fps = 240
 elseif string.lower(user_domain):find("jonasus") then
-  config.font_size = 10.0
+  config.font_size = 9.0
 else
   config.font_size = 11.0
   config.max_fps = 60 -- default
