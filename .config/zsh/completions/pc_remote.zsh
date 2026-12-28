@@ -15,7 +15,7 @@
 #   pc_remote_lan.py --bind <Tab>           this PC's LAN addresses
 #   pc_remote_versions.py <Tab>             the PCs of pc_labels.txt
 #   geoquiz_remote.py <Tab>                 info / stats (what the /geoquiz routes answer), a dir
-#   apps_remote.py --package <Tab>          the applicationIds of the apps in my_java/2026
+#   apps_remote.py --package <Tab>          the applicationIds of the apps in my_java/2026 (android_tools.zsh)
 #   apps_remote.py --serial <Tab>           the devices of a running adb (android_tools.zsh's helper)
 #   pc_tasks.py claim <Tab>                 the forks and ports, as task keys
 
@@ -244,25 +244,12 @@ _geoquiz_remote() {
         '*:route or geo-quiz dir:_geoquiz_remote_words'
 }
 
-# apps_remote.py --package: the applicationIds of the apps in {code_root_dir}/dev/java/my_java/2026
-# (their gradle files), the app dir as the help
-_apps_remote_packages() {
-    local base=$code_root_dir/dev/java/my_java/2026 file id
-    local -a described=()
-    for file in $base/*/{,android/}app/build.gradle.kts(N); do
-        id=${${(M)${(f)"$(<$file)"}:#*applicationId*\"*\"*}[1]#*\"}
-        id=${id%%\"*}
-        [[ -n $id ]] && described+=("$id:${${file#$base/}%%/*}")
-    done
-    (( $#described )) && _describe -V -t packages 'package' described
-}
-
 _apps_remote() {
     _arguments \
         '(-r --repo)'{-r+,--repo=}'[the checkout (as the positional)]:dir:_files -/' \
         '--adb[read the stamps of the apps on the phone over adb]' \
         '(-s --serial)'{-s+,--serial=}'[the adb device (default\: the only one)]:serial:_android_serials' \
-        '*'{-p+,--package=}'[only this package (repeatable)]:package:_apps_remote_packages' \
+        '*'{-p+,--package=}'[only this package (repeatable)]:package:_android_app_packages' \
         '--all-packages[every installed app, not only the applicationIds of the repo]' \
         '*--stamp=[compare this stamp line (repeatable, --package names it)]:stamp line:' \
         '--no-fetch[compare with the last fetch]' \

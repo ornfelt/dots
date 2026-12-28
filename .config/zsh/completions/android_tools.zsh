@@ -13,7 +13,8 @@
 #   the 2026 dir itself                   build_android_apps.py (builds, installs and briefly tests
 #                                         the gfx apps; --apps: all or its APPS table's app dirs),
 #                                         build_install_apps.py (builds every app and installs it;
-#                                         --apps: the app dirs)
+#                                         --apps: the app dirs), phone_ui.py (reads and taps the
+#                                         app in front on the phone; start: the app packages)
 
 # --- build_install.sh ----------------------------------------------------------------------------
 
@@ -155,6 +156,56 @@ _android_build_install_apps() {
     _py_argparse '--apps=_android_all_apps' --serial=_android_serials --java-home='_files -/' \
         --dir='_files -/'
 }
+
+# The applicationIds of the apps in {code_root_dir}/dev/java/my_java/2026 (their gradle files), the
+# app dir as the help: phone_ui.py start, and apps_remote.py --package (pc_remote.zsh)
+_android_app_packages() {
+    local base=$code_root_dir/dev/java/my_java/2026 file id
+    local -a described=()
+    for file in $base/*/{,android/}app/build.gradle.kts(N); do
+        id=${${(M)${(f)"$(<$file)"}:#*applicationId*\"*\"*}[1]#*\"}
+        id=${id%%\"*}
+        [[ -n $id ]] && described+=("$id:${${file#$base/}%%/*}")
+    done
+    (( $#described )) && _describe -V -t packages 'package' described
+}
+
+# --- phone_ui.py ---------------------------------------------------------------------------------
+
+# the step first (start: the package, shot: the png), then the step's options
+_android_phone_ui_words() {
+    local -a steps=(
+        'nodes:the focused app'"'"'s text nodes' 'tap:tap the first node with this text'
+        'scroll-to:swipe up until a node with this exact text shows' 'start:launch an app'
+        'back:press Back' 'shot:a screenshot into a png'
+    )
+    local word step
+    for word in $words[2,CURRENT-1]; do
+        (( ${steps[(I)$word:*]} )) && { step=$word; break; }
+    done
+    case $step in
+        '') _describe -t steps 'step' steps ;;
+        start) _android_app_packages ;;
+        shot) _files ;;
+    esac
+}
+
+_android_phone_ui() {
+    _arguments \
+        '(-s --serial)'{-s+,--serial=}'[the adb device]:serial:_android_serials' \
+        '(-d --debug --show-cmd)'{-d,--debug,--show-cmd}'[print the adb commands, run nothing]' \
+        '--any-app[also read / tap an app in front that is not one of mine]' \
+        '*'{-f+,--filter=}'[nodes\: only nodes containing this (repeatable)]:text:' \
+        '--desc[tap / scroll-to\: match the content description]' \
+        '--exact[tap\: the whole text, case-sensitive]' \
+        '--tap[scroll-to\: then tap it]' \
+        '--tries=[scroll-to\: swipes at most]:count:(8 40)' \
+        '--crop=[shot\: y0\:y1, only those rows]:rows:' \
+        $_py_help_spec \
+        '*:step:_android_phone_ui_words'
+}
+
+custom_completion_script _android_phone_ui 2026/phone_ui.py
 
 custom_completion_script _android_build_install_apps 2026/build_install_apps.py
 
