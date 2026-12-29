@@ -6,7 +6,7 @@
 # wezterm wrappers wes/wezterm_md_check.py and wezterm_md_stamp.py), vim/test_nvim_branch.py (builds and
 # tests a branch of the neovim checkout for a PR), vim/test_nvim_servers.py (the nvim server setup with the
 # installed nvim, the fork and rim), vim/compare_nvim_functests.py (neovim's functional tests on the fork and
-# rim), replace*.sh, setup/setup*.sh.
+# rim), disk/disk_cleanup.py (what can be deleted to free disk space), replace*.sh, setup/setup*.sh.
 #
 #   git_revert_author.py -a <Tab>          the authors of the repo
 #   process_restarter.py -p <Tab>          the running processes
@@ -17,6 +17,22 @@
 #   test_nvim_branch.py --old <Tab>        Vim's own tests in the checkout
 #   test_nvim_servers.py --only <Tab>      the steps of the test
 #   compare_nvim_functests.py <Tab>        the dirs and spec files of test/functional
+#   disk_cleanup.py --cmds <Tab>           the groups whose delete commands it prints
+
+_disk_cleanup() {
+    _arguments \
+        '*--path=[where to look for build dirs, as the positionals]:dir:_files -/' \
+        '--only=[only these parts, comma separated]:parts: _sequence compadd - caches builds clones' \
+        '--min-size=[leave out smaller dirs]:MB:(20 50 100 500 1000)' \
+        '--stale-days=[a build is old from this age, with --stale-commits]:days:(7 14 30)' \
+        '--stale-commits=[... and this many commits since]:commits:(10 20 50)' \
+        '--old-days=[old from this age with any commit since]:days:(30 45 90)' \
+        '--big=[also the biggest other dirs in the home dir]:count:(10 20 40)' \
+        '--cmds=[print the delete commands of these groups instead]::groups: _sequence compadd - recommended more look' \
+        '--json[print every row as json]' \
+        '--show-cmd[print shell commands for the raw sizes only]' \
+        $_py_help_spec '*:only below this dir:_files -/'
+}
 
 _compare_bookmarks() {
     _arguments \
@@ -255,6 +271,7 @@ _notes_setup() {
 }
 
 custom_completion_script _compare_bookmarks scripts/compare_bookmarks.py
+custom_completion_script _disk_cleanup disk/disk_cleanup.py
 custom_completion_script _merge_passwords scripts/merge_passwords.py
 custom_completion_script _generate_files_json files/generate_files_json.py
 custom_completion_script _validate_files_json files/validate_files_json.py
