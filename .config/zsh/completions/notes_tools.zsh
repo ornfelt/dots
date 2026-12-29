@@ -4,7 +4,9 @@
 # process_restarter/process_restarter.py and screen_color_monitor.py,
 # replace/py/generate_test_fixtures.py, vim/md_commit_check.py and md_commit_stamp.py (and their
 # wezterm wrappers wes/wezterm_md_check.py and wezterm_md_stamp.py), vim/test_nvim_branch.py (builds and
-# tests a branch of the neovim checkout for a PR), replace*.sh, setup/setup*.sh.
+# tests a branch of the neovim checkout for a PR), vim/test_nvim_servers.py (the nvim server setup with the
+# installed nvim, the fork and rim), vim/compare_nvim_functests.py (neovim's functional tests on the fork and
+# rim), replace*.sh, setup/setup*.sh.
 #
 #   git_revert_author.py -a <Tab>          the authors of the repo
 #   process_restarter.py -p <Tab>          the running processes
@@ -13,6 +15,8 @@
 #   wezterm_md_check.py --file <Tab>       the lua files of the wezterm config (windows_dots)
 #   test_nvim_branch.py <Tab>              the branches of the neovim checkout, then its spec files
 #   test_nvim_branch.py --old <Tab>        Vim's own tests in the checkout
+#   test_nvim_servers.py --only <Tab>      the steps of the test
+#   compare_nvim_functests.py <Tab>        the dirs and spec files of test/functional
 
 _compare_bookmarks() {
     _arguments \
@@ -205,6 +209,43 @@ _test_nvim_branch() {
         "*:spec file:_files -W $repo -g '*_spec.lua(-.)'"
 }
 
+# The steps, as the script itself lists them
+_nvim_server_steps() {
+    local -a steps=(${(f)"$(python3 $my_notes_path/scripts/vim/test_nvim_servers.py --list 2>/dev/null)"})
+    _describe -V -t steps 'step' steps
+}
+
+_test_nvim_servers() {
+    _arguments \
+        '*'{-o+,--only=}'[only the steps with this in their name (repeatable)]:step:_nvim_server_steps' \
+        '(-c --config)'{-c+,--config=}'[the nvim config to use]:dir:_files -/' \
+        '(-z --zshrc)'{-z+,--zshrc=}'[where the server functions are]:file:_files' \
+        '(-k --keep)'{-k,--keep}"[keep the last variant's scratch dirs]" \
+        '(-f --full-diff)'{-f,--full-diff}'[print all lines that differ]' \
+        '(-l --list)'{-l,--list}'[print the names of the steps]' \
+        '(-n --show-cmd)'{-n,--show-cmd}'[print commands to do it by hand instead]' \
+        $_py_help_spec '*:nvim (the first is compared with):(system fork rim)'
+}
+
+# The dirs of test/functional and its spec files, by their path below it
+_nvim_functional_specs() {
+    local dir=$code_root_dir/dev/c/neovim/test/functional
+    local -a specs=($dir/**/*_spec.lua(N))
+    specs=(${specs#$dir/})
+    _multi_parts / specs
+}
+
+_compare_nvim_functests() {
+    _arguments \
+        '(-b --base)'{-b+,--base=}'[the nvim to compare with (default the fork)]:nvim:_files' \
+        '(-o --other)'{-o+,--other=}'[the nvim to test (default rim)]:nvim:_files' \
+        '(-j --jobs)'{-j+,--jobs=}'[spec files at a time]:jobs:(4 8 12)' \
+        '(-r --reruns)'{-r+,--reruns=}'[how often a file whose results differ runs again]:times:(1 3 5)' \
+        '(-c --show-common)'{-c,--show-common}'[list the tests that fail with both too]' \
+        '(-n --show-cmd)'{-n,--show-cmd}'[print the commands instead of running them]' \
+        $_py_help_spec '*:part of a spec path:_nvim_functional_specs'
+}
+
 _replace_scripts() {
     _arguments '1:old text:' '2:new text:'
 }
@@ -226,6 +267,8 @@ custom_completion_script _generate_test_fixtures replace/py/generate_test_fixtur
 custom_completion_script _md_commit_scripts vim/md_commit_check.py vim/md_commit_stamp.py \
     wes/wezterm_md_check.py wes/wezterm_md_stamp.py
 custom_completion_script _test_nvim_branch vim/test_nvim_branch.py
+custom_completion_script _test_nvim_servers vim/test_nvim_servers.py
+custom_completion_script _compare_nvim_functests vim/compare_nvim_functests.py
 custom_completion_script _replace_scripts scripts/replace.sh scripts/replace_all_files.sh \
     scripts/replace_simple.sh
 custom_completion_script _notes_setup setup/setup{,_grep,_perl,_perl_faster,_sed,_sed_faster}.sh
