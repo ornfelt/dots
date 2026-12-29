@@ -302,6 +302,11 @@ _wow_autoplay_tested_status() {
     _py_argparse '--pc=_wow_autoplay_pcs' '--filter=(classic tbc wotlk vmangos mangoszero mangos-classic mangos-tbc azerothcore)'
 }
 
+_wow_autoplay_fps_summary() {
+    _py_argparse 'journal=_files -g "*.csv"' '--path=_files -g "*.csv"' '--runs=(last all 1 2 3)' \
+        '--target=(60 144 240)'
+}
+
 # --- wow_char_setup ------------------------------------------------------------------------------
 
 # goals/*.json: the characters ("name", "heading") and the named steps ("kind", ..., "name"), each
@@ -499,4 +504,5 @@ custom_completion_script _wow_transmog_gen_presets wow_transmog/tools/gen_preset
 custom_completion_script _wow_transmog_itemsets wow_transmog/tools/itemsets.py
 custom_completion_script _wow_transmog_coverage wow_transmog/tools/check_coverage.py
 custom_completion_script _wow_autoplay_tested_status wow_autoplay/tested_status.py
+custom_completion_script _wow_autoplay_fps_summary wow_autoplay/fps_summary.py
 custom_completion_script _wc_shim_test WcLiteNetShim/shim_test.py

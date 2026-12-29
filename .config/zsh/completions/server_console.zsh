@@ -5,6 +5,7 @@
 #
 #   python3 server_console.py <Tab>                      the actions
 #   python3 server_console.py start <Tab>                the servers
+#   python3 server_console.py watch <Tab>                the servers, and running: any server on the ports
 #   python3 server_console.py cmd trinitycore-rs <Tab>   typical console commands
 #   python3 $my_notes_path/scripts/wow/server_console/server_console.py stop <Tab>   from any dir
 #
@@ -15,9 +16,18 @@ _server_console_actions() {
     local -a actions=(
         'start:start the servers and wait until they are ready' 'stop:Ctrl+C and wait until they are gone'
         'status:process, update time diff and log errors' "cmd:type a command into the world server's console"
-        'screen:print the end of a console' 'watch:sample the update time diff'
+        'screen:print the end of a console' 'watch:sample the update time diff, the cpu and the memory'
     )
     _describe -V -t actions 'action' actions
+}
+
+# _server_console_servers <script> <action>
+_server_console_servers() {
+    local -a reply servers
+    _py_table TARGETS $1
+    servers=($reply)
+    [[ $2 == (start|stop) ]] || servers+=('running:whatever server listens on the ports')
+    _describe -V -t servers 'server' servers
 }
 
 _server_console_commands() {
@@ -39,7 +49,7 @@ _server_console() {
     [[ $state == args ]] || return ret
 
     local seconds='(1.5 3 5 10)'
-    local -a specs=($_py_help_spec "1:server: _py_values server TARGETS ${(q)script}")
+    local -a specs=($_py_help_spec "1:server: _server_console_servers ${(q)script} $words[1]")
     # the actions that take one of the two servers
     [[ $words[1] == (start|stop|status|screen) ]] && specs+=(
         '--only=[only this one of the two servers]:role:((world\:"the world server" auth\:"the auth server"))'
